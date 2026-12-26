@@ -252,6 +252,11 @@ class Strike final : public Device {
     double at = 0; float env = 0, was_m = 0, was_s = 0, seam_m = 0, seam_s = 0; double stuck = -1; OnePole low_m, low_s; bool again = false;  // playing a sample
     float mph[6] = {}; Svf svf; Rng rng; Apx apx;
   };
+  // A drum's knobs, worked out once a period and not for every sample: they can't move faster than that, and on the unit
+  // doing it each time was most of what STRIKE cost.
+  struct Fixed { int m = 0; Held kind = Held::Damp; float dec = 0, tone = 0, snap = 0, tune = 0, ratio = 1, cents = 1, level = 1, whole = 0; };
+  std::array<Fixed, 8> fixed_{};
+  void fix(int vx);
   bool per_voice(int i) const;
   float pv(int vx, int i) const;
   int model_of(int vx) const;
