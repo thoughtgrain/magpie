@@ -786,16 +786,29 @@ void Strike::action(int i, bool down, float p) {
   if (i == 3) { if (down) note_on(sel_, 0.6f + 0.4f * p); else note_off(sel_); }
 }
 
-float Strike::voice_sample(int vx, Voice& vc, float* side) {
-  const int m = model_of(vx);
-  const Sample* smp = m == params::kStrikeVoices[vx].count ? sample_of(vx) : nullptr;
+void Strike::fix(int vx) {
+  auto& k = fixed_[static_cast<size_t>(vx)];
+  const auto& vc = voices_[vx];
+  k.m = model_of(vx);
+  k.kind = held_kind(vx, k.m);
   // VEL: a harder hit is brighter, snappier and rings a little longer, not only louder
   const float hard = touch[kHit] * (vc.vel - 0.7f) + 0.7f * vc.accent;
-  const float dec = pv(vx, decay_) * 0.001f * (1.0f + hard * 0.6f);
-  const float tone = clampf(pv(vx, tone_) * 0.01f + hard * 0.6f, 0, 1), snap = clampf(pv(vx, snap_) * 0.01f * (1.0f + hard * 1.4f), 0, 1);
+  k.dec = pv(vx, decay_) * 0.001f * (1.0f + hard * 0.6f);
+  k.tone = clampf(pv(vx, tone_) * 0.01f + hard * 0.6f, 0, 1); k.snap = clampf(pv(vx, snap_) * 0.01f * (1.0f + hard * 1.4f), 0, 1);
+  k.tune = pv(vx, tune_) + 2 * bend;
+  k.ratio = semis(k.tune); k.cents = std::exp2(vc.apx.pitch_cents() / 1200.0f);
+  k.level = params::db_to_gain(pv(vx, level_));
+  k.whole = clampf((pv(vx, decay_) - 3500.0f) / 400.0f, 0, 1);
+}
+
+float Strike::voice_sample(int vx, Voice& vc, float* side) {
+  const Fixed& k = fixed_[static_cast<size_t>(vx)];
+  const int m = k.m;
+  const Sample* smp = m == params::kStrikeVoices[vx].count ? sample_of(vx) : nullptr;
+  const float dec = k.dec, tone = k.tone, snap = k.snap;
   // HOLD: once the pad has been down longer than a tap, the hand or stick stays on the drum.
   // et is the drum's own time: a damped drum lives through its decay faster, a frozen one stops.
-  const Held kind = held_kind(vx, m);
+  const Held kind = k.kind;
   if (vc.down) vc.down_t += 1.0f / kSr;
   const bool holding = vc.down && vc.down_t * 1000.0f > hold_after_ms(touch[kTail]);
   vc.p += (vc.press - vc.p) * 0.002f;
@@ -832,7 +845,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
   const float strokes = vc.gap > 0 ? lerp(1.0f, vc.stroke * (0.85f + 0.15f * vc.rng.uni()), 1.0f) : 1.0f;
   const float t = vc.et / kSr;
   const float stretch = kind == Held::Bend ? vc.grab * (1.0f + 6.0f * lean) : vc.grab * 0.7f;  // a leaned-on head is tighter: semitones
-  const float f = kStrikeHz[vx] * semis(pv(vx, tune_) + 2 * bend + stretch) * std::exp2(vc.apx.pitch_cents() / 1200.0f);
+  const float f = kStrikeHz[vx] * (stretch == 0 ? k.ratio : semis(k.tune + stretch)) * k.cents;
   float amp = std::exp(-t / std::max(0.005f, dec));
   float y = 0, wide = 0;
   bool round = false, over = false;  // a sample that's played to its end
@@ -843,7 +856,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
     if (kind == Held::Freeze && holding && touch[kHold] > 0.01f) { if (vc.stuck < 0) vc.stuck = std::max(0.0, vc.at - 0.06 * kSr); }
     else vc.stuck = -1;
     const auto end = static_cast<double>(smp->frames());
-    const float whole = clampf((pv(vx, decay_) - 3500.0f) / 400.0f, 0, 1);  // DECAY all the way up lets it play out
+    const float whole = k.whole;  // DECAY all the way up lets it play out
     amp = lerp(amp, 1.0f, whole * (1.0f - clampf(vc.grab * 4.0f, 0, 1)));
     amp = vc.env = std::min(vc.env, amp);  // letting go of a drum doesn't bring back what the hand stopped
     auto heard = [&](const std::vector<float>& x, double at) {
@@ -857,7 +870,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
     float ml = 0, sd = 0;
     if (vc.at < end - 1) { const float a = heard(smp->l, vc.at), b = heard(smp->r, vc.at); ml = (a + b) * 0.5f; sd = (a - b) * 0.5f; }
     else over = true;
-    vc.at += static_cast<double>(semis(pv(vx, tune_) + 2 * bend + stretch) * std::exp2(vc.apx.pitch_cents() / 1200.0f));
+    vc.at += static_cast<double>((stretch == 0 ? k.ratio : semis(k.tune + stretch)) * k.cents);
     // TONE: down closes a lowpass, up lifts what's above 2 kHz. SNAP: down softens the start, up digs it out
     if (tone < 0.49f) { vc.low_m.set_hz(300.0f * std::exp2(tone * 12.0f)); vc.low_s = {vc.low_s.z, vc.low_m.a}; ml = vc.low_m.lp(ml); sd = vc.low_s.lp(sd); }
     else if (tone > 0.51f) { vc.low_m.set_hz(2000.0f); vc.low_s = {vc.low_s.z, vc.low_m.a}; const float up = (tone - 0.5f) * 3.0f; ml += (ml - vc.low_m.lp(ml)) * up; sd += (sd - vc.low_s.lp(sd)) * up; }
@@ -894,7 +907,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
       break;
     }
     case 3: {  // RIM: CLICK WOOD CLAVE
-      float hz = m == 2 ? 2500.0f * semis(pv(vx, tune_) + 2 * bend) : f;
+      float hz = m == 2 ? 2500.0f * k.ratio : f;
       y = osc(vc.ph1, hz) * std::exp(-t / std::max(0.003f, dec * 0.3f));
       if (m == 1) y += 0.6f * osc(vc.ph2, hz * 2.3f) * std::exp(-t * 80.0f);
       y += (m == 0 ? snap : 0.2f) * vc.rng.bi() * std::exp(-t * 900.0f);
@@ -904,7 +917,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
       float metal = 0;
       if (m == 0) {
         static constexpr float r[6] = {1.0f, 1.342f, 1.2312f, 1.6532f, 1.9523f, 2.1523f};
-        for (int k = 0; k < 6; ++k) { vc.mph[k] += 410.0f * r[k] * semis(pv(vx, tune_) + 2 * bend) / kSr; vc.mph[k] -= std::floor(vc.mph[k]); metal += vc.mph[k] < 0.5f ? 1.0f : -1.0f; }
+        for (int o = 0; o < 6; ++o) { vc.mph[o] += 410.0f * r[o] * k.ratio / kSr; vc.mph[o] -= std::floor(vc.mph[o]); metal += vc.mph[o] < 0.5f ? 1.0f : -1.0f; }
         metal /= 6.0f;
       } else if (m == 1) metal = vc.rng.bi();
       else { float mm = osc(vc.ph2, f * 1.41f); vc.ph1 += f * (1.0f + mm * 2.0f) / kSr; vc.ph1 -= std::floor(vc.ph1); metal = std::sin(kTwoPi * vc.ph1); }
@@ -917,7 +930,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
       float env = 0;
       if (m == 2) env = std::exp(-t * 60.0f);
       else {
-        for (int k = 0; k < 3; ++k) { float tk = t - 0.011f * static_cast<float>(k); if (tk >= 0) env = std::max(env, std::exp(-tk * 180.0f)); }
+        for (int o = 0; o < 3; ++o) { float tk = t - 0.011f * static_cast<float>(o); if (tk >= 0) env = std::max(env, std::exp(-tk * 180.0f)); }
         env = std::max(env, (t > 0.022f ? std::exp(-(t - 0.022f) / std::max(0.01f, dec * (m == 1 ? 1.6f : 0.5f))) * 0.7f : 0.0f));
       }
       vc.svf.set(f * (0.8f + tone), 1.6f);
@@ -927,7 +940,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
     }
     default: {  // PERC: ZAP COWBEL BELL GLITCH
       if (m == 0) y = osc(vc.ph1, f * (1.0f + 6.0f * std::exp(-t * (30.0f + 100.0f * snap)))) * amp;
-      else if (m == 1) { vc.svf.set(800.0f + tone * 1200.0f, 2.0f); float sq = (osc(vc.ph1, 540.0f * semis(pv(vx, tune_) + 2 * bend)) > 0 ? 1.0f : -1.0f) + (osc(vc.ph2, 800.0f * semis(pv(vx, tune_) + 2 * bend)) > 0 ? 1.0f : -1.0f); vc.svf.tick(sq * 0.5f); y = vc.svf.bp * amp * 2.0f; }
+      else if (m == 1) { vc.svf.set(800.0f + tone * 1200.0f, 2.0f); float sq = (osc(vc.ph1, 540.0f * k.ratio) > 0 ? 1.0f : -1.0f) + (osc(vc.ph2, 800.0f * k.ratio) > 0 ? 1.0f : -1.0f); vc.svf.tick(sq * 0.5f); y = vc.svf.bp * amp * 2.0f; }
       else if (m == 2) { float mm = osc(vc.ph2, f * 3.5f) * (2.0f + tone * 4.0f) * amp; vc.ph1 += f * (1.0f + mm) / kSr; vc.ph1 -= std::floor(vc.ph1); y = std::sin(kTwoPi * vc.ph1) * amp; }
       else { if (vc.t % (16 + static_cast<int>(tone * 400.0f)) == 0) vc.held = vc.rng.bi(); y = vc.held * amp; }
       break;
@@ -953,7 +966,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
     vc.was_m = y; vc.was_s = wide;
     vc.seam_m *= 0.98f; vc.seam_s *= 0.98f;
   }
-  const float gain = vc.vel * params::db_to_gain(pv(vx, level_));
+  const float gain = vc.vel * k.level;
   if (smp) {
     if (!working && (over || (t > 0.05f && amp < 0.0005f)) && std::fabs(vc.was_m) + std::fabs(vc.was_s) < 1e-4f) { vc.on = false; vc.was_m = vc.was_s = 0; }
     *side = wide * gain;
@@ -969,6 +982,7 @@ float Strike::voice_sample(int vx, Voice& vc, float* side) {
 }
 
 void Strike::process(float* l, float* r, int n, const Ctx& c) {
+  for (int vx = 0; vx < 8; ++vx) if (voices_[vx].on) fix(vx);
   for (int vx = 0; vx < 8; ++vx) {
     auto& vc = voices_[vx];
     auto* player = players_[static_cast<size_t>(vx)].get();

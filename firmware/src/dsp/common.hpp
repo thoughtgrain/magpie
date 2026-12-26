@@ -77,7 +77,10 @@ struct OnePole {  // lowpass; hp() is input minus lowpass
 struct Svf {
   float ic1 = 0, ic2 = 0, g = 0, k = 1, a1 = 0, a2 = 0, a3 = 0;
   float lp = 0, bp = 0, hp = 0;
+  float at_hz = -1, at_q = -1;  // what it's set to: most sounds ask for the same again on every sample
   void set(float hz, float q) {
+    if (hz == at_hz && q == at_q) return;
+    at_hz = hz; at_q = q;
     g = std::tan(kPi * clampf(hz, 10.0f, 18000.0f) / kSr);
     k = 1.0f / clampf(q, 0.3f, 40.0f);
     a1 = 1.0f / (1.0f + g * (g + k)); a2 = g * a1; a3 = g * a2;
