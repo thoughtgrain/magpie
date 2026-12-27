@@ -288,6 +288,15 @@ struct SceneSound {
 struct SongPart { int scene = 0, bars = 4; };
 inline constexpr int kSongMax = 64;
 
+// The metronome. It has its own buffer and its own level, and it's added to what I hear after the music is finished.
+struct Click {
+  static constexpr int kLength = static_cast<int>(dsp::kSr * 0.03f);
+  std::array<float, dsp::kBlock> out{};
+  int left = 0;
+  float hz = 1000, phase = 0;
+  void run(double beat, double samples_per_beat, float level, int n);
+};
+
 class Engine {
  public:
   Engine();
@@ -638,8 +647,7 @@ class Engine {
   std::atomic<uint32_t> midi_w_{0}, midi_r_{0};
   bool by_hand_ = false;
   double preroll_ = 0;
-  int click_left_ = 0;
-  float click_hz_ = 1000, click_ph_ = 0;
+  Click click_;
   std::vector<float> recall_l_, recall_r_;
   size_t recall_w_ = 0;
   bool recall_full_ = false;
