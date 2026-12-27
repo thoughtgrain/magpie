@@ -115,7 +115,7 @@ It's a wave that sounds like an organ, held still. The sound I had in my head is
 
 ### One wheel
 
-Inside an electric organ from the 1950s there's a long axle with about ninety steel wheels on it, turning all the time. Each has bumps round its edge, and each spins past a magnet, which makes one plain tone. There are no other sounds in there. ([Where it came from](24-the-real-ones.md#the-hammond-organ-and-the-leslie), if you'd like the story.)
+Inside an electric organ from the 1950s there's a long axle with about ninety steel wheels on it, turning all the time. Each has bumps round its edge, and each spins past a magnet, which makes one plain tone. There are no other sounds in there.
 
 ```syn
 out    = sine(note) * 0.5 * envelope(6, 100, 100, 55)

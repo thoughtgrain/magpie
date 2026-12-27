@@ -1,6 +1,6 @@
 # 17 · How PHASE BEND is built
 
-PHASE BEND is a synth in MAGPIE's engine list that's also a text file. It makes sound the way Casio's CZ synths did in the 1980s, by reading a plain sine wave at uneven speed. ([More about those](24-the-real-ones.md#casios-cz-synths).) This page takes it apart, so you can change it or borrow from it.
+PHASE BEND is a synth in MAGPIE's engine list that's also a text file. It makes sound the way Casio's CZ synths did in the 1980s, by reading a plain sine wave at uneven speed. This page takes it apart, so you can change it or borrow from it.
 
 If words like *knob* and `out` are new, [the synth tutorial](14-tutorial-synth.md) comes first.
 
