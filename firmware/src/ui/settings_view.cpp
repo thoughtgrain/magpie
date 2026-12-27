@@ -4,7 +4,8 @@
 //                                    change, MIDI LEARN, knob and fader takeover
 //   INPUT CONFIG  SHIFT + SAMPLE     which inputs, gain, monitoring
 //   METRONOME     SHIFT + TAP TEMPO  click, level, count-in, rec quantize
-//   MENU          SHIFT + ENCODER PUSH: every SHIFT job by name, HELP first, so
+//   RECORDING     MENU, SETTINGS     how long a take is, quantize, stems
+//   MENU          SHIFT + ENCODER PUSH: every SHIFT job by name, in groups, HELP first, so
 //                 nothing on this panel is reachable only by a pad
 //
 // A settings page is a list: the ENCODER (or −/+) picks a line, K1 sets it directly,
@@ -24,18 +25,29 @@ namespace magpie {
 namespace {
 std::string settings_path() { return files::sd_root() + "/MAGPIE/settings.txt"; }
 
+// Two levels: what it's about, then the job. All of them in one list was over fifty lines, in no order anyone could learn.
 struct MenuItem { const char* label; const char* how; int code; };  // code: 1-16 a SHIFT pad, 100+ the rest
-constexpr MenuItem kMenu[] = {
-    {"HELP", "S+PUSH", 100},       {"MIDI CONFIG", "S+PAD 8", 101},   {"INPUT CONFIG", "S+SAMPLE", 102},
-    {"TEXT AND TOUCH", "", 121}, {"METRONOME", "S+TAP", 103},   {"FLEX BEAT", "S+PAD FX", 104},    {"TOUCH", "SOUND, B1", 108}, {"SECOND SOUND", "SOUND, B1x2", 112}, {"LEAN: PRESSURE", "SOUND, B1x3", 113}, {"ENVELOPE", "SOUND, B1x4", 117}, {"EQ: THIS SOUND", "SOUND, B1x5", 127}, {"EQ: THE WHOLE MIX", "MUTE, B1x2", 128}, {"MAIN PRESETS", "MUTE, B2, B3", 129}, {"OTT", "MUTE, B1", 130}, {"PRESS TO TAPE", "LOOP x2", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"RECALL", "S+SMP REC", 105},
-    {"CONTINUE", "S+PLAY", 106},   {"UNMUTE ALL", "S+MUTE", 107},     {"SCALE", "16 LEVELS,K2", 126}, {"FULL LEVEL", "S+PAD 1", 1},
-    {"PATTERN ÷2", "S+PAD 2", 2},  {"PATTERN ×2", "S+PAD 3", 3},      {"COUNT-IN", "S+PAD 4", 4},
-    {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"HALF SPEED", "S+PAD 6", 6},  {"DOUBLE SPEED", "S+PAD 7", 7},
-    {"FADER JOB", "S+PAD 9", 9},   {"REC QUANTIZE", "S+PAD 10", 10}, {"REC LENGTH", "S+TAP", 103}, {"STEPS FOLLOW", "S+TAP", 103}, {"SOUND TO ALL SCENES", "SEQ,S+B2", 111},  {"RESAMPLE", "S+PAD 11", 11},
-    {"SOUND TO FILE", "", 131}, {"TAPE TO KIT", "RECORD,S+B3", 132}, {"SLICES TO STEPS", "", 137}, {"EXPORT THE SONG", "", 136}, {"RECORD THE SONG", "S+SEQ REC", 133}, {"STEMS", "", 134},      {"SONG", "S+PAD 12", 12},      {"TRIM", "S+PAD 13", 13},          {"TIME CORRECT", "S+PAD 14", 14},
-    {"WARP", "S+PAD 15", 15},      {"PROJECT", "S+PAD 16", 16},          {"PRESETS", "S+B3", 114},     {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119}, {"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120}, {"SOUND CORES: 1 OR 3", "", 138}, {"COMPARE CORES", "", 139},
-    {"CLEAR TRACK", "ERASE+BANK", 124}, {"CLEAR STEPS", "ERASE+SEQ", 125}, {"SCENES", "SEQ AGAIN", 122}, {"STEP EDIT", "S+SEQ", 123}, {"SWITCH OFF", "POWER", 135}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116},
-};
+struct MenuGroup { const char* label; const char* about; std::vector<MenuItem> items; };
+const std::vector<MenuGroup>& menu() {
+  static const std::vector<MenuGroup> all = {
+      {"HELP", "S+PUSH", {}},
+      {"PROJECT", "NEW, SAVE, SONG", {{"NEW PROJECT", "", 140}, {"SAVE OR LOAD", "S+PAD 16", 16}, {"SONG", "S+PAD 12", 12}, {"SCENES", "SEQ AGAIN", 122},
+          {"EXPORT THE SONG", "", 136}, {"RECORD THE SONG", "S+SEQ REC", 133}}},
+      {"SOUND", "THIS TRACK'S", {{"PRESETS", "S+B3", 114}, {"TOUCH", "SOUND, B1", 108}, {"SECOND SOUND", "SOUND, B1x2", 112}, {"LEAN: PRESSURE", "SOUND, B1x3", 113},
+          {"ENVELOPE", "SOUND, B1x4", 117}, {"EQ: THIS SOUND", "SOUND, B1x5", 127}, {"SCALE", "16 LEVELS,K2", 126}, {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119},
+          {"SOUND TO ALL SCENES", "SEQ,S+B2", 111}, {"SOUND TO FILE", "", 131}, {"CLEAR TRACK", "ERASE+BANK", 124}}},
+      {"STEPS", "THE PATTERN", {{"STEP EDIT", "S+SEQ", 123}, {"TIME CORRECT", "S+PAD 14", 14}, {"PATTERN ×2", "S+PAD 3", 3}, {"PATTERN ÷2", "S+PAD 2", 2},
+          {"DOUBLE SPEED", "S+PAD 7", 7}, {"HALF SPEED", "S+PAD 6", 6}, {"SLICES TO STEPS", "", 137}, {"CLEAR STEPS", "ERASE+SEQ", 125}}},
+      {"PLAYING", "PADS, FADER", {{"CONTINUE", "S+PLAY", 106}, {"FLEX BEAT", "S+PAD FX", 104}, {"FADER JOB", "S+PAD 9", 9}, {"FULL LEVEL", "S+PAD 1", 1}, {"UNMUTE ALL", "S+MUTE", 107}}},
+      {"SAMPLES AND TAPE", "RECORDING", {{"RECALL", "S+SMP REC", 105}, {"RESAMPLE", "S+PAD 11", 11}, {"TRIM", "S+PAD 13", 13}, {"WARP", "S+PAD 15", 15},
+          {"PRESS TO TAPE", "LOOP x2", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"TAPE TO KIT", "RECORD,S+B3", 132}}},
+      {"MIX", "THE WHOLE SONG", {{"EQ: THE WHOLE MIX", "MUTE, B1x2", 128}, {"MAIN PRESETS", "MUTE, B2, B3", 129}, {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"OTT", "MUTE, B1", 130}}},
+      {"SETTINGS", "KEPT ON THE CARD", {{"TEXT AND TOUCH", "SCREEN, PADS", 121}, {"METRONOME", "S+TAP", 103}, {"RECORDING", "LENGTH, STEMS", 141}, {"INPUT CONFIG", "S+SAMPLE", 102},
+          {"MIDI CONFIG", "S+PAD 8", 101}}},
+      {"SYSTEM", "CARD, POWER", {{"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120}, {"SOUND CORES: 1 OR 3", "", 138}, {"COMPARE CORES", "", 139}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116}, {"SWITCH OFF", "POWER", 135}}},
+  };
+  return all;
+}
 }  // namespace
 
 std::vector<App::Setting> App::settings(Page p) {  // engine lock held
@@ -92,6 +104,14 @@ std::vector<App::Setting> App::settings(Page p) {  // engine lock held
       choice("TEXT SIZE", {"NORMAL", "LARGE"}, [this] { return large_ ? 1 : 0; }, [this](int v) { large_ = v; });
       choice("PAD TOUCH", {"LIGHT", "NORMAL", "FIRM"}, [this] { return pad_touch_; }, [this](int v) { pad_touch_ = v; });
       choice("SCREEN READER", {"OFF", "ON"}, [this] { return midi_.speak ? 1 : 0; }, [this](int v) { midi_.speak = v; speaker_.from_the_top(); });
+      choice("STEPS FOLLOW", {"OFF", "ALWAYS", "AFTER 2 S", "AFTER 4 S", "AFTER 8 S"}, [this] { return follow_; }, [this](int v) { follow_ = v; });
+      choice("NEW TRACKS", {"NO EFFECTS", "CLASSIC FOUR"}, [] { return engine::Engine::classic_tracks ? 1 : 0; }, [this](int v) { engine::Engine::classic_tracks = v; e_.dress_tracks(); if (view_ == View::Effects) land_on_effects(); });
+      break;
+    }
+    case Page::Record: {
+      choice("REC LENGTH", {"AUTO", "PATTERN", "AS PLAYED"}, [this] { return e_.rec_length; }, [this](int v) { e_.rec_length = v; });
+      choice("REC QUANTIZE", {"OFF", "ON"}, [this] { return e_.rec_quantize ? 1 : 0; }, [this](int v) { e_.rec_quantize = v; });
+      choice("STEMS", {"OFF", "FINISHED", "PLAIN"}, [this] { return stems_on_; }, [this](int v) { stems_on_ = v; });
       break;
     }
     case Page::Metronome: {
@@ -100,11 +120,6 @@ std::vector<App::Setting> App::settings(Page p) {  // engine lock held
       for (int l = 0; l <= 10; ++l) lv.push_back(std::to_string(l * 10) + "%");
       choice("LEVEL", lv, [this] { return static_cast<int>(std::lround(e_.metro_level * 10)); }, [this](int v) { e_.metro_level = static_cast<float>(v) / 10.0f; });
       choice("COUNT-IN", {"OFF", "1 BAR"}, [this] { return count_in_ ? 1 : 0; }, [this](int v) { count_in_ = v; });
-      choice("REC LENGTH", {"AUTO", "PATTERN", "AS PLAYED"}, [this] { return e_.rec_length; }, [this](int v) { e_.rec_length = v; });
-      choice("STEMS", {"OFF", "FINISHED", "PLAIN"}, [this] { return stems_on_; }, [this](int v) { stems_on_ = v; });
-      choice("STEPS FOLLOW", {"OFF", "ALWAYS", "AFTER 2 S", "AFTER 4 S", "AFTER 8 S"}, [this] { return follow_; }, [this](int v) { follow_ = v; });
-      choice("NEW TRACKS", {"NO EFFECTS", "CLASSIC FOUR"}, [] { return engine::Engine::classic_tracks ? 1 : 0; }, [this](int v) { engine::Engine::classic_tracks = v; e_.dress_tracks(); if (view_ == View::Effects) land_on_effects(); });
-      choice("REC QUANTIZE", {"OFF", "ON"}, [this] { return e_.rec_quantize ? 1 : 0; }, [this](int v) { e_.rec_quantize = v; });
       break;
     }
   }
@@ -116,7 +131,7 @@ void App::open_settings(Page p) {
   page_open_ = p;
   list_ = ListState{};
   list_.mode = ListState::Mode::Settings;
-  list_.title = p == Page::Midi ? "MIDI CONFIG" : p == Page::Ease ? "TEXT AND TOUCH" : p == Page::Input ? "INPUT CONFIG" : "METRONOME";
+  list_.title = p == Page::Midi ? "MIDI CONFIG" : p == Page::Ease ? "TEXT AND TOUCH" : p == Page::Input ? "INPUT CONFIG" : p == Page::Record ? "RECORDING" : "METRONOME";
   refresh_settings();
   for (auto& k : knob_) k = Pickup{};
 }
@@ -168,12 +183,40 @@ void App::open_menu() {
   list_ = ListState{};
   list_.mode = ListState::Mode::Menu;
   list_.title = "S = SHIFT";
-  for (const auto& m : kMenu) { list_.items.push_back(m.label); list_.notes.push_back(m.how); list_.ids.push_back(m.label); list_.flags.push_back(0); }
+  menu_group_ = -1;
+  for (const auto& m : menu()) { list_.items.push_back(m.label); list_.notes.push_back(m.about); list_.ids.push_back(m.label); list_.flags.push_back(0); }
+}
+
+// B1 in a group goes back to the groups, with the cursor where it was.
+void App::menu_back() {  // engine lock held
+  const int was = menu_group_;
+  list_ = ListState{};
+  if (was < 0) return;
+  list_.mode = ListState::Mode::Menu;
+  list_.title = "S = SHIFT";
+  menu_group_ = -1;
+  for (const auto& m : menu()) { list_.items.push_back(m.label); list_.notes.push_back(m.about); list_.ids.push_back(m.label); list_.flags.push_back(0); }
+  list_.index = was;
 }
 
 void App::menu_select(int i) {
-  if (i < 0 || i >= static_cast<int>(std::size(kMenu))) return;
-  const int code = kMenu[i].code;
+  if (menu_group_ < 0) {
+    if (i < 0 || i >= static_cast<int>(menu().size())) return;
+    const auto& group = menu()[static_cast<size_t>(i)];
+    if (group.items.empty()) { menu_do(100); return; }
+    auto g = e_.lock();
+    list_ = ListState{};
+    list_.mode = ListState::Mode::Menu;
+    list_.title = group.label;
+    menu_group_ = i;
+    for (const auto& m : group.items) { list_.items.push_back(m.label); list_.notes.push_back(m.how); list_.ids.push_back(m.label); list_.flags.push_back(0); }
+    return;
+  }
+  const auto& items = menu()[static_cast<size_t>(menu_group_)].items;
+  if (i >= 0 && i < static_cast<int>(items.size())) menu_do(items[static_cast<size_t>(i)].code);
+}
+
+void App::menu_do(int code) {
   if (code <= 16) { shift_pad(code); return; }
   switch (code) {
     case 100: help_ = true; help_hit_.clear(); help_title_.clear(); help_body_.clear(); say("HELP ON · PRESS ANYTHING"); break;
@@ -181,6 +224,8 @@ void App::menu_select(int i) {
     case 102: open_settings(Page::Input); break;
     case 103: open_settings(Page::Metronome); break;
     case 121: open_settings(Page::Ease); break;
+    case 141: open_settings(Page::Record); break;
+    case 140: ask_new(); break;
     case 122: if (view_ != View::Scene) set_view(View::Scene); break;
     case 123: open_steps(true); break;
     case 124: clear_track(); break;

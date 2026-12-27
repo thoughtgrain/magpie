@@ -54,6 +54,11 @@ def main() -> None:
         shutil.copyfile(f, root / "MAGPIE" / "modules" / f.name)
     for d in sorted((pack.parent / "projects").iterdir()):  # a whole song, to hear and take apart
         shutil.copytree(d, root / "MAGPIE" / "projects" / d.name)
+    for f in sorted((pack.parent / "card").rglob("*")):  # drum loops, blips, wavetables and tunings: tools/make_sounds.py
+        if f.is_file():
+            to = root / "MAGPIE" / f.relative_to(pack.parent / "card")
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(f, to)
     (root / "MAGPIE" / "samples" / "put-wavs-here.txt").write_text("Put .wav files here (or in folders). MAGPIE lists them in Samples.\n")
     executable = {root / "autorun.sh", auto / "autorun.sh", auto / "magpie"}
     zpath = out / f"magpie-{version}-sd.zip"

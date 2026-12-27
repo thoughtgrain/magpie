@@ -65,7 +65,7 @@ set LEVEL 1
 touch HOLD 0
 touch PRESS 0
 
-name SQUARE LEAD
+name HOLLOW LEAD
 is LEAD
 set APX 0
 set ANIMATE DRIFT
@@ -260,26 +260,201 @@ touch HOLD 20
 touch PRESS 40
 touch INTO VIBRTO
 
-# And the ones that show what this engine is good at.
-name SLOW BLOOM
-is PAD
-set TABLE A GLASS
-set POS A 10
-set TABLE B ORGAN
-set POS B 50
-set BLEND 45
+name ROUND BASS
+is BASS
+set APX 0
 set ANIMATE DRIFT
 set A.RATE 4/1
-set APX 0
-set DETUNE 18
-set ATTACK 900
-set DECAY 4000
-set RELEASE 3000
-set LEVEL 0.5
-touch INTO BRIGHT
-touch HOLD 40
-touch PRESS 70
+set ENVELOPE ADSR
+set TABLE A ORGAN
+set POS A 0
+set TABLE B GLASS
+set POS B 30
+set BLEND 25
+set DETUNE 0
+set OCTAVE -1
+set ATTACK 0
+set DECAY 700
+set SUSTAIN 60
+set RELEASE 110
+set LEVEL 0
+touch HOLD 0
+touch PRESS 0
 
+name RUBBER BASS
+is BASS
+set APX 0
+set ANIMATE FALL
+set A.RATE 1/4
+set ENVELOPE ADSR
+set TABLE A PULSE
+set POS A 70
+set TABLE B GLASS
+set POS B 10
+set BLEND 45
+set DETUNE 4
+set OCTAVE -1
+set ATTACK 0
+set DECAY 260
+set SUSTAIN 25
+set RELEASE 80
+set LEVEL 2
+touch HOLD 0
+touch PRESS 60
+touch INTO GROWL
+
+name CLAVINET
+is KEYS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE A PULSE
+set POS A 95
+set TABLE B METAL
+set POS B 5
+set BLEND 20
+set DETUNE 2
+set OCTAVE +0
+set ATTACK 0
+set DECAY 420
+set SUSTAIN 10
+set RELEASE 60
+set LEVEL 6
+touch HOLD 0
+touch PRESS 0
+
+name DIGITAL KEYS
+is KEYS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE A BELL
+set POS A 15
+set TABLE B GLASS
+set POS B 5
+set BLEND 65
+set DETUNE 7
+set OCTAVE +0
+set ATTACK 1
+set DECAY 1800
+set SUSTAIN 15
+set RELEASE 500
+set LEVEL -3.5
+touch HOLD 0
+touch PRESS 0
+
+name SOFT ORGAN
+is KEYS
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE A ORGAN
+set POS A 20
+set TABLE B ORGAN
+set POS B 0
+set BLEND 50
+set DETUNE 5
+set OCTAVE +0
+set ATTACK 6
+set DECAY 800
+set SUSTAIN 100
+set RELEASE 90
+set LEVEL 0.5
+touch HOLD 0
+touch PRESS 40
+touch INTO VIBRTO
+
+name PWM STRINGS
+is PAD
+set APX 0
+set ANIMATE BOUNCE
+set A.RATE 1/1
+set ENVELOPE ADSR
+set TABLE A PULSE
+set POS A 30
+set TABLE B PULSE
+set POS B 60
+set BLEND 50
+set DETUNE 15
+set OCTAVE +0
+set ATTACK 220
+set DECAY 1200
+set SUSTAIN 85
+set RELEASE 700
+set LEVEL 3.5
+touch HOLD 0
+touch PRESS 25
+touch INTO VIBRTO
+
+name GENTLE LEAD
+is LEAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE A GLASS
+set POS A 35
+set TABLE B VOCAL
+set POS B 15
+set BLEND 25
+set DETUNE 3
+set OCTAVE +0
+set ATTACK 20
+set DECAY 500
+set SUSTAIN 85
+set RELEASE 240
+set LEVEL -3.5
+touch HOLD 0
+touch PRESS 60
+touch INTO VIBRTO
+
+name AIR PAD
+is PAD
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE A NOISE
+set POS A 40
+set TABLE B VOCAL
+set POS B 40
+set BLEND 40
+set DETUNE 20
+set OCTAVE +0
+set ATTACK 900
+set DECAY 3000
+set SUSTAIN 85
+set RELEASE 2600
+set LEVEL 4.5
+touch HOLD 30
+touch PRESS 40
+touch INTO BRIGHT
+
+name BELL KEYS
+is MALLET
+set APX 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE A BELL
+set POS A 45
+set TABLE B ORGAN
+set POS B 0
+set BLEND 50
+set DETUNE 3
+set OCTAVE +0
+set ATTACK 0
+set DECAY 1200
+set SUSTAIN 0
+set RELEASE 900
+set LEVEL 3
+touch HOLD 0
+touch PRESS 0
+
+# And the ones that show what this engine is good at.
 name VOWEL PAD
 is PAD
 set TABLE A VOCAL
@@ -299,7 +474,7 @@ touch INTO SWELL
 touch HOLD 40
 touch PRESS 60
 
-name SQUARE BASS
+name PULSE BASS
 is BASS
 set TABLE A PULSE
 set POS A 50
@@ -510,26 +685,6 @@ set LEVEL 0
 touch INTO VIBRTO
 touch HOLD 50
 touch PRESS 70
-
-name 80S BRASS
-is KEYS
-set TABLE A PULSE
-set POS A 40
-set TABLE B FORMNT
-set POS B 25
-set BLEND 30
-set ANIMATE RISE
-set A.RATE 1/2
-set APX 0
-set DETUNE 26
-set ATTACK 35
-set DECAY 1400
-set RELEASE 260
-set LEVEL 6
-touch INTO BRIGHT
-touch HOLD 0
-touch HIT 90
-touch PRESS 90
 
 name ICE ARP
 is PLUCK

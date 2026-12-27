@@ -557,6 +557,7 @@ void Engine::emit_bytes(const uint8_t* b, uint8_t n) {
   midi_w_.store(w + 1, std::memory_order_release);
 }
 void Engine::emit(int t, int note, float vel, bool on, bool by_hand) {
+  notes_now_.fetch_add(on, std::memory_order_relaxed);
   if (t < 0 || t >= kTracks) return;
   if (!on) {  // off goes out whenever its on did, on the same channel, whatever the settings say by now
     auto& held = out_held_[static_cast<size_t>(t)][static_cast<size_t>(midi_note(t, note))];
@@ -1431,6 +1432,8 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     return;
   }
   auto t_start = std::chrono::steady_clock::now();  // the work, not the wait
+  const int scene_was = playing_scene_;
+  notes_now_ = 0;
   n = std::min(n, kBlock);
   const double beats = static_cast<double>(n) / (60.0 / static_cast<double>(bpm_) * static_cast<double>(kSr)) * (playing_ ? trim_ : 1.0);
   // INPUT CONFIG: gain and which channels, then RECALL keeps the last 25 s of it
@@ -1634,6 +1637,11 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   if (n > 0) { end_l_ = out_l[n - 1]; end_r_ = out_r[n - 1]; }
   float used = std::chrono::duration<float>(std::chrono::steady_clock::now() - t_start).count();
   float period = static_cast<float>(n) / kSr;
+  if (used / period > slowest.share) {
+    int lent = 0;
+    for (const auto& tr : tracks_) for (const auto& ln : tr.lent) lent += ln.d != nullptr;
+    slowest = {used / period, beat_, playing_scene_ + 1, notes_now_.load(), lent, scene_was != playing_scene_};
+  }
   load_.store(load_.load() * 0.95f + 0.05f * used / period);
   const float share = used / period;
   tally.sum += static_cast<double>(share); ++tally.periods; tally.worst = std::max(tally.worst, share); tally.over += share > 1.0f;

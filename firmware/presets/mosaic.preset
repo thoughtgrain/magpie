@@ -72,6 +72,53 @@ set RATE 1/8
 set SIZE 100
 set FADE 20
 
+name EIGHTHS
+is BREAK
+set SORT LOUD
+set SPREAD 10
+set RATE 1/8
+set SIZE 80
+set FADE 15
+set WIDTH 20
+
+name KICK SIDE
+is BREAK
+set SORT BRIGHT
+set SPREAD 0
+set RATE 1/8
+set SIZE 70
+set HIGH CUT 900
+set FADE 20
+set LEVEL 3
+
+name OPEN HATS
+is BREAK
+set SORT BRIGHT
+set SPREAD 8
+set RATE 1/8
+set SIZE 100
+set LOW CUT 1200
+set FADE 40
+set LEVEL 3
+
+name SNARE ROLL
+is BREAK
+set SORT LOUD
+set SPREAD 5
+set RATE 1/32
+set SIZE 40
+set FADE 10
+set WIDTH 30
+
+name LOOSE GROOVE
+is BREAK
+set SORT PLACE
+set SPREAD 30
+set RATE 1/16
+set SIZE 90
+set FADE 20
+set WIDTH 50
+
 # Textures
 name RUSTLE
 is TEXTURE

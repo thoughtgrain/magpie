@@ -13,50 +13,60 @@ set LEVEL 2
 
 name LATE UPRIGHT
 is BASS
-set WARMTH 85
-set WOOD 75
-set FINGER 30
-set RING 2100
-set BRIGHT 20
-set MWAH 60
+set WARMTH 100
+set WOOD 30
+set FINGER 8
+set RING 3200
+set BRIGHT 4
+set MWAH 70
 set LEVEL 2
 
 name GUT STRINGS
 is BASS
-set WARMTH 60
-set WOOD 65
-set FINGER 70
-set RING 700
-set BRIGHT 15
-set MWAH 20
-set LEVEL 3
+set WARMTH 35
+set WOOD 95
+set FINGER 90
+set RING 420
+set BRIGHT 18
+set MWAH 5
+set LEVEL 5
 
 name SMALL ROOM
 is BASS
-set WARMTH 55
+set WARMTH 20
 set WOOD 100
 set FINGER 45
-set RING 1300
-set BRIGHT 35
-set MWAH 40
+set RING 1000
+set BRIGHT 45
+set MWAH 30
 set LEVEL 1
 
 name SOLO BASS
 is BASS
-set WARMTH 60
-set WOOD 50
-set FINGER 55
-set RING 2600
-set BRIGHT 60
-set MWAH 85
-set LEVEL 1
+set WARMTH 45
+set WOOD 40
+set FINGER 60
+set RING 4000
+set BRIGHT 85
+set MWAH 100
+set LEVEL -3
 
 name THUMB
 is BASS
-set WARMTH 90
-set WOOD 40
-set FINGER 20
-set RING 900
-set BRIGHT 8
-set MWAH 15
-set LEVEL 3
+set WARMTH 95
+set WOOD 5
+set FINGER 0
+set RING 650
+set BRIGHT 0
+set MWAH 0
+set LEVEL 5.5
+
+name MUTED
+is BASS
+set WARMTH 80
+set WOOD 55
+set FINGER 35
+set RING 240
+set BRIGHT 10
+set MWAH 0
+set LEVEL 6
