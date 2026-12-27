@@ -1570,30 +1570,20 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     rec_r_.insert(rec_r_.end(), out_r, out_r + k);
     if (k < static_cast<size_t>(n)) { main_rec_ = false; main_full_ = true; }  // full: stop rather than reallocate on the audio thread
   }
-  // METRONOME: a click on each beat, higher on the bar, while playing or counting in
-  if (metronome && playing_) {
-    const double spb = 60.0 / static_cast<double>(bpm_) * kSr;
-    for (int s = 0; s < n; ++s) {
-      const double b0 = click_from + static_cast<double>(s) / spb, b1 = click_from + static_cast<double>(s + 1) / spb;
-      if (std::floor(b1) > std::floor(b0) || (s == 0 && b0 == 0.0)) {
-        const auto beat = static_cast<int64_t>(std::floor(b1));
-        click_left_ = static_cast<int>(kSr * 0.03f);
-        click_hz_ = ((beat % 4) + 4) % 4 == 0 ? 1500.0f : 1000.0f;
-        click_ph_ = 0;
-      }
-      if (click_left_ > 0) {
-        const float env = static_cast<float>(click_left_) / (kSr * 0.03f);
-        const float v = std::sin(click_ph_) * env * env * metro_level * 0.6f;
-        click_ph_ += dsp::kTwoPi * click_hz_ / kSr;
-        out_l[s] = std::clamp(out_l[s] + v, -1.0f, 1.0f); out_r[s] = std::clamp(out_r[s] + v, -1.0f, 1.0f);  // it comes after the limiter
-        --click_left_;
-      }
-    }
-  }
   if (playing_ && !counting) beat_ += beats;
   for (auto& tr : tracks_) for (auto& d : tr.lane) d->meter = tr.meter;
   if (back_in_) { back_in_ = false; for (int k = 0; k < std::min(n, 48); ++k) { const float x = static_cast<float>(k) / 48.0f; out_l[k] *= x; out_r[k] *= x; } }
   if (n > 0) { end_l_ = out_l[n - 1]; end_r_ = out_r[n - 1]; }
+  // METRONOME: last of all, when everything about the music is finished. Nothing that records, measures, holds or
+  // changes the music ever sees it, and where the two together would be over full it's the click that gives way.
+  if (metronome && playing_) {
+    click_.run(click_from, 60.0 / static_cast<double>(bpm_) * kSr, metro_level, n);
+    for (int s = 0; s < n; ++s) {
+      const float v = click_.out[static_cast<size_t>(s)];
+      out_l[s] += std::clamp(v, -1.0f - out_l[s], 1.0f - out_l[s]);
+      out_r[s] += std::clamp(v, -1.0f - out_r[s], 1.0f - out_r[s]);
+    }
+  } else click_.left = 0;
   float used = std::chrono::duration<float>(std::chrono::steady_clock::now() - t_start).count();
   float period = static_cast<float>(n) / kSr;
   if (used / period > slowest.share) {
@@ -1602,6 +1592,27 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
     slowest = {used / period, beat_, playing_scene_ + 1, notes_now_, lent, scene_was != playing_scene_};
   }
   load_.store(load_.load() * 0.95f + 0.05f * used / period);
+}
+
+// A click on each beat, higher on the bar, into a buffer of its own.
+void Click::run(double beat, double samples_per_beat, float level, int n) {
+  for (int s = 0; s < n; ++s) {
+    const double b0 = beat + static_cast<double>(s) / samples_per_beat, b1 = beat + static_cast<double>(s + 1) / samples_per_beat;
+    if (std::floor(b1) > std::floor(b0) || (s == 0 && b0 == 0.0)) {
+      const auto k = static_cast<int64_t>(std::floor(b1));
+      left = kLength;
+      hz = ((k % 4) + 4) % 4 == 0 ? 1500.0f : 1000.0f;
+      phase = 0;
+    }
+    float v = 0;
+    if (left > 0) {
+      const float env = static_cast<float>(left) / static_cast<float>(kLength);
+      v = std::sin(phase) * env * env * level * 0.6f;
+      phase += dsp::kTwoPi * hz / kSr;
+      --left;
+    }
+    out[static_cast<size_t>(s)] = v;
+  }
 }
 
 void Engine::flex(int mode) {

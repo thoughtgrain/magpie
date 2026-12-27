@@ -5471,6 +5471,27 @@ void test_file_drums() {
 
 // What's on a step, on every tab; and CAPTURE.
 // The families of shortcuts: the PATTERN page, copying, borrowed pads, SHIFT that stays on, and undo for all of it.
+void test_click() {  // the music is the same to the last bit with the metronome on: recorded, measured, resampled and paused
+  auto a = std::make_unique<engine::Engine>(), b = std::make_unique<engine::Engine>();
+  for (auto* e : {a.get(), b.get()}) {
+    auto g = e->lock();
+    for (int t = 0; t < 4; ++t) { e->replace(t, 0, "strike"); auto& p = e->track(t).pattern; p = engine::Pattern{}; for (size_t s = 0; s < 16; ++s) for (auto& r : p.rows) { r[s].on = true; r[s].vel = 1; } e->track(t).mix.level_db = 6; }
+    e->main_db = 6; e->main_volume = 1; e->main_limit = 0.3f; e->start_main_record(44100 * 4); e->play();
+  }
+  { auto g = b->lock(); b->metronome = true; b->metro_level = 1; }
+  std::array<float, 128> al{}, ar{}, bl{}, br{};
+  float loudest = 0, heard = 0; bool meters = true;
+  for (int k = 0; k < 900; ++k) {
+    a->render(al.data(), ar.data(), nullptr, nullptr, 128); b->render(bl.data(), br.data(), nullptr, nullptr, 128);
+    meters &= a->main_meter() == b->main_meter();
+    for (size_t s = 0; s < 128; ++s) { loudest = std::max({loudest, std::fabs(bl[s]), std::fabs(br[s])}); heard = std::max(heard, std::fabs(bl[s] - al[s])); }
+  }
+  std::vector<float> l1, r1, l2, r2; a->stop_main_record(l1, r1); b->stop_main_record(l2, r2);
+  CHECK(!l1.empty() && l1 == l2 && r1 == r2 && meters);
+  CHECK(heard > 0.2f && loudest <= 1.0f);
+  { auto g = b->lock(); b->metronome = false; } a->render(al.data(), ar.data(), nullptr, nullptr, 128); b->render(bl.data(), br.data(), nullptr, nullptr, 128); CHECK(al == bl && ar == br);  // off is off at once, and it left nothing behind
+}
+
 void test_shortcuts() {
   const auto sh = [](std::vector<uint8_t> b) { return join({down(Button::Shift), b, up(Button::Shift)}); };
   const auto er = [](std::vector<uint8_t> b) { return join({down(Button::Erase), b, up(Button::Erase)}); };
@@ -5649,7 +5670,7 @@ void test_steps_and_capture() {
 
 int main(int argc, char** argv) {
   if (std::getenv("CLASSIC")) engine::Engine::classic_tracks = true;
-  const std::map<std::string, void (*)()> some = {{"shortcuts", test_shortcuts}, {"accents", test_accents}, {"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"random_mod", test_random_mod}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}, {"new_project", test_new_project}, {"playing_more", test_playing_more}};
+  const std::map<std::string, void (*)()> some = {{"click", test_click}, {"shortcuts", test_shortcuts}, {"accents", test_accents}, {"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"random_mod", test_random_mod}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}, {"new_project", test_new_project}, {"playing_more", test_playing_more}};
   std::vector<std::string> want(argv + 1, argv + argc);
   if (want == std::vector<std::string>{"--list"}) {  // what tests/run.py hands out. The screens are in pieces, because they take as long as the rest together
     for (const auto& [name, go] : some) std::printf("%s\n", name.c_str());

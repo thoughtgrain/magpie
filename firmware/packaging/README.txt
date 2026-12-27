@@ -40,8 +40,11 @@ To switch off: press POWER, then POWER again. Your session is kept first.
 
 Updating: copy the new autorun folder and autorun.sh over the old ones. Don't replace
 your MAGPIE folder, or your projects go with it: copy what you want from the new one
-into it. MAGPIE/projects has three whole songs to play and take apart:
-DOWNTEMPO, BREAK TECHNO and JAZZ BLUES.
+into it.
+
+Songs and sounds: three whole songs, drum loops, blips and wavetables are in a
+download of their own, magpie-(version)-songs-and-sounds.zip, next to this one at
+https://github.com/thoughtgrain/magpie/releases
 
 Your samples: .wav files in MAGPIE/samples/. Projects save to MAGPIE/projects/
 (SHIFT + pad 16). When you leave, what you were doing is kept there as

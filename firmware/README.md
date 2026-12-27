@@ -30,7 +30,7 @@ Please don't draft the release by hand. It goes up straight away, before any tes
 
 ## Install it on a unit
 
-`make package` builds `magpie-0.7-sd.zip`, laid out as the top of the SD card. One zip covers firmware 1.4, 1.3.0.12 and SampleBoot; `MAGPIE-README.txt` inside it has the steps for each.
+`make package` builds `magpie-0.7-sd.zip`, laid out as the top of the SD card. It covers firmware 1.4, 1.3.0.12 and SampleBoot. The songs, loops and wavetables go in a second one, `magpie-0.7-songs-and-sounds.zip`, because nothing needs them to run and they're most of the size. `MAGPIE-README.txt` in the first has the steps for each firmware, and `SONGS-AND-SOUNDS.txt` in the second says where its folders go.
 
 On **firmware 1.4** it uses Akai's own Developer Mode and nothing else:
 

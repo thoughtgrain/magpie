@@ -1,0 +1,21 @@
+Songs and sounds for MAGPIE
+===========================
+
+You don't need any of this to run MAGPIE. It's here to play with.
+
+  projects     three whole songs to play and take apart:
+               DOWNTEMPO, BREAK TECHNO and JAZZ BLUES
+  samples      twelve drum loops, and a folder of blips
+  wavetables   ten for the WAVETABLE engine
+
+To add them
+1. Put MAGPIE on the card first. It makes a folder called MAGPIE.
+2. Open the MAGPIE folder in this download, and the one on the card.
+3. Open each folder in here, and copy what's inside it into the folder with the
+   same name on the card.
+
+Copy what's inside the folders, and not the folders themselves. A Mac replaces a
+folder when you copy another one with the same name onto it, and your own
+projects would go with it.
+
+Then songs are in PROJECT (SHIFT + pad 16), and sounds are in SAMPLE SELECT.
