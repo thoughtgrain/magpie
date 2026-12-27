@@ -1,0 +1,15 @@
+# Made from scratch, and measured against a 909. The 909 KIT uses it for both hats.
+name   99 HAT
+about  The hats of a 909: short is closed, long is open
+
+set    DECAY 95
+set    TONE  45
+set    SNAP  60
+
+# A 909's hats are recordings of real ones, so this is dust between 3 and 9 kHz with a few notes standing out of it
+dust   = lowpass(highpass(noise(), 2600 + tone * 14), 9500)
+notes  = sine(3850 * tune) + sine(4814 * tune) + sine(5626 * tune) + sine(6548 * tune) + sine(7035 * tune) + sine(8240 * tune)
+open   = limit((decay - 0.2) / 0.2, 0, 1)
+fall   = (1 - open) * (0.75 * 0.001 ^ (age / (decay * 0.55)) + 0.12 * 0.001 ^ (age / (decay * 1.7))) + open * 0.001 ^ (age / (decay * 1.05)) * 0.8
+kiss    = 1 + snap / 100 * 0.001 ^ (age / 0.02)
+out    = (dust * 0.8 + notes * 0.07) * fall * kiss * limit(age / 0.0004, 0, 1)

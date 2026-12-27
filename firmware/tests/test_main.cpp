@@ -3272,6 +3272,9 @@ void test_presets() {
           bool ok = false;
           const auto& vm = params::kStrikeVoices[x.part - 1];
           for (int k = 0; k < vm.count; ++k) ok |= x.value == vm.models[k];
+          std::string file = x.value;
+          for (auto& ch : file) ch = (char)std::tolower((unsigned char)ch);
+          ok |= file.ends_with(".drm") && modules::Library::get().drum(file) != nullptr;  // or a drum file that is really there
           if (!ok) std::printf("%s drum %d: %s\n", all[i]->name.c_str(), x.part, x.value.c_str());
           CHECK(ok);
         } }
@@ -4402,7 +4405,7 @@ void test_fx_presets() {
       CHECK(ok);
     }
   }
-  CHECK(effects == 28);
+  CHECK(effects == 30);
   Rig r; r.app.start(); r.send(tap(Button::KnobFx)); r.send({0xB0, 100, 1}, 100); auto m = r.app.model(); const int at = r.app.pos(); CHECK(at > 0 && m.b[2] == "TURN ON");
   const auto s3 = join({down(Button::Shift), tap(Button::B3), up(Button::Shift)});
   r.send(s3); m = r.app.model(); CHECK(m.vis == screen::Model::Vis::List && m.items[0] == "SAVE THIS EFFECT" && m.items.size() > 5);

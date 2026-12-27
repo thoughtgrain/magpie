@@ -2696,7 +2696,11 @@
         ],
         [
           [
-            null,
+            [
+              "MATCH",
+              "0",
+              0
+            ],
             null,
             null,
             null
@@ -4219,6 +4223,84 @@
       ]
     },
     {
+      "id": "analog",
+      "slot": "insert",
+      "name": "ANALOG",
+      "kind": "insert",
+      "group": "Delay",
+      "what": "Delay made of a chain of tiny buckets. Long times get darker by themselves, and turning TIME bends the repeats.",
+      "cost": 1,
+      "visual": "decay",
+      "pages": [
+        [
+          [
+            [
+              "TIME",
+              "1/8",
+              0.4
+            ],
+            [
+              "FDBK",
+              "45",
+              0.45
+            ],
+            [
+              "DRIVE",
+              "25",
+              0.25
+            ],
+            [
+              "TONE",
+              "0",
+              0.5
+            ]
+          ],
+          [
+            [
+              "MOD",
+              "15",
+              0.15
+            ],
+            [
+              "RATE",
+              "0.6",
+              0.3
+            ],
+            [
+              "SPREAD",
+              "MONO",
+              0
+            ],
+            [
+              "WET",
+              "30",
+              0.3
+            ]
+          ]
+        ],
+        [
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      ],
+      "actions": [
+        "—",
+        "—",
+        "—",
+        "—"
+      ]
+    },
+    {
       "id": "room",
       "slot": "insert",
       "name": "ROOM",
@@ -4418,6 +4500,84 @@
               "LOW CUT",
               "100",
               0.15
+            ],
+            [
+              "WET",
+              "30",
+              0.3
+            ]
+          ]
+        ],
+        [
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      ],
+      "actions": [
+        "—",
+        "—",
+        "—",
+        "—"
+      ]
+    },
+    {
+      "id": "spring",
+      "slot": "insert",
+      "name": "SPRING",
+      "kind": "insert",
+      "group": "Reverb",
+      "what": "Spring reverb: two metal springs that chirp and splash, like the tank in a guitar amp.",
+      "cost": 2,
+      "visual": "decay",
+      "pages": [
+        [
+          [
+            [
+              "DECAY",
+              "2.0",
+              0.4
+            ],
+            [
+              "TENSION",
+              "50",
+              0.5
+            ],
+            [
+              "CHIRP",
+              "60",
+              0.6
+            ],
+            [
+              "DAMP",
+              "30",
+              0.3
+            ]
+          ],
+          [
+            [
+              "DRIVE",
+              "10",
+              0.1
+            ],
+            [
+              "PRE DLY",
+              "0",
+              0
+            ],
+            [
+              "WIDTH",
+              "70",
+              0.7
             ],
             [
               "WET",

@@ -1,0 +1,14 @@
+# Made from scratch, and measured against a 606. The 606 KIT uses it for the hats and the cymbal.
+name   66 HAT
+about  The hats of a 606: tinnier, and further away. Short is closed, long is open or a cymbal
+
+set    DECAY 110
+set    TONE  50
+set    SNAP  40
+
+notes  = sine(6282 * tune) + sine(6433 * tune) * 0.45 + sine(6975 * tune) + sine(7062 * tune) * 0.4 + sine(7602 * tune) * 0.65 + sine(8521 * tune) * 0.4 + sine(8800 * tune) * 0.6 + sine(13265 * tune) * 0.3
+air    = highpass(noise(), 6500) * (0.2 + tone / 200)
+open   = limit((decay - 0.2) / 0.2, 0, 1)
+shut   = 1 - open * 0.9 * limit((age - decay * 0.62) / 0.06, 0, 1)
+kiss    = 1 + snap / 40 * 0.001 ^ (age / 0.03)
+out    = (notes + air) * 0.001 ^ (age / (decay * (1 + open * 1.2))) * shut * kiss * limit(age / 0.0004, 0, 1) * 0.17

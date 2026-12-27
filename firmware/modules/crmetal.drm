@@ -1,0 +1,12 @@
+# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR MTL
+about  The metallic beat on its own: two high tones that never quite agree
+
+set    DECAY 120
+set    TONE  50
+set    SNAP  40
+
+two    = sine(5396 * tune) + sine(5953 * tune) + sine(4014 * tune) * tone / 180 + sine(9411 * tune) * 0.17
+shut   = 1 - 0.8 * limit((age - decay * 0.3) / 0.02, 0, 1)
+tick   = highpass(noise(), 5000) * 0.001 ^ (age / 0.006) * snap / 100
+out    = (two * 0.001 ^ (age / decay) * shut + tick * 0.5) * limit(age / 0.0005, 0, 1) * 0.5

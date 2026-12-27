@@ -1,0 +1,13 @@
+# Made from scratch, and measured against a 909. The 909 KIT uses it.
+name   99 KIK
+about  The kick of a 909: it falls a long way, fast, and then holds
+
+set    DECAY 210
+set    TONE  40
+set    SNAP  45
+
+# From 280 Hz to 52 in a tenth of a second. DECAY is how long it holds, TONE how far it falls, SNAP the click
+note   = 52 * tune + (150 + tone * 2) * tune * 0.001 ^ (age / 0.185)
+late   = max(age - decay * 0.42, 0)
+tick   = lowpass(noise(), 3500) * 0.001 ^ (age / 0.012) * snap / 100
+out    = soft((sine(note) * 0.001 ^ (late / (decay * 0.75)) + tick * 0.35) * 1.1) * limit(age / 0.0006, 0, 1)

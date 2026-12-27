@@ -530,7 +530,47 @@ void tapedly(Pic& p) {  // TAPE DLY: each repeat duller and wider than the last,
   }
 }
 
+void analog(Pic& p) {  // ANALOG: a row of buckets for each repeat, emptier and darker as it's passed along
+  const float fb = p.k("FDBK", 45) / 100.0f, t = std::max(0.0625f, p.beats("TIME"));
+  const int bw = std::clamp(12 + static_cast<int>(std::sqrt(t) * 14.0f), 14, 40), step = bw + 6, count = std::max(2, (p.r.w - 4) / step);
+  const int top = p.r.y + 8, bot = p.r.y + p.r.h - 4, h = bot - top;
+  const float slosh = p.k("MOD", 15) / 100.0f * 3.0f * std::sin(p.v.mark[0] * 6.28f);
+  for (int i = 0; i < count; ++i) {
+    const int x = p.r.x + 2 + i * step, in = std::max(2, bw / 7);
+    line(p.c, x, top, x + in, bot, P::kInk); line(p.c, x + bw, top, x + bw - in, bot, P::kInk); hline(p.c, x + in, x + bw - in, bot, P::kInk);
+    const float full = i == 0 ? 1.0f : std::clamp(std::pow(std::min(fb, 1.0f), static_cast<float>(i) * 0.6f), 0.0f, 1.0f);
+    const int fh = static_cast<int>(full * static_cast<float>(h - 6));
+    for (int y = bot - fh; y < bot; ++y) {
+      const int inset = in * (y - top) / std::max(1, h) + 2;
+      const int lift = y < bot - fh + 3 ? static_cast<int>(slosh * (i % 2 ? 1.0f : -1.0f)) : 0;
+      if (x + inset + std::max(0, lift) < x + bw - inset + std::min(0, lift)) hline(p.c, x + inset + std::max(0, lift), x + bw - inset + std::min(0, lift), y, i == 0 ? P::kDim : P::kInk);
+    }
+  }
+}
+
 /* ------------------------------------------------------------ reverbs */
+
+void spring(Pic& p) {  // SPRING: the two springs in their tank. TENSION opens the coils, and what's playing shakes them
+  const float tight = p.k("TENSION", 50) / 100.0f, chirp = p.k("CHIRP", 60) / 100.0f;
+  const Rect tank{p.r.x + 2, p.r.y + 1, p.r.w - 4, p.r.h - 2};
+  outline(p.c, tank, P::kDim);
+  float live = 0;
+  for (int i = 56; i < 64; ++i) live = std::max(live, p.v.b[static_cast<size_t>(i)]);
+  for (int k = 0; k < 2; ++k) {
+    const int cy = tank.y + tank.h * (k ? 7 : 3) / 10, x0 = tank.x + 14, x1 = tank.x + tank.w - 15;
+    const float turn = (5.0f + 9.0f * tight) * (k ? 1.25f : 1.0f), radius = static_cast<float>(tank.h) * 0.15f;
+    p.c.fill({tank.x + 5, cy - 3, 4, 7}, P::kInk); p.c.fill({tank.x + tank.w - 9, cy - 3, 4, 7}, P::kInk);
+    hline(p.c, tank.x + 9, x0, cy, P::kInk); hline(p.c, x1, tank.x + tank.w - 9, cy, P::kInk);
+    int px = x0, py = cy;
+    for (int x = x0 + 1; x <= x1; ++x) {
+      const float u = static_cast<float>(x - x0) / static_cast<float>(x1 - x0), ends = std::min(1.0f, std::min(u, 1 - u) * 16.0f);
+      const float shake = live * 5.0f * ends * std::sin(u * u * (6.0f + 40.0f * chirp) + static_cast<float>(k) * 2.0f);
+      const int y = std::clamp(cy + static_cast<int>(std::lround(radius * ends * std::sin(static_cast<float>(x - x0) / turn * 6.2832f) + shake)), tank.y + 1, tank.y + tank.h - 2);
+      line(p.c, px, py, x, y, P::kInk);
+      px = x; py = y;
+    }
+  }
+}
 
 void room(Pic& p) {  // ROOM: standing in it, looking at the far wall. SIZE moves the wall away
   const float size = p.k("SIZE", 30) / 100.0f, near = 0.78f - 0.6f * size;
@@ -818,8 +858,8 @@ bool insert(Canvas& c, const Visual& v, Rect area) {
       {"chorus", chorus}, {"flanger", flanger}, {"phaser", phaser}, {"wow", wow}, {"pitch", pitch}, {"shifter", shifter},
       {"gate", gate}, {"transient", transient}, {"comp", comp},
       {"crush", crush}, {"shaper", shaper},
-      {"delay", delay}, {"tapedly", tapedly},
-      {"room", room}, {"plate", plate}, {"reverb", reverb}, {"ambient", ambient},
+      {"delay", delay}, {"tapedly", tapedly}, {"analog", analog},
+      {"room", room}, {"plate", plate}, {"reverb", reverb}, {"spring", spring}, {"ambient", ambient},
   };
   for (const auto& e : kTable)
     if (v.effect == e.id) { e.draw(p); return true; }

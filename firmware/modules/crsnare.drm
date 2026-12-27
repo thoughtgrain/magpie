@@ -1,0 +1,13 @@
+# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR SD
+about  A small, spitting snare
+
+set    DECAY 130
+set    TONE  50
+set    SNAP  55
+
+# The drum is barely there. It's the wires that you hear, and they stop short
+skin   = (sine(324 * tune) + sine(189 * tune) * 0.7 + sine(80 * tune) * 0.35) * 0.001 ^ (age / 0.06)
+shut   = 1 - 0.8 * limit((age - decay * 0.36) / 0.02, 0, 1)
+wires  = highpass(noise(), 1300 + tone * 12) * 0.001 ^ (age / (decay * 1.15)) * shut
+out    = (skin * (1.15 - snap / 125) + wires * (0.2 + snap / 110)) * limit(age / 0.0005, 0, 1)

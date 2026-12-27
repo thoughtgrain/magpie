@@ -1,0 +1,11 @@
+# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR MAR
+about  A quick maraca
+
+set    DECAY 90
+set    TONE  60
+set    SNAP  30
+
+band   = (6600 + tone * 30) * tune
+swell  = limit(age / (0.003 + (100 - snap) * 0.0001), 0, 1)
+out    = lowpass(bandpass(noise(), band, 40), band * 1.3) * swell * 0.001 ^ (age / decay) * 1.6

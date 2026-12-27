@@ -165,7 +165,7 @@ void Resonator::visual(Visual& v) const {
 
 Drive::Drive() : Device(*params::find("drive")) {
   drive_ = P("DRIVE"); compress_ = P("COMPRESS"); crush_ = P("CRUSH"); tilt_ = P("TILT"); noise_ = P("NOISE");
-  ndecay_ = P("N.DECAY"); ntone_ = P("N.TONE"); wet_ = P("WET");
+  ndecay_ = P("N.DECAY"); ntone_ = P("N.TONE"); wet_ = P("WET"); match_ = P("MATCH");
   env_.set(5, 120); trans_.set(1, 30);
   low_l_.set_hz(300); low_r_.set_hz(300);
 }
@@ -175,6 +175,8 @@ void Drive::process(float* l, float* r, int n, const Ctx&) {
   const int tilt = vi(tilt_);
   const float nz = pct(noise_), nd = coef_ms(lerp(5.0f, 400.0f, pct(ndecay_)));
   nlp_.set_hz(lerp(800.0f, 12000.0f, pct(ntone_)));
+  // Driving it makes everything quiet louder, hiss and echoes too. MATCH takes that back: at 100 what's quiet comes out as loud as it went in
+  const float even = std::pow(1.4f * std::sqrt(d), -pct(match_));
   const float hold = crush > 0 ? 1.0f + crush * 30.0f : 1.0f;
   const float steps = crush > 0 ? std::exp2(lerp(16.0f, 3.0f, crush)) : 0.0f;
   for (int s = 0; s < n; ++s) {
@@ -198,8 +200,8 @@ void Drive::process(float* l, float* r, int n, const Ctx&) {
       float x = nlp_.lp(rng_.bi()) * noise_env_ * nz;
       ya += x; yb += x;
     }
-    l[s] = lerp(l[s], ya, wet);
-    r[s] = lerp(r[s], yb, wet);
+    l[s] = lerp(l[s], ya * even, wet);
+    r[s] = lerp(r[s], yb * even, wet);
   }
 }
 

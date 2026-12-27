@@ -348,6 +348,96 @@ set DAMP 65
 set WET 35
 
 )PRESET",
+  R"PRESET(# ANALOG
+from ANALOG
+
+)PRESET"
+  R"PRESET(name THREE KNOBS
+set TIME 1/8
+set FDBK 40
+set DRIVE 20
+set MOD 0
+set WET 30
+
+)PRESET"
+  R"PRESET(name DARK DUB
+set TIME 3/16
+set FDBK 68
+set DRIVE 45
+set TONE -35
+set MOD 15
+set RATE 0.3
+set WET 36
+
+)PRESET"
+  R"PRESET(name SLAP
+set TIME 1/32
+set FDBK 12
+set DRIVE 30
+set TONE 20
+set MOD 0
+set WET 34
+
+)PRESET"
+  R"PRESET(name CHORUS ECHO
+set TIME 1/8
+set FDBK 38
+set DRIVE 15
+set MOD 60
+set RATE 0.8
+set SPREAD WIDE
+set WET 34
+
+)PRESET"
+  R"PRESET(name SIDE TO SIDE
+set TIME 1/8
+set FDBK 55
+set DRIVE 25
+set TONE 10
+set MOD 20
+set SPREAD PING
+set WET 32
+
+)PRESET"
+  R"PRESET(name LONG AND DIM
+set TIME 1/4
+set FDBK 60
+set DRIVE 30
+set TONE -10
+set MOD 30
+set RATE 0.2
+set SPREAD WIDE
+set WET 32
+
+)PRESET"
+  R"PRESET(name SEASICK
+set TIME 3/16
+set FDBK 50
+set DRIVE 30
+set MOD 100
+set RATE 2.5
+set WET 38
+
+)PRESET"
+  R"PRESET(name PUSHED HARD
+set TIME 1/8
+set FDBK 60
+set DRIVE 90
+set TONE 15
+set MOD 10
+set WET 34
+
+)PRESET"
+  R"PRESET(name RUNS AWAY
+set TIME 3/16
+set FDBK 96
+set DRIVE 60
+set TONE -20
+set MOD 20
+set RATE 0.4
+set WET 28
+
+)PRESET",
   R"PRESET(# CHORUS
 from CHORUS
 
@@ -735,15 +825,17 @@ from DRIVE
 
 )PRESET"
   R"PRESET(name WARMTH
-set DRIVE 18
+set DRIVE 14
 set COMPRESS 15
 set WET 100
+set MATCH 100
 
 )PRESET"
   R"PRESET(name GLUE
 set DRIVE 12
 set COMPRESS 50
 set WET 100
+set MATCH 70
 
 )PRESET"
   R"PRESET(name DRUM CRUNCH
@@ -2265,6 +2357,85 @@ set WET 30
   R"PRESET(name LOW GROWL
 set SHIFT -12
 set WET 40
+
+)PRESET",
+  R"PRESET(# SPRING
+from SPRING
+
+)PRESET"
+  R"PRESET(name AMP TANK
+set DECAY 2.0
+set TENSION 50
+set CHIRP 60
+set DAMP 30
+set DRIVE 10
+set WET 28
+
+)PRESET"
+  R"PRESET(name SURF
+set DECAY 3.2
+set TENSION 40
+set CHIRP 85
+set DAMP 10
+set DRIVE 35
+set WIDTH 60
+set WET 40
+
+)PRESET"
+  R"PRESET(name SNARE SPLASH
+set DECAY 1.2
+set TENSION 70
+set CHIRP 70
+set DAMP 15
+set DRIVE 25
+set WET 30
+
+)PRESET"
+  R"PRESET(name DUB TANK
+set DECAY 4.0
+set TENSION 30
+set CHIRP 75
+set DAMP 35
+set DRIVE 30
+set WIDTH 100
+set WET 38
+
+)PRESET"
+  R"PRESET(name SMALL AND TIGHT
+set DECAY 0.7
+set TENSION 90
+set CHIRP 40
+set DAMP 25
+set WET 24
+
+)PRESET"
+  R"PRESET(name LOOSE COILS
+set DECAY 3.0
+set TENSION 5
+set CHIRP 95
+set DAMP 25
+set DRIVE 15
+set WIDTH 100
+set WET 36
+
+)PRESET"
+  R"PRESET(name WARM ORGAN
+set DECAY 2.4
+set TENSION 55
+set CHIRP 45
+set DAMP 60
+set PRE DLY 12
+set WET 26
+
+)PRESET"
+  R"PRESET(name ALL SPRING
+set DECAY 2.6
+set TENSION 35
+set CHIRP 80
+set DAMP 15
+set DRIVE 20
+set WIDTH 100
+set WET 85
 
 )PRESET",
   R"PRESET(# TAPE DLY
@@ -5346,127 +5517,320 @@ from STRIKE
   R"PRESET(name 808 KIT
 is KIT
 set APX 0
-set DRIVE 8
-set COMP 20
+set DRIVE 0
+set COMP 0
 drum 1
-set MODEL 808
+set MODEL ANALOG
 set TUNE 0
-set DECAY 900
-set TONE 30
-set SNAP 35
+set DECAY 210
+set TONE 0
+set SNAP 19
 set LEVEL 2
 drum 2
-set MODEL 909
-set TUNE 0
-set DECAY 200
-set TONE 45
-set SNAP 55
-set LEVEL 0
-drum 3
 set MODEL MODAL
 set TUNE -2
-set DECAY 450
-set TONE 40
-set SNAP 30
-set LEVEL 0
+set DECAY 36
+set TONE 35
+set SNAP 64
+set LEVEL -1.5
+drum 3
+set MODEL MODAL
+set TUNE -4
+set DECAY 146
+set TONE 5
+set SNAP 32
+set LEVEL -1
 drum 4
-set MODEL CLAVE
-set TUNE 3
-set DECAY 60
-set TONE 60
-set SNAP 50
+set MODEL t8rim.drm
+set TUNE 0
+set DECAY 17
+set TONE 65
+set SNAP 42
 set LEVEL -3
 drum 5
-set MODEL METAL
-set TUNE 1
-set DECAY 45
-set TONE 60
-set SNAP 40
-set LEVEL -5
+set MODEL t8hat.drm
+set TUNE 0
+set DECAY 117
+set TONE 41
+set SNAP 72
+set LEVEL -7
 drum 6
-set MODEL METAL
-set TUNE 1
-set DECAY 380
-set TONE 60
-set SNAP 40
+set MODEL t8hat.drm
+set TUNE 0
+set DECAY 535
+set TONE 23
+set SNAP 84
 set LEVEL -6
 drum 7
 set MODEL BURST
-set TUNE 0
-set DECAY 220
-set TONE 55
-set SNAP 55
+set TUNE 1
+set DECAY 75
+set TONE 32
+set SNAP 50
 set LEVEL -2
 drum 8
-set MODEL COWBEL
+set MODEL t8bell.drm
 set TUNE 0
-set DECAY 260
-set TONE 50
-set SNAP 40
+set DECAY 916
+set TONE 34
+set SNAP 77
 set LEVEL -5
 
 )PRESET"
   R"PRESET(name 909 KIT
 is KIT
 set APX 0
-set DRIVE 15
-set COMP 35
+set DRIVE 0
+set COMP 0
 drum 1
-set MODEL ANALOG
-set TUNE 1
-set DECAY 320
-set TONE 45
-set SNAP 70
+set MODEL t9kick.drm
+set TUNE 0
+set DECAY 230
+set TONE 65
+set SNAP 100
 set LEVEL 2
 drum 2
-set MODEL 909
-set TUNE 1
-set DECAY 180
-set TONE 60
-set SNAP 70
-set LEVEL 0
-drum 3
 set MODEL MODAL
+set TUNE 2
+set DECAY 45
+set TONE 4
+set SNAP 100
+set LEVEL -1.5
+drum 3
+set MODEL t9tom.drm
 set TUNE 0
-set DECAY 350
-set TONE 45
-set SNAP 45
+set DECAY 220
+set TONE 32
+set SNAP 100
 set LEVEL 0
 drum 4
-set MODEL CLICK
+set MODEL t9rim.drm
 set TUNE 0
 set DECAY 50
-set TONE 60
-set SNAP 60
+set TONE 46
+set SNAP 50
 set LEVEL -3
 drum 5
-set MODEL METAL
-set TUNE 3
-set DECAY 40
-set TONE 70
-set SNAP 50
+set MODEL t9hat.drm
+set TUNE 0
+set DECAY 167
+set TONE 37
+set SNAP 68
 set LEVEL -5
 drum 6
-set MODEL METAL
-set TUNE 3
-set DECAY 320
-set TONE 70
-set SNAP 50
-set LEVEL -6
+set MODEL t9hat.drm
+set TUNE 0
+set DECAY 744
+set TONE 20
+set SNAP 68
+set LEVEL -5
 drum 7
 set MODEL BURST
-set TUNE 1
-set DECAY 200
-set TONE 60
-set SNAP 60
+set TUNE -10
+set DECAY 75
+set TONE 74
+set SNAP 53
 set LEVEL -2
 drum 8
-set MODEL BELL
-set TUNE 2
-set DECAY 300
-set TONE 55
+set MODEL t9ride.drm
+set TUNE 0
+set DECAY 1599
+set TONE 12
+set SNAP 99
+set LEVEL -6
+
+)PRESET"
+  R"PRESET(name 606 KIT
+is KIT
+set APX 0
+set DRIVE 0
+set COMP 0
+drum 1
+set MODEL SUB
+set TUNE 1
+set DECAY 39
+set TONE 0
+set SNAP 100
+set LEVEL 2
+drum 2
+set MODEL MODAL
+set TUNE 1
+set DECAY 31
+set TONE 45
+set SNAP 100
+set LEVEL -1.5
+drum 3
+set MODEL CONGA
+set TUNE -17
+set DECAY 80
+set TONE 31
+set SNAP 52
+set LEVEL 0
+drum 4
+set MODEL t9tom.drm
+set TUNE 4
+set DECAY 170
+set TONE 10
 set SNAP 40
-set LEVEL -7
+set LEVEL 0
+drum 5
+set MODEL t6hat.drm
+set TUNE 0
+set DECAY 120
+set TONE 54
+set SNAP 77
+set LEVEL -8
+drum 6
+set MODEL t6hat.drm
+set TUNE 0
+set DECAY 710
+set TONE 25
+set SNAP 74
+set LEVEL -9
+drum 7
+set MODEL t6hat.drm
+set TUNE 0
+set DECAY 240
+set TONE 40
+set SNAP 74
+set LEVEL -9
+drum 8
+set MODEL t6hat.drm
+set TUNE 0
+set DECAY 952
+set TONE 32
+set SNAP 97
+set LEVEL -9
+
+)PRESET"
+  R"PRESET(name CR-78 KIT
+is KIT
+set APX 0
+set DRIVE 4
+set COMP 15
+set SWING 50
+drum 1
+set MODEL crkick.drm
+set TUNE 0
+set DECAY 170
+set TONE 30
+set SNAP 40
+set LEVEL 2
+drum 2
+set MODEL crsnare.drm
+set TUNE 0
+set DECAY 130
+set TONE 50
+set SNAP 55
+set LEVEL -1
+drum 3
+set MODEL crbongo.drm
+set TUNE -18.6
+set DECAY 235
+set TONE 30
+set SNAP 20
+set LEVEL 0
+drum 4
+set MODEL crrim.drm
+set TUNE 0
+set DECAY 14
+set TONE 50
+set SNAP 40
+set LEVEL -1
+drum 5
+set MODEL crhat.drm
+set TUNE 0
+set DECAY 130
+set TONE 50
+set SNAP 0
+set LEVEL -4
+drum 6
+set MODEL crcymbal.drm
+set TUNE 0
+set DECAY 800
+set TONE 50
+set SNAP 0
+set LEVEL -6
+drum 7
+set MODEL crtamb.drm
+set TUNE 0
+set DECAY 240
+set TONE 50
+set SNAP 45
+set LEVEL -6
+drum 8
+set MODEL crmetal.drm
+set TUNE 0
+set DECAY 120
+set TONE 50
+set SNAP 40
+set LEVEL -6
+
+# And the rest of the same box
+)PRESET"
+  R"PRESET(name CR-78 PERC
+is KIT
+set APX 0
+set DRIVE 4
+set COMP 15
+set SWING 50
+set CHOKE OFF
+drum 1
+set MODEL crbongo.drm
+set TUNE 0
+set DECAY 105
+set TONE 40
+set SNAP 30
+set LEVEL -2
+drum 2
+set MODEL crbongo.drm
+set TUNE -7.5
+set DECAY 110
+set TONE 40
+set SNAP 30
+set LEVEL -1
+drum 3
+set MODEL crbongo.drm
+set TUNE -18.6
+set DECAY 235
+set TONE 30
+set SNAP 20
+set LEVEL 0
+drum 4
+set MODEL crclaves.drm
+set TUNE 0
+set DECAY 50
+set TONE 50
+set SNAP 30
+set LEVEL -4
+drum 5
+set MODEL crmaracas.drm
+set TUNE 0
+set DECAY 90
+set TONE 60
+set SNAP 30
+set LEVEL -4
+drum 6
+set MODEL crcymbal.drm
+set TUNE 0
+set DECAY 800
+set TONE 50
+set SNAP 45
+set LEVEL -6
+drum 7
+set MODEL crguiro.drm
+set TUNE 0
+set DECAY 350
+set TONE 50
+set SNAP 50
+set LEVEL -4
+drum 8
+set MODEL crcowbell.drm
+set TUNE 0
+set DECAY 150
+set TONE 50
+set SNAP 45
+set LEVEL -4
 
 )PRESET"
   R"PRESET(name ACOUSTIC KIT
@@ -9873,5 +10237,296 @@ wires  = lowpass(highpass(noise(), 600), (2200 + tone * 45) * tune) * rough
 tap    = lowpass(noise(), 2200 * tune) * 0.001 ^ (age / 0.018) * snap / 100
 skin   = sine(178 * tune) * 0.001 ^ (age / 0.06) * 0.08
 out    = (wires * drag + tap + skin) * 0.9
+)MODULE"},
+  {"crkick.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR BD
+about  A small round kick, like the ones in 1978 rhythm boxes
+
+set    DECAY 170
+set    TONE  30
+set    SNAP  40
+
+# One sine that doesn't bend at all: it pops, it doesn't boom
+fall   = 0.001 ^ (age / decay)
+body   = sine(62.5 * tune) * fall
+start  = (sine(125 * tune) + sine(222 * tune) * 0.5) * 0.001 ^ (age / 0.035) * (0.15 + tone / 200)
+tick   = lowpass(noise(), 1500) * 0.001 ^ (age / 0.006) * snap / 100
+out    = (body + start + tick * 0.3) * limit(age / 0.0008, 0, 1) * 1.15
+)MODULE"},
+  {"crsnare.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR SD
+about  A small, spitting snare
+
+set    DECAY 130
+set    TONE  50
+set    SNAP  55
+
+# The drum is barely there. It's the wires that you hear, and they stop short
+skin   = (sine(324 * tune) + sine(189 * tune) * 0.7 + sine(80 * tune) * 0.35) * 0.001 ^ (age / 0.06)
+shut   = 1 - 0.8 * limit((age - decay * 0.36) / 0.02, 0, 1)
+wires  = highpass(noise(), 1300 + tone * 12) * 0.001 ^ (age / (decay * 1.15)) * shut
+out    = (skin * (1.15 - snap / 125) + wires * (0.2 + snap / 110)) * limit(age / 0.0005, 0, 1)
+)MODULE"},
+  {"crrim.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR RIM
+about  A dry rim shot, all of it over in a moment
+
+set    DECAY 14
+set    TONE  50
+set    SNAP  40
+
+knock  = sine(1522 * tune) + sine(1036 * tune) * 0.2 + sine(2700 * tune) * tone / 400
+edge   = highpass(noise(), 2500) * 0.001 ^ (age / 0.003) * snap / 100
+out    = (knock * 0.001 ^ (age / decay) + edge * 0.4) * limit(age / 0.0003, 0, 1) * 0.8
+)MODULE"},
+  {"crhat.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR HAT
+about  A soft hiss of a hi-hat, with the metallic beat on SNAP
+
+set    DECAY 130
+set    TONE  50
+set    SNAP  0
+
+# One narrow band of noise that holds, then shuts. SNAP brings in the metallic beat
+band   = (7000 + tone * 30) * tune
+hiss   = lowpass(bandpass(noise(), band, 45), band * 1.25) * 1.5
+metal  = (sine(5396 * tune) + sine(5953 * tune) * 0.9 + sine(4014 * tune) * 0.25 + sine(9411 * tune) * 0.16) * snap / 100
+shut   = 1 - limit((age - decay * 0.33) / 0.014, 0, 1)
+out    = (hiss + metal * 0.35) * 0.001 ^ (age / (decay * 1.4)) * shut * limit(age / 0.0006, 0, 1)
+)MODULE"},
+  {"crcymbal.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR CYM
+about  A soft, silky cymbal, with the metallic beat on SNAP
+
+set    DECAY 800
+set    TONE  50
+set    SNAP  0
+
+band   = (7000 + tone * 30) * tune
+hiss   = lowpass(bandpass(noise(), band, 45), band * 1.25) * 1.5
+metal  = (sine(5396 * tune) + sine(5953 * tune) * 0.9 + sine(4014 * tune) * 0.25 + sine(9411 * tune) * 0.16) * snap / 100
+shut   = 1 - 0.9 * limit((age - decay * 0.36) / (decay * 0.15), 0, 1)
+out    = (hiss + metal * 0.35) * 0.001 ^ (age / decay) * shut * limit(age / 0.0008, 0, 1)
+)MODULE"},
+  {"crmaracas.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR MAR
+about  A quick maraca
+
+set    DECAY 90
+set    TONE  60
+set    SNAP  30
+
+band   = (6600 + tone * 30) * tune
+swell  = limit(age / (0.003 + (100 - snap) * 0.0001), 0, 1)
+out    = lowpass(bandpass(noise(), band, 40), band * 1.3) * swell * 0.001 ^ (age / decay) * 1.6
+)MODULE"},
+  {"crclaves.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR CLV
+about  Two sticks
+
+set    DECAY 50
+set    TONE  50
+set    SNAP  30
+
+out    = (sine(2573 * tune) + sine(5146 * tune) * tone / 400) * 0.001 ^ (age / decay) * limit(age / 0.0004, 0, 1) * 0.65
+)MODULE"},
+  {"crcowbell.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR BEL
+about  A small, dull cowbell
+
+set    DECAY 150
+set    TONE  50
+set    SNAP  45
+
+# Two notes that hold for a moment and then shut
+two    = square(535 * tune) * 0.7 + square(787 * tune)
+shut   = 1 - 0.97 * limit((age - decay * 0.27) / 0.016, 0, 1)
+out    = lowpass(two, (500 + tone * 8) * tune, 15) * 0.001 ^ (age / (decay * 1.7)) * shut * limit(age / 0.0006, 0, 1) * 0.75
+)MODULE"},
+  {"crbongo.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR BNG
+about  A bongo. TUNE it down for the low one, and further for the conga
+
+set    DECAY 105
+set    TONE  40
+set    SNAP  30
+
+fall   = 0.001 ^ (age / decay)
+note   = 615 * tune
+slap   = bandpass(noise(), 1000 * tune, 25) * 0.001 ^ (age / 0.012) * snap / 100
+out    = (sine(note) * fall + sine(note * 1.5) * 0.001 ^ (age / 0.02) * tone / 250 + slap * 0.5) * limit(age / 0.0006, 0, 1) * 0.8
+)MODULE"},
+  {"crtamb.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR TMB
+about  The tinny tambourine: a shake, and another on its way back
+
+set    DECAY 240
+set    TONE  50
+set    SNAP  45
+
+# A very narrow ring of noise, struck twice
+jing   = bandpass(noise(), (4000 + tone * 15) * tune, 82)
+back   = max(age - 0.064, 0)
+again  = (age >= 0.064) * 0.001 ^ (back / 0.12) * (0.2 + snap / 100)
+shut   = 1 - 0.9 * limit((age - decay * 0.7) / 0.04, 0, 1)
+out    = jing * (0.001 ^ (age / decay) * 0.75 + again) * shut * limit(age / 0.002, 0, 1) * 3.2
+)MODULE"},
+  {"crguiro.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR GRO
+about  The guiro: a slow scrape down and a quick one back
+
+set    DECAY 350
+set    TONE  50
+set    SNAP  50
+
+# Seven tenths of it is the slow one, a rasp every 40 ms. Then the fast one, whose rasps run together
+slow   = age < decay * 0.71
+turn   = ramp(if(slow, 18 + snap * 0.14, 118))
+rough  = ramp(if(slow, 75, 118))
+rasp   = if(slow, 0.02 ^ turn * (0.55 + 0.45 * 0.05 ^ rough), 0.35 + 0.65 * 0.1 ^ turn)
+wood   = bandpass(noise(), (4800 + tone * 20) * tune, 62)
+gate   = limit(age / 0.003, 0, 1) * limit((decay - age) / 0.01, 0, 1)
+out    = wood * rasp * gate * if(slow, 1, 0.62) * 2.6
+)MODULE"},
+  {"crmetal.drm", R"MODULE(# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR MTL
+about  The metallic beat on its own: two high tones that never quite agree
+
+set    DECAY 120
+set    TONE  50
+set    SNAP  40
+
+two    = sine(5396 * tune) + sine(5953 * tune) + sine(4014 * tune) * tone / 180 + sine(9411 * tune) * 0.17
+shut   = 1 - 0.8 * limit((age - decay * 0.3) / 0.02, 0, 1)
+tick   = highpass(noise(), 5000) * 0.001 ^ (age / 0.006) * snap / 100
+out    = (two * 0.001 ^ (age / decay) * shut + tick * 0.5) * limit(age / 0.0005, 0, 1) * 0.5
+)MODULE"},
+  {"t8rim.drm", R"MODULE(# Made from scratch, and measured against an 808. The 808 KIT uses it.
+name   88 RIM
+about  The rim shot of an 808
+
+set    DECAY 15
+set    TONE  50
+set    SNAP  40
+
+knock  = square(475 * tune) * 0.55 + sine(1712 * tune) * 0.7 + sine(930 * tune) * 0.25 + sine(2970 * tune) * tone / 300
+edge   = highpass(noise(), 4000) * 0.001 ^ (age / 0.004) * snap / 100
+shut   = 1 - 0.9 * limit((age - decay * 0.55) / 0.004, 0, 1)
+out    = (knock * 0.001 ^ (age / (decay * 1.6)) * shut + edge * 0.35) * limit(age / 0.0002, 0, 1) * 0.6
+)MODULE"},
+  {"t8hat.drm", R"MODULE(# Made from scratch, and measured against an 808. The 808 KIT uses it for both hats.
+name   88 HAT
+about  The hats of an 808: short is closed, long is open
+
+set    DECAY 105
+set    TONE  50
+set    SNAP  55
+
+# Where the harmonics of its six oscillators come through the filter, and some air
+low    = sine(5962 * tune) * 0.5 + sine(6303 * tune) * 0.7 + sine(6589 * tune) + sine(6812 * tune) + sine(7564 * tune) * 0.6 + sine(8240 * tune) * 0.55
+high   = sine(10710 * tune) + sine(11526 * tune) * 1.1 + sine(12603 * tune) + sine(13621 * tune) * 1.1
+air    = highpass(noise(), 7500) * 0.9
+open   = limit((decay - 0.2) / 0.2, 0, 1)
+fall   = 0.001 ^ (age / (decay * (1 + open * 0.75)))
+shut   = 1 - open * 0.95 * limit((age - decay * 0.62) / 0.06, 0, 1)
+out    = (low + high * snap / 100 * (1.1 - open) + air * (0.25 + tone / 200)) * fall * shut * limit(age / 0.0004, 0, 1) * 0.24
+)MODULE"},
+  {"t8bell.drm", R"MODULE(# Made from scratch, and measured against an 808. The 808 KIT uses it.
+name   88 BEL
+about  The cowbell of an 808
+
+set    DECAY 900
+set    TONE  50
+set    SNAP  50
+
+two    = square(558 * tune) * 0.35 + square(823 * tune)
+fall   = 0.001 ^ (age / 0.075) * (0.55 + snap / 100) + 0.14 * 0.001 ^ (age / decay)
+out    = bandpass(two, (840 + tone * 3) * tune, 34) * fall * limit(age / 0.0004, 0, 1) * 0.85
+)MODULE"},
+  {"t9kick.drm", R"MODULE(# Made from scratch, and measured against a 909. The 909 KIT uses it.
+name   99 KIK
+about  The kick of a 909: it falls a long way, fast, and then holds
+
+set    DECAY 210
+set    TONE  40
+set    SNAP  45
+
+# From 280 Hz to 52 in a tenth of a second. DECAY is how long it holds, TONE how far it falls, SNAP the click
+note   = 52 * tune + (150 + tone * 2) * tune * 0.001 ^ (age / 0.185)
+late   = max(age - decay * 0.42, 0)
+tick   = lowpass(noise(), 3500) * 0.001 ^ (age / 0.012) * snap / 100
+out    = soft((sine(note) * 0.001 ^ (late / (decay * 0.75)) + tick * 0.35) * 1.1) * limit(age / 0.0006, 0, 1)
+)MODULE"},
+  {"t9tom.drm", R"MODULE(# Made from scratch, and measured against a 909. The 909 KIT uses it.
+name   99 TOM
+about  A tom of a 909: three notes at once
+
+set    DECAY 300
+set    TONE  40
+set    SNAP  30
+
+bend   = 1 + 0.2 * 0.001 ^ (age / 0.12)
+one    = sine(148 * tune * bend)
+two    = sine(320 * tune * bend) * 0.12 + sine(444 * tune * bend) * (0.1 + tone / 500)
+skin   = lowpass(noise(), 1500 * tune) * 0.001 ^ (age / 0.03) * snap / 100
+shut   = 1 - 0.9 * limit((age - decay * 0.55) / (decay * 0.5), 0, 1)
+out    = (one + two + skin * 0.5) * 0.001 ^ (age / (decay * 1.45)) * shut * limit(age / 0.001, 0, 1) * 0.85
+)MODULE"},
+  {"t9rim.drm", R"MODULE(# Made from scratch, and measured against a 909. The 909 KIT uses it.
+name   99 RIM
+about  The rim shot of a 909
+
+set    DECAY 58
+set    TONE  40
+set    SNAP  40
+
+knock  = sine(224 * tune) + sine(488 * tune) * 0.5 + sine(1099 * tune) * (0.25 + tone / 250) + sine(705 * tune) * 0.12
+edge   = bandpass(noise(), 1600, 10) * 0.001 ^ (age / 0.008) * snap / 100
+out    = soft((knock * 0.001 ^ (age / decay) + edge * 0.7) * 1.3) * limit(age / 0.0003, 0, 1) * 0.75
+)MODULE"},
+  {"t9hat.drm", R"MODULE(# Made from scratch, and measured against a 909. The 909 KIT uses it for both hats.
+name   99 HAT
+about  The hats of a 909: short is closed, long is open
+
+set    DECAY 95
+set    TONE  45
+set    SNAP  60
+
+# A 909's hats are recordings of real ones, so this is dust between 3 and 9 kHz with a few notes standing out of it
+dust   = lowpass(highpass(noise(), 2600 + tone * 14), 9500)
+notes  = sine(3850 * tune) + sine(4814 * tune) + sine(5626 * tune) + sine(6548 * tune) + sine(7035 * tune) + sine(8240 * tune)
+open   = limit((decay - 0.2) / 0.2, 0, 1)
+fall   = (1 - open) * (0.75 * 0.001 ^ (age / (decay * 0.55)) + 0.12 * 0.001 ^ (age / (decay * 1.7))) + open * 0.001 ^ (age / (decay * 1.05)) * 0.8
+kiss    = 1 + snap / 100 * 0.001 ^ (age / 0.02)
+out    = (dust * 0.8 + notes * 0.07) * fall * kiss * limit(age / 0.0004, 0, 1)
+)MODULE"},
+  {"t9ride.drm", R"MODULE(# Made from scratch, and measured against a 909. The 909 KIT uses it.
+name   99 RID
+about  The ride cymbal of a 909
+
+set    DECAY 1050
+set    TONE  50
+set    SNAP  50
+
+dust   = highpass(noise(), 3200 + tone * 20)
+notes  = sine(3770 * tune) + sine(6300 * tune) + sine(7187 * tune) + sine(9384 * tune) + sine(9812 * tune) * 0.8 + sine(13185 * tune) * 0.6
+ping   = 0.25 * 0.001 ^ (age / 0.12) * snap / 50
+fall   = 0.001 ^ (age / (decay * 1.25)) * (1 - 0.8 * limit((age - decay * 0.72) / (decay * 0.3), 0, 1))
+out    = (dust * 0.35 + notes * 0.12) * (fall * 0.75 + ping) * limit(age / 0.0006, 0, 1)
+)MODULE"},
+  {"t6hat.drm", R"MODULE(# Made from scratch, and measured against a 606. The 606 KIT uses it for the hats and the cymbal.
+name   66 HAT
+about  The hats of a 606: tinnier, and further away. Short is closed, long is open or a cymbal
+
+set    DECAY 110
+set    TONE  50
+set    SNAP  40
+
+notes  = sine(6282 * tune) + sine(6433 * tune) * 0.45 + sine(6975 * tune) + sine(7062 * tune) * 0.4 + sine(7602 * tune) * 0.65 + sine(8521 * tune) * 0.4 + sine(8800 * tune) * 0.6 + sine(13265 * tune) * 0.3
+air    = highpass(noise(), 6500) * (0.2 + tone / 200)
+open   = limit((decay - 0.2) / 0.2, 0, 1)
+shut   = 1 - open * 0.9 * limit((age - decay * 0.62) / 0.06, 0, 1)
+kiss    = 1 + snap / 40 * 0.001 ^ (age / 0.03)
+out    = (notes + air) * 0.001 ^ (age / (decay * (1 + open * 1.2))) * shut * kiss * limit(age / 0.0004, 0, 1) * 0.17
 )MODULE"},
 };

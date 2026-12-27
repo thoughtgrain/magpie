@@ -344,6 +344,7 @@ inline constexpr ParamSpec kParams_drive[] = {
   {"N.DECAY", Unit::Pct, 0.0f, 100.0f, 40.0f, nullptr, 0, 5},
   {"N.TONE", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 6},
   {"WET", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
+  {"MATCH", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 8},
 };
 inline constexpr const char* kEnum29[] = {"MONO", "PING", "WIDE"};
 inline constexpr ParamSpec kParams_echo[] = {
@@ -540,6 +541,16 @@ inline constexpr ParamSpec kParams_tapedly[] = {
   {"AGE", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 5},
   {"WET", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 7},
 };
+inline constexpr ParamSpec kParams_analog[] = {
+  {"TIME", Unit::Div, 0, 12, 5, kEnum1, 13, 0},
+  {"FDBK", Unit::Pct, 0.0f, 100.0f, 45.0f, nullptr, 0, 1},
+  {"DRIVE", Unit::Pct, 0.0f, 100.0f, 25.0f, nullptr, 0, 2},
+  {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 3},
+  {"MOD", Unit::Pct, 0.0f, 100.0f, 15.0f, nullptr, 0, 4},
+  {"RATE", Unit::Dec1, 0.05f, 10.0f, 0.6f, nullptr, 0, 5},
+  {"SPREAD", Unit::Enum, 0, 2, 0, kEnum29, 3, 6},
+  {"WET", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 7},
+};
 inline constexpr ParamSpec kParams_room[] = {
   {"SIZE", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 0},
   {"DECAY", Unit::Sec, 0.1f, 10.0f, 0.8f, nullptr, 0, 1},
@@ -569,6 +580,16 @@ inline constexpr ParamSpec kParams_reverb[] = {
   {"LOW CUT", Unit::Hz, 20.0f, 1000.0f, 100.0f, nullptr, 0, 6},
   {"WET", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 7},
 };
+inline constexpr ParamSpec kParams_spring[] = {
+  {"DECAY", Unit::Sec, 0.2f, 8.0f, 2.0f, nullptr, 0, 0},
+  {"TENSION", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 1},
+  {"CHIRP", Unit::Pct, 0.0f, 100.0f, 60.0f, nullptr, 0, 2},
+  {"DAMP", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 3},
+  {"DRIVE", Unit::Pct, 0.0f, 100.0f, 10.0f, nullptr, 0, 4},
+  {"PRE DLY", Unit::Ms, 0.0f, 250.0f, 0.0f, nullptr, 0, 5},
+  {"WIDTH", Unit::Pct, 0.0f, 100.0f, 70.0f, nullptr, 0, 6},
+  {"WET", Unit::Pct, 0.0f, 100.0f, 30.0f, nullptr, 0, 7},
+};
 inline constexpr ParamSpec kParams_ambient[] = {
   {"SIZE", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 0},
   {"DECAY", Unit::Sec, 1.0f, 60.0f, 20.0f, nullptr, 0, 1},
@@ -595,7 +616,7 @@ inline constexpr DeviceSpec kDevices[] = {
   {"empty", "EMPTY", DeviceKind::Source, 0, 1, kParams_empty, 0, {"\u2014", "\u2014", "\u2014", "\u2014"}, "empty"},
   {"grains", "GRAINS", DeviceKind::Core, 2, 2, kParams_grains, 14, {"LOCK", "\u2014", "\u2014", "\u2014"}, "buffer"},
   {"resonator", "RESONATOR", DeviceKind::Core, 4, 2, kParams_resonator, 14, {"\u2014", "\u2014", "\u2014", "\u2014"}, "bands"},
-  {"drive", "DRIVE", DeviceKind::Core, 1, 1, kParams_drive, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "curve"},
+  {"drive", "DRIVE", DeviceKind::Core, 1, 2, kParams_drive, 9, {"\u2014", "\u2014", "\u2014", "\u2014"}, "curve"},
   {"echo", "ECHO", DeviceKind::Core, 2, 1, kParams_echo, 8, {"CLEAR", "\u2014", "\u2014", "FREEZE"}, "decay"},
   {"filter", "FILTER", DeviceKind::Insert, 1, 1, kParams_filter, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "filter"},
   {"lowpass", "LOWPASS", DeviceKind::Insert, 1, 1, kParams_lowpass, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "filter"},
@@ -616,12 +637,14 @@ inline constexpr DeviceSpec kDevices[] = {
   {"shaper", "SHAPER", DeviceKind::Insert, 1, 1, kParams_shaper, 7, {"\u2014", "\u2014", "\u2014", "\u2014"}, "curve"},
   {"delay", "DELAY", DeviceKind::Insert, 1, 1, kParams_delay, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
   {"tapedly", "TAPE DLY", DeviceKind::Insert, 1, 1, kParams_tapedly, 7, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
+  {"analog", "ANALOG", DeviceKind::Insert, 1, 1, kParams_analog, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
   {"room", "ROOM", DeviceKind::Insert, 2, 1, kParams_room, 7, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
   {"plate", "PLATE", DeviceKind::Insert, 2, 1, kParams_plate, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
   {"reverb", "REVERB", DeviceKind::Insert, 2, 1, kParams_reverb, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
+  {"spring", "SPRING", DeviceKind::Insert, 2, 1, kParams_spring, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
   {"ambient", "AMBIENT", DeviceKind::Insert, 3, 1, kParams_ambient, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
 };
-inline constexpr int kDeviceCount = 40;
+inline constexpr int kDeviceCount = 42;
 inline constexpr const char* kDefaultSources[4] = {"strike", "empty", "empty", "empty"};
 inline constexpr const char* kClassicEffects[] = {"grains", "resonator", "drive", "echo"};
 inline constexpr int kLaneMax = 7;

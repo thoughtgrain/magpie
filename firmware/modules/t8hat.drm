@@ -1,0 +1,16 @@
+# Made from scratch, and measured against an 808. The 808 KIT uses it for both hats.
+name   88 HAT
+about  The hats of an 808: short is closed, long is open
+
+set    DECAY 105
+set    TONE  50
+set    SNAP  55
+
+# Where the harmonics of its six oscillators come through the filter, and some air
+low    = sine(5962 * tune) * 0.5 + sine(6303 * tune) * 0.7 + sine(6589 * tune) + sine(6812 * tune) + sine(7564 * tune) * 0.6 + sine(8240 * tune) * 0.55
+high   = sine(10710 * tune) + sine(11526 * tune) * 1.1 + sine(12603 * tune) + sine(13621 * tune) * 1.1
+air    = highpass(noise(), 7500) * 0.9
+open   = limit((decay - 0.2) / 0.2, 0, 1)
+fall   = 0.001 ^ (age / (decay * (1 + open * 0.75)))
+shut   = 1 - open * 0.95 * limit((age - decay * 0.62) / 0.06, 0, 1)
+out    = (low + high * snap / 100 * (1.1 - open) + air * (0.25 + tone / 200)) * fall * shut * limit(age / 0.0004, 0, 1) * 0.24

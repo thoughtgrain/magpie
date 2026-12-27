@@ -1,6 +1,6 @@
 # MAGPIE firmware
 
-This is MAGPIE itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 23 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
+This is MAGPIE itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 25 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
 
 > **Status: complete, and it starts and plays on a real MPC Sample.** It builds for the device, passes more than 24,000 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. Some things only a unit can show, like how close the busiest songs come to its limit. See [What's verified](#whats-verified-and-what-isnt).
 
@@ -89,7 +89,7 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 | `src/modules/*` | Synths and effects from text files: a compiler to a short list of operations, and the machine that plays them a period at a time. Also the preset reader |
 | `src/core/params.*` | Units, ranges, formatting and the generated device table |
 | `src/dsp/sources.*` | STREAM, LOOPER, SAMPLER, STRETCH, STRIKE, LATTICE, WAVETABLE, SWARM |
-| `src/dsp/core_fx.cpp`, `inserts.cpp` | GRAINS, RESONATOR, DRIVE, ECHO, and the 23 inserts in seven families |
+| `src/dsp/core_fx.cpp`, `inserts.cpp` | GRAINS, RESONATOR, DRIVE, ECHO, and the 25 inserts in seven families |
 | `src/dsp/tuning.*` | The tuning tables, Scala .scl loading, and APX |
 | `src/engine/engine.*` | Lanes and the DSP budget, mixer and routing, the sequencer (128-step patterns, conditions, ratchets, chords, parameter locks, live recording), scenes and morph, modulators including SEQ, macros, TEMP with fade, main recording |
 | `src/engine/arp.*` | The arpeggiator: modes, octaves, chords, Euclidean rhythm with MUTATE, chance and LOOP |
