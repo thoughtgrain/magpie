@@ -1,10 +1,10 @@
 # 08 · Instruments
 
-An instrument is what makes a track's sound. This page is about the eight that are MAGPIE's own: what each one is good at, and what its knobs do.
+An instrument is what makes a track's sound. This page is about the eight that are MAGPIE's own, and the pianos: what each one is good at, and what its knobs do.
 
 **To pick one:** go to SOUND with SAMPLE, the top left button. Press B3, the right button above the screen. Turn the ENCODER, the large dial to the right of the pads, and push it.
 
-**To get to its settings:** B1 and B2, the other two buttons above the screen, go back and on a page. K1, K2 and K3, the knobs under the screen, turn the top row, and with SHIFT held they turn the bottom row. The tables here follow that order.
+**To get to its settings:** B1, the left button above the screen, is the instrument's own pages, one after another. B2, the middle one, is what goes round them, like the envelope. K1, K2 and K3, the knobs under the screen, turn the top row, and with SHIFT held they turn the bottom row. The tables here follow that order.
 
 | Instrument | What it is | Good for |
 | --- | --- | --- |
@@ -16,6 +16,7 @@ An instrument is what makes a track's sound. This page is about the eight that a
 | [**SHUFFLE**](#shuffle-the-loop-rearranged) | A loop that rearranges itself and stays in time | Breaks that never repeat, or do |
 | [**MOSAIC**](#mosaic-sorted-by-ear) | The pieces of a sample, sorted by how they sound | Textures out of any recording |
 | [**CRUMBS**](#crumbs-grains) | A piece of a sample, played as a stream of tiny grains | Slowing, freezing and smearing a hit |
+| [**TINES, REEDS, PIANO**](#tines-reeds-and-piano) | A Rhodes, a Wurlitzer and a grand | Chords |
 
 They all go through the track's effects. Each has 20 to 32 presets, and SHIFT and B3 lists them. If none is the instrument you want, you can [write one](13-modules.md).
 
@@ -79,6 +80,15 @@ A MODEL is a different way of making the same drum.
 
 **CHOKE** lets one drum cut another off, the way closing a hat stops an open one. **RATCHET** repeats a hit quickly. **APX ALL** pushes every drum's APX up or down together.
 
+### The classic kits
+
+Five of the kits are old drum machines: **808 KIT, 909 KIT, 606 KIT, CR-78 KIT** and **CR-78 PERC**. I recorded nothing for them. Each drum is made from scratch, and then measured against recordings of the real machine, pitch, length and tone, until the two agreed.
+
+- **606 KIT** is thin and quick, with hats that hiss.
+- **CR-78 KIT** is the soft one, from one of the first drum machines you could program. **CR-78 PERC** is the rest of it: bongos, claves, cowbell, guiro and tambourine.
+
+Several of their drums are [files](13-modules.md#one-drum), so you can use them in any kit: they're at the end of a drum's MODEL list, after its own.
+
 ### Your own samples
 
 Any of the eight drums can be a sample instead. Hit the drum. Press **SAMPLE SELECT**, on the right side just above the ENCODER. Turn to a file, and push. While the list is open, the pads pick which drum it's for, so you can fill a kit without leaving.
@@ -130,13 +140,13 @@ Each model remembers its own settings, so you can go between them.
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | MODEL | TIMBRE | COLOR | MORPH | **APX** | TUNING |
-| 2 | ROOT | DRIFT | DETUNE | GLIDE | VOICES | LEVEL |
+| 1 | MODEL | TIMBRE | COLOR | MORPH | LEVEL | **APX** |
+| 2 | TUNING | ROOT | DRIFT | DETUNE | GLIDE | VOICES |
 | ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | VELOCITY |
 
 ### Tuning tables
 
-A tuning is where the notes are. A piano splits each octave into twelve equal steps, and most music uses that. There are others, and they can sound sweeter, stranger, or like somewhere else. TUNING, on the first page, picks one.
+A tuning is where the notes are. A piano splits each octave into twelve equal steps, and most music uses that. There are others, and they can sound sweeter, stranger, or like somewhere else. TUNING, on the second page, picks one.
 
 | Tuning | What it is |
 | --- | --- |
@@ -170,9 +180,10 @@ This synth has two of them, A and B. TABLE picks the row, POS is how far along i
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | TABLE A | POS A | TABLE B | POS B | BLEND | ANIMATE |
-| 2 | A.RATE | **APX** | TUNING | ROOT | DETUNE | OCTAVE |
-| ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | LEVEL |
+| 1 | TABLE A | POS A | TABLE B | POS B | LEVEL | **APX** |
+| 2 | BLEND | ANIMATE | A.RATE | TUNING | ROOT | DETUNE |
+| 3 | OCTAVE | | | | | |
+| ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | |
 
 ### Tables and animations
 
@@ -197,12 +208,30 @@ One wave with a crowd of copies round it, each slightly out of tune. Our ears he
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | TABLE | POS | ANIMATE | A.RATE | SWARM | DETUNE |
-| 2 | NOISE | **APX** | TUNING | ROOT | OCTAVE | BLEND |
-| 3 | PHASE M | RETRIG |  |  |  |  |
-| ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | LEVEL |
+| 1 | TABLE | POS | SWARM | DETUNE | LEVEL | **APX** |
+| 2 | ANIMATE | A.RATE | NOISE | TUNING | ROOT | OCTAVE |
+| 3 | BLEND | PHASE M | RETRIG | | | |
+| ENVELOPE | ENVELOPE | ATTACK | DECAY | SUSTAIN | RELEASE | |
 
 The pads, steps and HOLD work as they do on [LATTICE](#lattice-microtonal-synth). Try it in JUST 5-LIMIT: the copies beat against each other much more slowly, and it sounds like a different synth.
+
+## TINES, REEDS and PIANO
+
+Three keyboards. They're [files](13-modules.md), so they're in the list marked FILE, and in KEYS among the sounds. Nothing in them is a recording. Each one works out what the real thing does, and was measured against one until they agreed.
+
+**TINES is a Rhodes.** Each key swings a thin steel rod, a tine, in front of a pickup. Play softly and it's nearly a pure tone. Play hard and the tine swings too far for the pickup to follow, and that's the bark. BARK is how far they swing, VOICE is where the pickup sits, BELL is the chime at the front, and TREM is the slow wobble in loudness a suitcase model has.
+
+**REEDS is a Wurlitzer.** It has a flat reed between two plates, and it's closer to them than a tine is to its pickup. So it goes nasal sooner, and growls when you dig in. BITE is how far, VOICE is where the reed rests, and KNOCK is the hammer.
+
+**PIANO is a grand.** A felt hammer hits two or three strings that aren't quite in tune with each other, so a note falls quickly and then hangs on. HAMMER goes from felt to hard, BODY is how much of the wood you hear, KNOCK is the hammer and the key, and DETUNE is for a piano nobody has tuned.
+
+| | Presets |
+| --- | --- |
+| TINES | RHODES, SUITCASE, SOFT RHODES, RHODES BARK, GLASS TINES, SHORT TINES |
+| REEDS | WURLITZER, WURLI TREMOLO, WURLI GROWL, SOFT REEDS, SHORT REEDS |
+| PIANO | GRAND PIANO, BALLAD GRAND, BRIGHT GRAND, CONCERT HALL, UPRIGHT PIANO, FELT PIANO, HONKY-TONK, OLD PARLOR, JAZZ CLUB, HOUSE STABS |
+
+RING, on all three, is how long a note lasts: 100 is as long as the real one, and less makes room for a busy part. Six notes at once is the most each plays. PIANO is the heavy one, at about a fifth of the processing power. If you need that back, [turn it into a file](04-navigation.md#sound-to-file) or [press it to tape](04-navigation.md#record-and-tape--sample-record).
 
 ## SLICER, SHUFFLE, MOSAIC and CRUMBS
 

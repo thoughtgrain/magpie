@@ -1,0 +1,12 @@
+# Made from scratch, and measured against an 808. The 808 KIT uses it.
+name   88 RIM
+about  The rim shot of an 808
+
+set    DECAY 15
+set    TONE  50
+set    SNAP  40
+
+knock  = square(475 * tune) * 0.55 + sine(1712 * tune) * 0.7 + sine(930 * tune) * 0.25 + sine(2970 * tune) * tone / 300
+edge   = highpass(noise(), 4000) * 0.001 ^ (age / 0.004) * snap / 100
+shut   = 1 - 0.9 * limit((age - decay * 0.55) / 0.004, 0, 1)
+out    = (knock * 0.001 ^ (age / (decay * 1.6)) * shut + edge * 0.35) * limit(age / 0.0002, 0, 1) * 0.6

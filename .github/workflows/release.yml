@@ -87,7 +87,7 @@ jobs:
       - name: Write the notes
         run: |
           mkdir -p build/release
-          cp build/package/magpie-*-sd.zip build/release/
+          cp build/package/magpie-*-sd.zip build/package/magpie-*-songs-and-sounds.zip build/release/
           python3 ../tools/release_notes.py "$TAG" build/release/magpie-*-sd.zip | tee build/release/notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -116,9 +116,9 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then  # made by hand, and still empty. Whether it's a pre-release stays as it is
             # its tag may be from before a fix. It has to point at the code the zip was built from
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true
-            gh release upload "$TAG" release/magpie-*-sd.zip --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$TAG" release/magpie-*.zip --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$TAG" --title "MAGPIE $TAG" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG" release/magpie-*-sd.zip --target "$GITHUB_SHA" --latest \
+            gh release create "$TAG" release/magpie-*.zip --target "$GITHUB_SHA" --latest \
               --title "MAGPIE $TAG" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
           fi

@@ -21,8 +21,7 @@
 
 ## Next steps
 
-1. **Use the other cores**, if big songs need them. All the sound is made on one now.
-2. **Watch five people use it**, at least one of them by ear alone: map a modulator, put three scenes in order, glitch the hats but not the kick.
+1. **Watch five people use it**, at least one of them by ear alone: map a modulator, put three scenes in order, glitch the hats but not the kick.
 
 ## How to contribute an answer
 

@@ -1,7 +1,8 @@
 // MAGPIE on the device.
 //
 // The threads that matter:
-//   audio (SCHED_FIFO, off core 0): read the input, render the engine, write
+//   audio (SCHED_FIFO, core 1, with a helper each on cores 2 and 3 that take
+//          tracks from it: engine/cores.hpp): read the input, render the engine, write
 //          the output, one 128-frame period (2.9 ms) at a time
 //   UI    (this thread, core 0): wait on the panel's rawmidi port with a 50 ms
 //          timeout, which is also the 20 fps frame clock. Another thread sends each picture
@@ -67,7 +68,10 @@ void audio_thread(magpie::engine::Engine* e, magpie::audio::Pcm* out, magpie::au
   while (run->load()) {
     bool have_in = in && in->read(il, ir, magpie::dsp::kBlock);
     e->render(ol, orr, have_in ? il : nullptr, have_in ? ir : nullptr, magpie::dsp::kBlock);
-    if (!out->write(ol, orr, magpie::dsp::kBlock)) { std::fprintf(stderr, "magpie: audio output failed\n"); break; }
+    if (!out->write(ol, orr, magpie::dsp::kBlock)) {  // it used to stop here, and there was no sound until MAGPIE was started again
+      std::fprintf(stderr, "magpie: the sound stopped (%s), starting it again\n", out->trouble().c_str());
+      while (run->load() && !out->reopen()) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
   }
 }
 // External MIDI. Ports come and go: every two seconds, and at once when MIDI CONFIG's PORT
@@ -155,6 +159,7 @@ int main() {
   magpie::App app(engine, *port);
   app.trace(true);
   app.autosave(true);
+  app.share_cores(true);
 
   std::unique_ptr<magpie::audio::Pcm> pcm_out, pcm_in;
   int card = magpie::audio::find_card(&err);
@@ -271,6 +276,10 @@ int main() {
       const std::array<int, 3> seen{engine.late(), pcm_out ? pcm_out->xruns() : 0, pcm_in ? pcm_in->xruns() : 0};
       if (seen != glitches && glitch_lines++ < 200) std::fprintf(stderr, "magpie: %lld s · the sound was held up: %d by the screen, %d by the output, %d by the input · DSP %d%%\n", static_cast<long long>((t - shown) / 1000), seen[0], seen[1], seen[2], static_cast<int>(engine.load() * 100));
       glitches = seen;
+      magpie::engine::Engine::Slowest z;
+      { auto g = engine.lock(); std::swap(z, engine.slowest); }
+      if (z.share > 0.7f && glitch_lines++ < 200)
+        std::fprintf(stderr, "magpie: %lld s · a slow moment: %d%% of the time there was, at beat %.2f of scene %d%s · %d notes began · %d pad effects\n", static_cast<long long>((t - shown) / 1000), static_cast<int>(z.share * 100), z.beat, z.scene, z.changed ? ", which had just come in" : "", z.notes, z.lent);
     }
     if (t >= next_frame) {
       if (!sending.load(std::memory_order_acquire)) {

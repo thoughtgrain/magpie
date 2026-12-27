@@ -15,6 +15,7 @@
 
 #include "dsp/slicers.hpp"
 #include "dsp/sources.hpp"
+#include "engine/disk.hpp"
 #include "engine/files.hpp"
 #include "ui/app.hpp"
 
@@ -45,6 +46,7 @@ const dsp::Settings& as_new(std::string_view id) {
   if (it == kept.end()) { it = kept.emplace(std::string(id), dsp::Settings{}).first; if (auto d = dsp::make_device(id)) d->read(it->second); }
   return it->second;
 }
+constexpr double kHearSeconds = 12;  // BROWSE reads this much of a long file: enough to know it by
 constexpr const char* kTouch[] = {"INTO", "HOLD", "TIME", "HIT", "PRESS", "TAIL"};
 constexpr const char* kJoin[] = {"BY", "AFTER", "LEVEL", "FIRST"};
 constexpr const char* kLean[] = {"FILTER", "ECHO", "REVERB", "DRIVE", "GRAINS", "SEND"};
@@ -57,6 +59,7 @@ void App::scan_modules() {
   auto& lib = modules::Library::get();
   lib.scan(files::modules_dir());
   lib.scan_presets(files::presets_dir());
+  load_stars();
   scan_mains();
 }
 
@@ -169,37 +172,146 @@ void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
   for (const auto& x : p.settings) if (x.part == 11) if (const int i = which(kLean, x.label); i >= 0) e_.set_lean(t_, i, std::strtof(x.value.c_str(), nullptr) * 0.01f);
 }
 
+// The sounds of one kind, from every engine. FAVORITE is the ones I've starred. Starred ones come first in any list.
+std::vector<const modules::Preset*> App::of_kind(const std::string& kind) const {
+  const auto& lib = modules::Library::get();
+  std::vector<const modules::Preset*> out;
+  if (kind != "FAVORITE") out = lib.of_kind(kind);
+  else for (int i = 0; i < params::kDeviceCount; ++i) if (params::kDevices[i].kind == params::DeviceKind::Source) for (const auto* p : lib.presets(params::kDevices[i].id)) if (starred(*p)) out.push_back(p);
+  if (kind == "FAVORITE") for (const auto& en : lib.entries()) if (en.module && en.module->synth) for (const auto* p : lib.presets(en.module->spec.id)) if (starred(*p)) out.push_back(p);
+  std::stable_partition(out.begin(), out.end(), [&](const auto* p) { return starred(*p); });
+  return out;
+}
+
+// What B2 goes round: for one engine, the kinds its presets are; for a kind from SOUNDS AND ENGINES, the other kinds.
+std::vector<std::string> App::kinds_here() const {
+  std::vector<std::string> out;
+  if (every_engine_) {
+    for (const char* k : {"FAVORITE", "YOURS", "KIT", "BASS", "LEAD", "PAD", "KEYS", "PLUCK", "MALLET", "BREAK", "TEXTURE"}) if (!of_kind(k).empty()) out.push_back(k);
+    return out;
+  }
+  out.push_back("ALL");
+  const auto& tr = e_.track(t_);
+  if (preset_pos_ >= static_cast<int>(tr.lane.size())) return out;
+  const auto all = modules::Library::get().presets(tr.lane[static_cast<size_t>(preset_pos_)]->id());
+  if (std::any_of(all.begin(), all.end(), [&](const auto* p) { return starred(*p); })) out.push_back("FAVORITE");
+  if (std::any_of(all.begin(), all.end(), [](const auto* p) { return p->yours; })) out.push_back("YOURS");
+  for (const auto* p : all) if (!p->kind.empty() && std::find(out.begin(), out.end(), p->kind) == out.end()) out.push_back(p->kind);
+  return out;
+}
+
 void App::open_presets() {  // engine lock held
   auto* d = dev();
   if (d->id() == "empty") { say("PICK AN ENGINE FIRST"); return; }
-  list_ = ListState{};
-  list_.mode = ListState::Mode::Presets;
-  list_.title = "PRESETS";
-  auto line = [&](std::string name, std::string id, std::string note) { list_.items.push_back(std::move(name)); list_.ids.push_back(std::move(id)); list_.notes.push_back(std::move(note)); list_.flags.push_back(0); };
-  const bool effect = d->spec().kind != params::DeviceKind::Source;
-  line(effect ? "SAVE THIS EFFECT" : "SAVE THIS SOUND", "+", "");
-  found_ = {nullptr};
-  for (const auto* p : modules::Library::get().presets(d->id())) { line(p->name, p->name, p->yours ? "YOURS" : p->kind); found_.push_back(p); }
+  every_engine_ = false; kind_ = "ALL";
   preset_pos_ = pos_;
+  fill_presets();
   preset_was_ = std::make_shared<engine::SceneSound>(e_.sound_of(t_));
   preset_sends_ = e_.track(t_).mix.send;
   if (list_.items.size() > 1) say("TURN TO HEAR THEM · PUSH KEEPS · B1 BACK", 1500);
 }
 
-void App::open_kind(const std::string& kind) {  // engine lock held
+void App::fill_presets() {  // engine lock held: the list for kind_
   list_ = ListState{};
   list_.mode = ListState::Mode::Presets;
-  list_.title = kind;
-  found_ = modules::Library::get().of_kind(kind);
-  for (const auto* p : found_) {
-    const auto* spec = params::find(p->engine);
-    list_.items.push_back(p->name); list_.ids.push_back(p->name); list_.notes.push_back(spec ? spec->name : ""); list_.flags.push_back(0);
+  auto line = [&](std::string name, std::string id, std::string note, int flag) { list_.items.push_back(std::move(name)); list_.ids.push_back(std::move(id)); list_.notes.push_back(std::move(note)); list_.flags.push_back(flag); };
+  if (every_engine_) {
+    list_.title = kind_ == "FAVORITE" ? "FAVORITES" : kind_;
+    found_ = of_kind(kind_);
+    for (const auto* p : found_) { const auto* spec = params::find(p->engine); line(p->name, p->name, spec ? spec->name : "", starred(*p) ? 4 : 0); }
+    return;
   }
+  list_.title = kind_ == "ALL" ? "PRESETS" : kind_ == "FAVORITE" ? "FAVORITES" : kind_;
+  const auto& spec = e_.track(t_).lane[static_cast<size_t>(preset_pos_)]->spec();
+  line(spec.kind != params::DeviceKind::Source ? "SAVE THIS EFFECT" : "SAVE THIS SOUND", "+", "", 0);
+  found_ = {nullptr};
+  for (const bool star : {true, false})
+    for (const auto* p : modules::Library::get().presets(spec.id)) {
+      if (starred(*p) != star || !(kind_ == "ALL" || p->kind == kind_ || (kind_ == "YOURS" && p->yours) || (kind_ == "FAVORITE" && star))) continue;
+      line(p->name, p->name, p->yours ? "YOURS" : p->kind, star ? 4 : 0);
+      found_.push_back(p);
+    }
+}
+
+void App::open_kind(const std::string& kind) {  // engine lock held
+  every_engine_ = true; kind_ = kind;
   preset_pos_ = pos_ = 0;
+  fill_presets();
   preset_was_ = std::make_shared<engine::SceneSound>(e_.sound_of(t_));
   preset_sends_ = e_.track(t_).mix.send;
   hear_preset();
   say("TURN TO HEAR THEM · PUSH KEEPS · B1 BACK", 1500);
+}
+
+// B2: the next kind. The one I'm on stays under the cursor if it's in the new list too.
+void App::next_kind() {  // engine lock held
+  const auto kinds = kinds_here();
+  if (kinds.size() < 2) { say("THESE ARE ALL ONE KIND", 900); return; }
+  const auto now = std::find(kinds.begin(), kinds.end(), kind_);
+  kind_ = now == kinds.end() || now + 1 == kinds.end() ? kinds.front() : *(now + 1);
+  const auto was = static_cast<size_t>(std::max(0, list_.index));
+  const auto* on = was < found_.size() ? found_[was] : nullptr;
+  fill_presets();
+  const auto it = on ? std::find(found_.begin(), found_.end(), on) : found_.end();
+  if (it != found_.end()) list_.index = static_cast<int>(it - found_.begin());
+  else hear_preset();
+  say((kind_ == "ALL" ? "ALL OF THEM" : kind_ == "FAVORITE" ? "FAVORITES" : kind_) + " · " + std::to_string(found_.size() - (every_engine_ ? 0 : 1)), 900);
+}
+
+// SHIFT and a push: a favorite, or not any more. The list keeps its order until it's opened again, so nothing jumps.
+void App::star_preset() {  // engine lock held
+  const auto i = static_cast<size_t>(std::max(0, list_.index));
+  if (i >= found_.size() || !found_[i]) { say("TURN TO A PRESET FIRST", 1000); return; }
+  const auto& p = *found_[i];
+  const std::string key = p.engine + " " + p.name;
+  const bool on = !stars_.erase(key);
+  if (on) stars_.insert(key);
+  list_.flags[i] = on ? list_.flags[i] | 4 : list_.flags[i] & ~4;
+  save_stars();
+  say(on ? "FAVORITE · FIRST IN THE LIST FROM NOW ON" : "NOT A FAVORITE ANY MORE", 1200);
+}
+void App::load_stars() {
+  stars_.clear();
+  std::istringstream in(files::load_text(files::presets_dir() + "/favorites.txt"));
+  std::string line;
+  while (std::getline(in, line)) {
+    while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+    if (!line.empty() && line[0] != '#') stars_.insert(line);
+  }
+}
+void App::save_stars() {
+  std::string o = "# Favorite presets, starred on the unit: the engine, then the name.\n";
+  for (const auto& s : stars_) o += s + "\n";
+  if (!files::save_text(files::presets_dir() + "/favorites.txt", o)) say("CAN'T WRITE TO THE CARD", 1500);
+}
+
+// BROWSE plays the file under the cursor. It waits until the list has been still a moment, so going quickly down it
+// doesn't read every file on the way. The reading is done here, without the lock, so the music never waits for the card.
+void App::hear_file(int64_t now) {
+  std::string path;
+  {
+    auto g = e_.lock();
+    const bool here = view_ == View::Browser && list_.mode == ListState::Mode::Browser;
+    if (!here || file_due_) {
+      if (file_on_) { file_on_ = false; auto old = e_.preview(nullptr); g.unlock(); old.reset(); g.lock(); }
+      if (!here) { file_due_ = 0; file_secs_ = 0; return; }
+    }
+    if (!file_due_ || now < file_due_) return;
+    file_due_ = 0;
+    if (const auto i = static_cast<size_t>(std::max(0, list_.index)); i < list_.ids.size()) path = list_.ids[i];
+    if (path.empty()) return;
+  }
+  files::WavInfo info;
+  std::string err;
+  if (!files::probe_wav(path, &info, &err)) { auto g = e_.lock(); say("CAN'T PLAY THIS ONE · " + err, 1500); return; }
+  file_secs_ = static_cast<float>(info.seconds());
+  if (e_.preview_level <= 0) return;
+  auto smp = files::load_wav(path, &err, info.seconds() > kHearSeconds ? kHearSeconds : 0);
+  if (!smp) return;
+  auto g = e_.lock();
+  auto old = e_.preview(std::move(smp));
+  file_on_ = true;
+  g.unlock();
 }
 
 void App::audition(int64_t ms) {  // engine lock held

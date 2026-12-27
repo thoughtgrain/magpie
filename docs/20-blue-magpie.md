@@ -10,6 +10,8 @@ MAGPIE didn't have an organ I liked, or a wooden bass, or a shaker, or a soft en
 
 > **How this was made.** The same way as the other two. Every press was played in the simulator, which runs the same code as the unit, and the audio is MAGPIE's own [export](04-navigation.md#exporting-without-the-sound) with nothing added. `make journey` plays it all again.
 
+> **If a button's name looks different on yours,** the pictures are from the version I made this on. Later ones moved a few names around above the screen. The presses in the text are up to date.
+
 > **Finding the controls.** I name a button the way it's printed. **SAMPLE** and **SEQ** are the top row on the left side, and **KNOB FX** is just below SEQ. **SHIFT** and **PAD BANK** are side by side above the slider. **B1, B2 and B3** are above the screen, and **K1, K2 and K3** are the knobs under it. **The ENCODER** is the large dial to the right of the pads, with **−** and **+** below it. Under those is **SEQ RECORD**, and then **PLAY** in the corner. **LOOP** and **16 LEVELS** are the second row on the right side. Pad 1 is bottom left and pad 16 top right. The rest is in [Where everything is](12-the-panel.md).
 
 ## The plan
@@ -77,7 +79,7 @@ A stick hits, so its sound starts at its loudest. A brush *arrives*. `grow` is a
 
 ### Behind the beat
 
-**SHIFT + TAP TEMPO** opens METRONOME, and REC QUANTIZE goes to OFF. Then I played it by hand.
+**SHIFT + pad 10** turns REC QUANTIZE off. Then I played it by hand.
 
 Lazy isn't slow. The kick is nearly on time, the ride and shaker are a hair late, and the brush on beats two and four is the latest of all, by about 35 thousandths of a second. If everyone's late together, that's only a slower start. It's the *difference* that leans back.
 
@@ -214,9 +216,9 @@ I had one small idea, which is two notes together, *dah, dah*, falling a half st
 
 So I pressed PLAY and just played. The bottom line keeps count.
 
-![SOUND, with the bottom line: SEQ + LOOP: KEEP 44 NOTES YOU PLAYED](img/blue-played.png)
+The bottom line of the screen said KEEP 44 NOTES YOU PLAYED.
 
-**Hold SEQ, press LOOP**, and it's in the steps, with the timing and how long each note was held. That's [Capture](04-navigation.md#steps--seq).
+**SHIFT + SEQ RECORD**, and it's in the steps, with the timing and how long each note was held. That's [Capture](04-navigation.md#steps--seq).
 
 ![The captured take: 44 notes are steps now](img/blue-captured.png)
 
@@ -282,7 +284,7 @@ So I faded it by hand. LEVEL is on the organ's third page. With **SEQ RECORD** o
 
 [Listen: the ending](audio/blue-ending.mp3)
 
-In SCENES, **B1 is SONG**. BARS is 6 for each, because four of *my* bars are six of MAGPIE's, which always counts in fours. Then I tapped the scenes in order.
+In SCENES, **B2 is SONG**. BARS is 6 for each, because four of *my* bars are six of MAGPIE's, which counted only in fours when I made this. (There's [METER](04-navigation.md#meter) now, for 6/8 and others.) Then I tapped the scenes in order.
 
 ![The song: eleven parts of six bars](img/blue-song.png)
 

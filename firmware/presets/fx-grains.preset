@@ -104,3 +104,18 @@ set CONTOUR 100
 set SPRAY 60
 set WET 75
 set FEEDBACK 35
+
+name GENTLE HALO
+set SIZE 70
+set SPRAY 25
+set WET 25
+
+name TINY PIECES
+set SIZE 12
+set SPRAY 40
+set WET 40
+
+name WIDE CLOUD
+set SIZE 90
+set SPRAY 80
+set WET 45

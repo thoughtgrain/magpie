@@ -1,4 +1,4 @@
-// The insert library: 23 effects in seven families. Each family reads its
+// The insert library: 25 effects in seven families. Each family reads its
 // parameters by label at the start of every period, so an effect only needs
 // the labels its page in the map actually has.
 #include <cmath>
@@ -15,6 +15,8 @@ bool in(std::string_view id, std::initializer_list<const char*> ids) {
 }
 // 16-step gate patterns for the GATE insert (bit 15 = step 1).
 constexpr uint16_t kGatePatterns[8] = {0xAAAA, 0x8888, 0xEEEE, 0xA5A5, 0x9249, 0xF0F0, 0xB6DB, 0xDB6D};
+
+constexpr float kSpringOut = 1.6f;  // as loud as ROOM at the same WET
 
 // A two-tap granular pitch shifter over a delay line.
 float shift(Delay& d, double& ph, float ratio, float window_samples) {
@@ -34,11 +36,12 @@ InsertFx::InsertFx(const params::DeviceSpec& s) : Device(s) {
   else if (in(id, {"chorus", "flanger", "phaser", "wow", "pitch", "shifter"})) fam_ = Family::Mod;
   else if (in(id, {"gate", "transient", "comp"})) fam_ = Family::Dyn;
   else if (in(id, {"crush", "shaper"})) fam_ = Family::Dirt;
-  else if (in(id, {"delay", "tapedly"})) fam_ = Family::Delay;
+  else if (in(id, {"delay", "tapedly", "analog"})) fam_ = Family::Delay;
   else fam_ = Family::Reverb;
   int max_delay = fam_ == Family::Delay ? static_cast<int>(kSr * 4) : static_cast<int>(kSr * 0.25f);
   for (auto& d : dl_) d.init(max_delay);
-  if (fam_ == Family::Reverb) fdn_.init();
+  if (id == "spring") { springs_ = std::make_unique<Springs>(); for (auto& x : springs_->line) x.init(4096); }
+  else if (fam_ == Family::Reverb) fdn_.init();
   fol_.set(2, 200); fol2_.set(20, 300);
 }
 
@@ -294,8 +297,9 @@ void InsertFx::dyn(float* l, float* r, int n, const Ctx& c) {
   const float knee = V("KNEE", 6), makeup = params::db_to_gain(V("MAKEUP", 3)), mix = PCT("MIX", 100);
   const int side = vi(p("SIDECH"));
   fol_.set(V("ATTACK", 10), V("RELEASE", 120));
+  const float* other = side > 0 ? c.heard(side - 1) : nullptr;
   for (int s = 0; s < n; ++s) {
-    float key = side > 0 && c.side[side - 1] ? c.side[side - 1][s] : (l[s] + r[s]) * 0.5f;
+    float key = other ? other[s] : (l[s] + r[s]) * 0.5f;
     float lvl = 20.0f * std::log10(fol_.tick(key) + 1e-6f);
     float over = lvl - thresh, gr = 0;
     if (over > knee * 0.5f) gr = over * (1 - 1 / ratio);
@@ -352,6 +356,7 @@ void InsertFx::dirt(float* l, float* r, int n) {
 
 void InsertFx::delay(float* l, float* r, int n, const Ctx& c) {
   std::string_view id = spec_.id;
+  if (id == "analog") return analog(l, r, n, c);
   const bool tape = id == "tapedly";
   int ti = p("TIME");
   const float t = std::min(kSr * 3.9f, params::div_beats(spec_.params[ti].names[static_cast<size_t>(vi(ti))]) * c.samples_per_beat());
@@ -376,8 +381,78 @@ void InsertFx::delay(float* l, float* r, int n, const Ctx& c) {
   }
 }
 
+// A bucket-brigade delay. The number of buckets is fixed, so a longer time means passing them along more
+// slowly, and a slower chain can't carry the top: that's why it gets darker as TIME goes up. Turning TIME
+// changes the speed of what's already in there, and the repeats bend.
+void InsertFx::analog(float* l, float* r, int n, const Ctx& c) {
+  const int ti = p("TIME"), spread = vi(p("SPREAD"));
+  const float want = std::min(kSr * 3.9f, params::div_beats(spec_.params[ti].names[static_cast<size_t>(vi(ti))]) * c.samples_per_beat());
+  const float fb = PCT("FDBK", 45) * 1.15f, wet = PCT("WET", 30), drive = 1.0f + PCT("DRIVE", 25) * 3.0f;  // near the top it feeds itself, and the buckets keep it in bounds
+  const float depth = PCT("MOD", 15) * ms_samples(3.5f), rate = V("RATE", 0.6f) / kSr, glide = 1 - coef_ms(90);
+  float& t = st_[0];
+  if (t <= 0) t = want;
+  const float top = clampf(3400.0f * std::pow(0.25f * kSr / std::max(64.0f, t), 0.6f), 900.0f, 7500.0f) * std::exp2(PCT("TONE", 0) * 1.2f);
+  for (auto& b : buckets_) { b.in.set(3, 90); b.out.set(3, 90); b.dark[0].set(top, 0.6f); b.dark[1].set(top * 1.1f, 0.9f); }
+  svf_[0].set(70, 0.707f); svf_[1].set(70, 0.707f);
+  auto chain = [&](size_t ch, float x) {  // in: squeezed, and a little hiss from the buckets themselves
+    const float e = buckets_[ch].in.tick(x);
+    dl_[ch].push(softclip(x / std::sqrt(e + 0.01f) * drive) / drive + rng_.bi() * 0.0006f);
+  };
+  auto out = [&](size_t ch, float at) {
+    auto& b = buckets_[ch];
+    b.dark[0].tick(dl_[ch].read(at)); b.dark[1].tick(b.dark[0].lp);
+    const float y = b.dark[1].lp;
+    const float e = b.out.tick(y);
+    svf_[ch].tick(y * 0.5f * (e + std::sqrt(e * e + 0.04f)) * e / (e + 0.002f));  // opened up again by as much, and shut on the hiss alone
+    return svf_[ch].hp;
+  };
+  for (int s = 0; s < n; ++s) {
+    phase_ += static_cast<double>(rate); phase_ -= std::floor(phase_);
+    t += (want - t) * glide;
+    const float tri = 4.0f * std::fabs(static_cast<float>(phase_) - 0.5f) - 1.0f;
+    const float yl = out(0, t + depth * (1 + tri)), yr = out(1, t * (spread == 2 ? 0.985f : 1.0f) + depth * (1 + (spread == 2 ? -tri : tri)));
+    const float mono = (l[s] + r[s]) * 0.5f;
+    if (spread == 1) { chain(0, mono + yr * fb); chain(1, yl * fb); }
+    else if (spread == 0) { const float y = (yl + yr) * 0.5f; chain(0, mono + y * fb); chain(1, mono + y * fb); }
+    else { chain(0, l[s] + yl * fb); chain(1, r[s] + yr * fb); }
+    l[s] += yl * wet; r[s] += yr * wet;
+  }
+}
+
+// Two springs of different lengths, side by side, as in the tank of an amp.
+void InsertFx::spring(float* l, float* r, int n) {
+  auto& both = *springs_;
+  const float decay = V("DECAY", 2), tight = 1.45f - 0.9f * PCT("TENSION", 50), a = 0.3f + 0.42f * PCT("CHIRP", 60);
+  const float drive = 1.0f + PCT("DRIVE", 10) * 5.0f, width = PCT("WIDTH", 70), wet = PCT("WET", 30);
+  const float ease = std::pow(drive, -0.75f);  // louder in, not louder out
+  const int pre = static_cast<int>(ms_samples(V("PRE DLY", 0)));
+  const float len[2] = {0.0331f * tight * kSr * 0.5f, 0.0417f * tight * kSr * 0.5f};
+  const float slow = static_cast<float>(4 * Springs::kDeep) * 2.0f * (1 - a) / (1 + a);  // what the stages add
+  float g[2];
+  for (int i = 0; i < 2; ++i) g[i] = std::pow(10.0f, -3.0f * (len[i] + slow) / (kSr * 0.5f) / std::max(0.05f, decay));
+  for (auto& d : both.damp) d.set_hz(2.0f * lerp(7000.0f, 900.0f, std::sqrt(PCT("DAMP", 30))));  // twice, for half the rate
+  svf_[0].set(120, 0.707f); svf_[1].set(4600, 0.6f); svf_[2].set(4600, 0.9f); svf_[3].set(4600, 0.9f);
+  for (int s = 0; s < n; ++s) {
+    dl_[0].push((l[s] + r[s]) * 0.5f);
+    svf_[0].tick(dl_[0].at(static_cast<uint32_t>(pre + 1)));
+    svf_[1].tick(softclip(svf_[0].hp * drive) * ease);
+    const float x = svf_[1].lp;
+    if (st_[0] > 0) {  // every other sample
+      st_[2] = st_[1]; st_[4] = st_[3];
+      both.tick((x + st_[5]) * 0.5f, a, len, g, rng_);
+      st_[1] = both.back[0]; st_[3] = both.back[1];
+    }
+    const bool now = st_[0] > 0;
+    st_[0] = now ? 0.0f : 1.0f; st_[5] = x;
+    svf_[2].tick(now ? (st_[1] + st_[2]) * 0.5f : st_[1]); svf_[3].tick(now ? (st_[3] + st_[4]) * 0.5f : st_[3]);
+    const float mid = (svf_[2].lp + svf_[3].lp) * 0.5f, side = (svf_[2].lp - svf_[3].lp) * 0.5f * width;
+    l[s] = lerp(l[s], (mid + side) * kSpringOut, wet); r[s] = lerp(r[s], (mid - side) * kSpringOut, wet);
+  }
+}
+
 void InsertFx::reverb(float* l, float* r, int n) {
   std::string_view id = spec_.id;
+  if (id == "spring") return spring(l, r, n);
   const float size = PCT("SIZE", 50), decay = V("DECAY", 2), damp = PCT("DAMP", 30), pre = V("PRE DLY", 10);
   const float modv = PCT("MOD", id == "plate" ? 15 : 10), width = PCT("WIDTH", 100), wet = PCT("WET", 30);
   const bool freeze = id == "ambient" && vi(p("FREEZE")) == 1;

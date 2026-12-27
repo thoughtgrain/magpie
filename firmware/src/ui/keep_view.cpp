@@ -154,6 +154,16 @@ int App::finish_stems(std::unique_lock<std::mutex>& g, bool keep) {
   return n;
 }
 
+// MIX's RECORD page, SONG, and the MENU: start, stop, or change my mind before PLAY.
+void App::toggle_song_record(std::unique_lock<std::mutex>& g) {
+  if (e_.main_recording()) { finish_main_record(g); return; }
+  if (e_.main_armed) { cancel_song_record(g); return; }
+  start_song_record();
+  if (e_.playing()) { say(stems_on_ ? "RECORDING MAIN OUT AND STEMS" : "RECORDING MAIN OUT"); return; }
+  e_.stop_main_hold();  // no silence at the front
+  say(std::string("MAIN OUT") + (stems_on_ ? " AND STEMS" : "") + " ARMED · PLAY STARTS IT, STOP SAVES IT", 1800);
+}
+
 void App::cancel_song_record(std::unique_lock<std::mutex>& g) {
   e_.main_armed = false;
   finish_stems(g, false);

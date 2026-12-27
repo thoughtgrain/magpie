@@ -12,6 +12,7 @@
 
 #include "engine/racks.hpp"
 #include "dsp/device.hpp"
+#include "engine/cores.hpp"
 #include "engine/tape.hpp"
 #include "engine/arp.hpp"
 #include "engine/gen.hpp"
@@ -131,8 +132,10 @@ inline constexpr const char* kLeanCurves[] = {"SOFT", "EVEN", "HARD"};
 struct ModTarget { int pos = -1; int param = -1; float amount = 0; };  // pos = lane position
 
 struct Modulator {
-  enum Type { Wave, Random, Follow, Adsr, Seq, Lean } type = Wave;
-  static constexpr int kTypes = 5;  // the ones to choose from: LEAN is always the fifth modulator, and only it
+  enum Type { Wave, Random, Follow, Adsr, Seq, Lean, Fader } type = Wave;
+  static constexpr int kTypes = 6;  // the ones to choose from: LEAN is always the fifth modulator, and only it
+  static constexpr Type choice(int i) { return i >= 5 ? Fader : static_cast<Type>(i < 0 ? 0 : i); }
+  static constexpr int chosen(Type t) { return t == Fader ? 5 : static_cast<int>(t); }
   int shape = 0;          // WAVE: sine, triangle, saw, square. LEAN: what counts, see LeanBy
   int rate = 7;           // index into the division list (1/4)
   int curve = 1;          // LEAN: index into kLeanCurves
@@ -172,6 +175,10 @@ struct Mix {
 
 // What PRESS took off the engine, so LIFT can put it back.
 struct Lift { std::shared_ptr<Pattern> pattern; int gen_mode = 0; std::string engine; };
+// What the tape was before a press, so LIFT can go on, a layer at a time. It counts only while `top` is what's on the tape:
+// a scene change swaps the tape on the audio thread, where nothing may be freed, so the others wait here.
+struct Under { dsp::SamplePtr top, audio; double beats = 0; Lift lift; };
+inline constexpr size_t kUnder = 8;
 
 // A step's pressure while its note sounds.
 struct Leaning { bool on = false; int note = 0; double at = 0, len = 1; Step s; };
@@ -183,6 +190,7 @@ struct Spare { std::unique_ptr<dsp::Device> d; bool stale = false; };  // stale:
 // An effect that's switched off, in the chain while a PERFORM pad is held.
 struct Lent { const dsp::Device* d = nullptr; int cost = 0; float want = 0, send = 0; int rung = 0; int quiet = 0; };
 struct Track {
+  float fader = 0;           // where the FADER modulator is, 0 to 1
   std::array<Lent, params::kLaneMax + kPadFxMax> lent{};
   std::vector<std::unique_ptr<dsp::Device>> pad_fx;  // the PAD FX set's own effects: heard while a pad is held, never in the chain
   std::array<int, 16> direct = [] { std::array<int, 16> a{}; a.fill(kNoNote); return a; }();  // notes begun without the arp, so they end without it
@@ -205,6 +213,7 @@ struct Track {
   Tape tape;      // a loop beside the engine (engine/tape.hpp)
   Heard heard;
   Lift lift;
+  std::vector<Under> under;
   float tape_gain = 1.0f;
   int hush = 0;   // samples left of fading the engine out after a PRESS
   std::vector<std::unique_ptr<dsp::Device>> lane;  // [0] is the source
@@ -279,6 +288,29 @@ struct SceneSound {
 struct SongPart { int scene = 0, bars = 4; };
 inline constexpr int kSongMax = 64;
 
+// METER: how long a bar is, in quarter notes, and what the metronome counts in it. `groups` are where its beats
+// begin, in clicks: 6/8 is two lots of three, and 7/8 is counted 2 + 2 + 3.
+struct Meter { const char* name; double beats, click; std::array<int, 3> groups; };
+inline constexpr std::array<Meter, 5> kMeters{{{"4/4", 4, 1, {0, 0, 0}}, {"3/4", 3, 1, {0, 0, 0}}, {"5/4", 5, 1, {0, 0, 0}}, {"6/8", 3, 0.5, {0, 3, 0}}, {"7/8", 3.5, 0.5, {0, 2, 4}}}};
+
+// A sample from BROWSE, heard before it's loaded. Like the click it's added when the music is finished, so
+// it's never in a recording.
+struct Preview {
+  dsp::SamplePtr s;
+  size_t at = 0;
+  bool waiting = false;  // for the next beat
+  float level = 0.7f, last_l = 0, last_r = 0;  // where the one before stopped, to fade from
+};
+
+// The metronome. It has its own buffer and its own level, and it's added to what I hear after the music is finished.
+struct Click {
+  static constexpr int kLength = static_cast<int>(dsp::kSr * 0.03f);
+  std::array<float, dsp::kBlock> out{};
+  int left = 0;
+  float hz = 1000, phase = 0;
+  void run(double beat, double samples_per_beat, float level, const Meter& meter, int n);
+};
+
 class Engine {
  public:
   Engine();
@@ -314,7 +346,7 @@ class Engine {
   void pressure(int t, int note, float p);
   void finger_up(int t, int note);  // the pad is up, though the sound plays on (slices): nothing leans on it now
 
-  void play(int count_in_beats = 0);  // count-in: the metronome counts that many beats first
+  void play(double count_in_beats = 0);  // count-in: the metronome counts that many beats first
   void resume();                      // CONTINUE: play from where it stopped
   void stop();
   double count_in_left() const { return preroll_; }
@@ -368,6 +400,17 @@ class Engine {
   void put_back(const std::vector<SceneSound>& was);
   SceneSound sound_of(int t);              // the focused scene's sound on a track, for undo
   void restore(const SceneSound& s);
+  // Every track has another sound beside the one it's playing: one's heard at a time, so it costs nothing until it's
+  // called for. NoRoom: it would take more DSP than there is.
+  enum class Swap { Copied, Swapped, NoRoom };
+  Swap swap_sound(int t);
+  bool has_other(int t) const { return !others_.devices[static_cast<size_t>(t)].empty(); }
+  bool on_other(int t) const { return on_other_[static_cast<size_t>(t)]; }
+  void forget_others() { others_ = Scene{}; on_other_.fill(false); for (auto& d : dropped_) d = {}; }
+  const Scene& others() const { return others_; }
+  Scene& others() { return others_; }  // for files, with the flags below
+  void set_on_other(int t, bool b) { on_other_[static_cast<size_t>(t)] = b; }
+  int recorded_step(int t, int note) const;  // where the note that's still held was written, or -1
   // LEAN's own six. Turning one up switches its effect on if it was off; false: no DSP for it.
   bool set_lean(int t, int to, float amount);
   // Housekeeping for the UI thread: recordings that need a copy, spares that need clearing.
@@ -425,6 +468,7 @@ class Engine {
   void stop_main_record(std::vector<float>& l, std::vector<float>& r);
   void stop_main_hold() { main_rec_ = false; main_armed = true; }  // ready, waiting for PLAY
   bool main_recording() const { return main_rec_; }
+  double main_seconds() const { return static_cast<double>(rec_l_.size()) / dsp::kSr; }  // how long so far
   bool main_full() const { return main_full_; }  // it ran out of room and stopped by itself: it still has to be saved
   // Each track into a file of its own beside it: after its fader, before MAIN, so together they're the mix.
   std::array<dsp::SinkPtr, kTracks> stems{};
@@ -437,10 +481,24 @@ class Engine {
   float main_db = 0, main_comp = 0.2f, main_limit = 0, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
   dsp::MainTone main_tone;     // MIX, MAIN: EQ, bass, width and warmth on everything
   std::string main_name = "FLAT";  // the preset it came from
+  // The slowest period since this was last cleared, and what was going on: for last-run.log
+  struct Slowest { float share = 0; double beat = 0; int scene = 0, notes = 0, lent = 0; bool changed = false; } slowest;
   float load() const { return load_.load(); }     // measured DSP load, 0-1 of the period
+  // One core, or the tracks shared between three. Not with the lock held: it starts threads.
+  void set_cores(int n);
+  int cores() const { return cores_ ? 3 : 1; }
+  struct Tally { double sum = 0; int periods = 0, over = 0; float worst = 0; } tally;  // how long periods took since it was last cleared, 1 being all the time there is
 
   // METRONOME (SHIFT + TAP TEMPO): a click on every beat while playing and during a count-in
   bool metronome = false;
+  int meter() const { return meter_; }
+  void set_meter(int m);                   // patterns with nothing in them become a bar of it
+  double bar() const { return kMeters[static_cast<size_t>(meter_)].beats; }
+  Pattern fresh_pattern() const;           // an empty bar
+  // BROWSE. What was playing comes back, to be freed somewhere other than the audio thread; nothing stops it.
+  dsp::SamplePtr preview(dsp::SamplePtr s);
+  bool previewing() const { return preview_.s && preview_.at < preview_.s->frames(); }
+  float preview_level = 0.7f;
   float metro_level = 0.5f;
   // INPUT CONFIG (SHIFT + SAMPLE): what the input is and how loud
   int input_mode = 0;          // 0 stereo, 1 left only, 2 right only, 3 left + right summed to mono
@@ -527,6 +585,10 @@ class Engine {
 
   std::mutex m_;
   std::array<Track, kTracks> tracks_;
+  Scene others_;
+  std::array<bool, kTracks> on_other_{};
+  struct Dropped { int scene = -1; std::vector<std::pair<int, Lock>> locks; };  // steps' own values for the sound that isn't in
+  std::array<Dropped, kTracks> dropped_;
   std::vector<Scene> scenes_{static_cast<size_t>(kScenes)};  // on the heap: 128 of them are megabytes
   std::array<float, dsp::kBlock> main_prev_l_{}, main_prev_r_{};  // last period's main output (RESAMPLE from MAIN)
   Scene temp_, temp_from_;
@@ -582,6 +644,14 @@ class Engine {
   dsp::Scope main_scope_;
   float main_meter_ = 0;
   std::atomic<float> load_{0};
+  struct Turn { dsp::Ctx c; const float *in_l = nullptr, *in_r = nullptr; double beats = 0; int n = 0; bool counting = false, any_solo = false, shared = false; };
+  void render_track(int t, const Turn& u);
+  static void pin(bool one);
+  struct Was { std::array<float, dsp::kBlock> mono{}, tap_l{}, tap_r{}; };
+  std::array<Was, kTracks> was_{};  // with several cores: last period's, for a track that listens to a later one
+  std::unique_ptr<Cores> cores_;
+  bool pinned_ = false;
+  std::atomic<int> notes_now_{0};  // begun this period
   std::atomic<int> late_{0};
   float end_l_ = 0, end_r_ = 0;  // the last sample out
   bool back_in_ = false;
@@ -599,8 +669,9 @@ class Engine {
   std::atomic<uint32_t> midi_w_{0}, midi_r_{0};
   bool by_hand_ = false;
   double preroll_ = 0;
-  int click_left_ = 0;
-  float click_hz_ = 1000, click_ph_ = 0;
+  Click click_;
+  Preview preview_;
+  int meter_ = 0;
   std::vector<float> recall_l_, recall_r_;
   size_t recall_w_ = 0;
   bool recall_full_ = false;

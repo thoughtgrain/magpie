@@ -1,0 +1,29 @@
+# A Rhodes, worked out the way it works. Each key swings a steel tine in front of a pickup. How far it swings
+# is how hard you play, and the further it goes the more the pickup bends the wave: that's the bark, and why it
+# goes away as the note dies. The numbers are measured from a 1977 Mark I. Nothing in here is a recording.
+name   TINES
+about  A tine and a pickup: a Rhodes
+voices 6
+knob   BARK  0 to 100 start 50            # how far the tines swing
+knob   VOICE 0 to 100 start 50            # where the pickup sits: low is hollow, high is round
+knob   RING  20 to 300 start 100          # how long it rings, against the real one
+knob   BELL  0 to 100 start 50            # the chime at the front of the note
+knob   TREM  0 to 100 start 0
+knob   SPEED 1 to 9 start 5 hz
+
+most   = min(4, 1.7 * (200 / note) ^ 0.78)                    # the low tines are long, and swing much further
+swing  = most * (0.05 + 0.95 * hit) * (0.35 + bark * 0.013)
+long   = 15.5 * (200 / note) ^ 0.76 / (1 + (note / 1900) ^ 2) * ring / 100
+quick  = 0.05 + 0.3 * hit                                       # hard notes settle fast, and then ring
+fade   = 0.001 ^ (age / long)
+going  = swing * (quick * fade * fade * fade * fade * fade + (1 - quick) * fade)
+turn   = ramp(note) * 6.283185
+up     = sin(turn)
+along  = sin(turn + 1.570796)
+off    = 0.12 + voice * 0.0072                                  # the tine doesn't rest in the middle of the pickup
+at     = going * up + off
+chime  = most * hit * bell * 0.0006 * sine(note * limit(5.9 + note / 230, 6.1, 7.4)) * 0.001 ^ (age / 0.45)
+pickup = 2 * at / (1 + at * at) ^ 2 * (going * along + chime)
+thump  = lowpass(noise(), 320) * 0.001 ^ (age / 0.03) * hit * 0.12
+wave   = 1 - trem * 0.0045 * (1 + sine(speed))
+out    = soft((pickup / most ^ 0.62 + thump) * 1.15) * wave * envelope(1, 1, 100, 95)

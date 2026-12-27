@@ -66,3 +66,20 @@ set DECAY 30
 set NOISE 60
 set NOISE R 1/16
 set WET 75
+
+name SOFT CHORD
+set RESO 35
+set DECAY 45
+set WET 25
+
+name LOW HUM
+set RESO 50
+set DECAY 60
+set PITCH -12
+set WET 28
+
+name GLASS TOP
+set RESO 45
+set DECAY 40
+set PITCH 12
+set WET 25

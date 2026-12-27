@@ -79,6 +79,8 @@ struct Module {
   int slots = 0, states = 0, delays = 0, apxs = 0, halls = 0;
   std::vector<std::pair<int, float>> constants;   // slot, value
   std::vector<int> knob_slot;                     // for each of its own knobs
+  int later = -1;                                 // the first knob after LATER: those are kept after everything MAGPIE adds, so projects from before them still fit
+  int own(int k) const { return later < 0 || k < later ? k : static_cast<int>(params.size() - knob_slot.size()) + k; }  // where knob k is among the settings
   struct Given { int note = -1, hit = -1, press = -1, held = -1, age = -1, keys = -1, time = -1, tempo = -1, beat = -1, in = -1, left = -1, right = -1, tune = -1, decay = -1, tone = -1, snap = -1; } given;
   struct Loop { int read = 0, write = 0; };       // read: last sample's value of write
   std::vector<Loop> loops;

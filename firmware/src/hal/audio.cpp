@@ -1,5 +1,6 @@
 #include "hal/audio.hpp"
 
+#if defined(__linux__)  // only the unit plays through this. Tests, the simulator and the browser never do
 #include <fcntl.h>
 #include <sound/asound.h>
 #include <sys/ioctl.h>
@@ -92,7 +93,17 @@ std::unique_ptr<Pcm> Pcm::open(int card, int device, bool capture, int period, i
   if (capture) ::ioctl(fd, SNDRV_PCM_IOCTL_START);
   std::unique_ptr<Pcm> p(new Pcm());
   p->fd_ = fd; p->capture_ = capture; p->period_ = period;
+  p->card_ = card; p->device_ = device; p->periods_ = periods;
   return p;
+}
+
+bool Pcm::reopen() {
+  if (fd_ >= 0) { ::ioctl(fd_, SNDRV_PCM_IOCTL_DROP); ::close(fd_); fd_ = -1; }
+  auto again = open(card_, device_, capture_, period_, periods_, &trouble_);
+  if (!again) return false;
+  std::swap(fd_, again->fd_);
+  ++xruns_;
+  return true;
 }
 
 bool Pcm::recover() {
@@ -114,7 +125,8 @@ bool Pcm::write(const float* l, const float* r, int frames) {
   for (int tries = 0; tries < 3; ++tries) {
     if (::ioctl(fd_, SNDRV_PCM_IOCTL_WRITEI_FRAMES, &x) == 0) return true;
     if (errno == EPIPE || errno == ESTRPIPE) { if (!recover()) return false; continue; }  // underrun: prepare and go again
-    if (errno == EINTR) continue;
+    if (errno == EINTR || errno == EAGAIN) continue;
+    trouble_ = std::strerror(errno);
     return false;
   }
   return false;
@@ -134,7 +146,8 @@ bool Pcm::read(float* l, float* r, int frames) {
       return true;
     }
     if (errno == EPIPE || errno == ESTRPIPE) { if (!recover()) return false; continue; }
-    if (errno == EINTR) continue;
+    if (errno == EINTR || errno == EAGAIN) continue;
+    trouble_ = std::strerror(errno);
     return false;
   }
   return false;
@@ -158,3 +171,4 @@ int find_card(std::string* error) {
 }
 
 }  // namespace magpie::audio
+#endif

@@ -4,9 +4,9 @@
 
 This is every setting of every sound and effect, to look things up in. For what the instruments are like to play, see [Instruments](08-instruments.md).
 
-**Reading the tables.** Each row is a page on the screen. K1, K2 and K3 are the knobs under the screen, left to right, and the last three columns are the same knobs with SHIFT held. B1 and B2, the left and middle buttons above the screen, go back and on a page. The value beside each name is where it starts.
+**Reading the tables.** Each row is a page on the screen. K1, K2 and K3 are the knobs under the screen, left to right, and the last three columns are the same knobs with SHIFT held. B1, the left button above the screen, goes on a page. EQ and ENVELOPE are on B2, the middle one. The value beside each name is where it starts.
 
-**Action pads** are the top row of pads on PERFORM, left to right. Sounds that play notes also have [TOUCH, 2ND and LEAN](04-navigation.md#the-last-pages) after the pages here.
+**Action pads** are the top row of pads on PERFORM, left to right. Sounds that play notes also have [TOUCH, 2ND and LEAN](04-navigation.md#shape) on B2.
 
 Each track is a sound with up to four effects after it, in any order: GRAINS, RESONATOR, DRIVE and ECHO, or anything from the [effects library](#effects-library).
 
@@ -213,7 +213,7 @@ Dual-band distortion with compression, crushing and noise.
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | DRIVE `35` | COMPRESS `20` | CRUSH `0` | TILT `MID` | NOISE `0` | N.DECAY `40` |
-| 2 | N.TONE `50` | WET `100` |  |  |  |  |
+| 2 | N.TONE `50` | WET `100` | MATCH `0` |  |  |  |
 
 **Action pads:** △ — · □ — · ⬡ — · ○ —
 
@@ -255,9 +255,11 @@ A track can have up to four, in any order. Effects written as `.efx` files join 
 | [SHAPER](#shaper) | Dirt | Waveshaping distortion with selectable curves. |
 | [DELAY](#delay) | Delay | Clean stereo delay. |
 | [TAPE DLY](#tape-dly) | Delay | Saturating tape delay that warbles as it repeats. |
+| [ANALOG](#analog) | Delay | Delay made of a chain of tiny buckets. Long times get darker by themselves, and turning TIME bends the repeats. |
 | [ROOM](#room) | Reverb | Small, dense room. |
 | [PLATE](#plate) | Reverb | Metallic plate after early digital and '90s units, from tight metal rooms to huge resonant spaces. |
 | [REVERB](#reverb) | Reverb | Smooth hall reverb. |
+| [SPRING](#spring) | Reverb | Spring reverb: two metal springs that chirp and splash, like the tank in a guitar amp. |
 | [AMBIENT](#ambient) | Reverb | Enormous reverb with shimmer and freeze, for washes that never end. |
 
 ### Filter
@@ -442,6 +444,15 @@ Saturating tape delay that warbles as it repeats.
 | 1 | TIME `3/16` | FDBK `55` | SAT `30` | WOW `20` | TONE `-10` | AGE `30` |
 | 2 | WET `30` |  |  |  |  |  |
 
+#### ANALOG
+
+Delay made of a chain of tiny buckets. Long times get darker by themselves, and turning TIME bends the repeats.
+
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | TIME `1/8` | FDBK `45` | DRIVE `25` | TONE `0` | MOD `15` | RATE `0.6` |
+| 2 | SPREAD `MONO` | WET `30` |  |  |  |  |
+
 ### Reverb
 
 #### ROOM
@@ -470,6 +481,15 @@ Smooth hall reverb.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | SIZE `70` | DECAY `3.5` | DAMP `30` | PRE DLY `20` | MOD `20` | WIDTH `100` |
 | 2 | LOW CUT `100` | WET `30` |  |  |  |  |
+
+#### SPRING
+
+Spring reverb: two metal springs that chirp and splash, like the tank in a guitar amp.
+
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | DECAY `2.0` | TENSION `50` | CHIRP `60` | DAMP `30` | DRIVE `10` | PRE DLY `0` |
+| 2 | WIDTH `70` | WET `30` |  |  |  |  |
 
 #### AMBIENT
 

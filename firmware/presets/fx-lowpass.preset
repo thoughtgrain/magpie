@@ -40,3 +40,18 @@ set DRIVE 14
 set ENV AMT 30
 set ATTACK 1
 set DECAY 260
+
+name WARM KEYS
+set CUTOFF 3200
+set RESO 10
+set DRIVE 15
+
+name SUB ONLY
+set CUTOFF 260
+set RESO 5
+set DRIVE 0
+
+name BITING
+set CUTOFF 2200
+set RESO 45
+set DRIVE 6

@@ -11,7 +11,7 @@ Each section starts with how to get to the screen and where that button is. For 
 Every screen works the same way:
 
 - **K1, K2 and K3**, the knobs under the screen, turn the top row of settings. **With SHIFT held, they turn the bottom row.**
-- **B1, B2 and B3**, the buttons above the screen, do what's written right under them.
+- **B1, B2 and B3**, the buttons above the screen, do what's written right under them. On most screens B1 and B2 are tabs: the lit one is where you are, and pressing it again is its next page. B3 does something.
 - **The ENCODER**, the large dial on the right, moves through whatever the screen is a list of. Push it to choose.
 - **PAD BANK**, on the right of SHIFT, goes to the next track.
 - **SAMPLE**, the top left button, always takes you home to SOUND.
@@ -25,6 +25,7 @@ Every screen works the same way:
 | Mix | [MUTE](#mix--mute) | Right side, top row, right button |
 | Load a file from the card | [SAMPLE SELECT](#browse--sample-select) | Right side, just above the ENCODER, left button |
 | Record sound, or use tape | [SAMPLE RECORD](#record-and-tape--sample-record) | Right side, just above STOP |
+| See what else this screen can do | [This screen's menu](#this-screens-menu) | Tap SHIFT by itself |
 | Find anything else by name | [The MENU](#help-and-the-menu) | Hold SHIFT and push the ENCODER |
 
 ### From an idea to a track
@@ -32,7 +33,7 @@ Every screen works the same way:
 The screens follow the order you'd work in, and what you were doing comes with you:
 
 1. **Pick a sound.** SAMPLE, then B3. The pads play it.
-2. **Shape it** with the knobs. B1 and B2 have more pages.
+2. **Shape it** with the knobs. B1 again is the sound's next page, and B2 is what goes round it: how it's held, its envelope, its EQ.
 3. **Write it down.** SEQ turns the pads into steps, and the knobs still do what they just did.
 4. **Change one step.** Hold it and turn a knob.
 5. **Add effects** with KNOB FX. SEQ from there writes that effect, step by step.
@@ -43,8 +44,8 @@ The screens follow the order you'd work in, and what you were doing comes with y
 These hold on every screen, so once you know them, a new screen has few surprises.
 
 1. **The printed name wins.** If a button says STEP EDIT under it, SHIFT and that button is STEP EDIT.
-2. **PAD BANK picks the track.** Hold it and turn the ENCODER to go straight to one, or tap pad 1, 2, 3 or 4 along the bottom.
-3. **Six settings to a page.** The row the knobs are on is the highlighted one. On a sound's first page, LEVEL is always SHIFT and K2, and APX is beside it on SHIFT and K3.
+2. **PAD BANK picks the track.** Hold it and turn the ENCODER to go straight to one, or tap pad 1, 2, 3 or 4 along the bottom. Pads 5 to 8, the row above, switch that track to [its other sound](#a-and-b-a-tracks-other-sound).
+3. **Six settings to a page.** The row the knobs are on is the highlighted one. On a sound's first page, LEVEL is always SHIFT and K2. If it has APX, that's beside it on SHIFT and K3.
 4. **You never need the pads to get around.** Everything they do, the ENCODER, its push and the three buttons above the screen can do too. That's for anyone who finds the pads hard to use, and it leaves the door open to other hardware.
 5. **Pads and knobs never take you to another screen.** Only buttons do. The exception is an empty track, where a pad opens the list of sounds, and the screen says so.
 6. **Nothing jumps.** A setting moves from where it is, however the knob happens to be sitting ([Knob takeover](#knob-takeover)).
@@ -67,15 +68,43 @@ Until they meet, a hollow marker on the setting's bar shows where the knob reall
 
 ### The fader
 
-The fader is the slider on the left side, under SHIFT. It has one job on every screen, and you choose it with **SHIFT and pad 9** (left column, second row from the top): the track's level, a crossfade between scenes, a macro, APX, or the main level. In a list of files or projects, it scrolls.
+The fader is the slider on the left side, under SHIFT. It has a job on every screen, picked to suit what you're doing there:
+
+| Screen | The fader is |
+| --- | --- |
+| SOUND, MIX | The track's level |
+| STEPS | How hard the step is hit |
+| PERFORM | The pad effect you've picked |
+| EFFECTS | How much of the effect you hear (WET). If it has none, the track's level |
+| A modulator | How far it moves things |
+| SCENES | A crossfade to the scene that's waiting |
+| RECORD | The tape's level |
+
+**SHIFT and pad 9** (left column, third row from the bottom) opens the list and lands on the screen you're on, so you can give it another job there. THE LEVEL EVERYWHERE, near the end, makes it a plain volume on all of them. In a list of files or projects, it scrolls.
+
+**With SHIFT held it's a modulator.** Set a modulator's TYPE to FADER, tie it to a few settings, and SHIFT and the fader moves them all together, from any screen. [How to tie one](#modulators).
+
+## This screen's menu
+
+**Tap SHIFT by itself**, quickly, and a small menu opens over the screen. It has the six or so jobs here that are hardest to reach, and nothing that can't be done right now.
+
+![SOUND with its menu open: PRESETS, SAVE THIS SOUND, ENVELOPE, EQ, SECOND SOUND, SOUND TO ALL SCENES, COPY OR PASTE, each with its shortcut beside it](img/flow-here.png)
+
+- **Turn** the ENCODER to a line and **push** to do it. B3 does it too.
+- **Tap SHIFT again, or press B1**, to close it without doing anything.
+- Any other control closes it and does its own job, so it's never in the way.
+
+Each line has the quick way beside it, with S for SHIFT. Once you've used one a few times, you'll know the shortcut and won't need the menu. The last line, ALL OF THE MENU, is the big one below.
+
+Holding SHIFT to turn a knob never opens it. It has to go down and up in under a third of a second, with nothing else touched. If SHIFT AND ERASE is set to TAP, tap twice.
 
 ## HELP and the MENU
 
 **To get here:** hold SHIFT and push the ENCODER.
 
-The **MENU** has everything SHIFT can do, by name, with the shortcut beside it. You can work this way all the time. Nothing in it needs two hands after the first press.
+The **MENU** has everything SHIFT can do, by name, with the shortcut beside it. It's in groups: PROJECT, SOUND, STEPS, PLAYING, SAMPLES AND TAPE, MIX, SETTINGS and SYSTEM. Push to open one, push again to do something, and B1 goes back. You can work this way all the time. Nothing in it needs two hands after the first press.
 
-The first line is **HELP**. While it's on, nothing you touch changes your sound. Instead, the screen says what that control does on the screen you came from, and draws the panel with that control filled in. SHIFT and a push of the ENCODER leaves.
+The first line is **HELP**. While it's on, nothing you touch changes your sound. Instead, the screen says what that control does on the screen you came from, and draws the panel with that control filled in. SHIFT and a push of the ENCODER leaves. Under it are **UNDO** and **REDO**.
 
 ## Screens
 
@@ -83,11 +112,17 @@ The first line is **HELP**. While it's on, nothing you touch changes your sound.
 
 **To get here:** press SAMPLE, the top left button. Press it again for the sound's first page.
 
-This is home. The pads play the track, and the knobs shape its sound, six settings to a page. B1 is the page before, B2 the page after, and **B3 is the list of sounds**. An empty track says **+ ADD A SOUND**: push the ENCODER, or tap any pad.
+This is home. The pads play the track, and the knobs shape its sound, six settings to a page. **B1, SOUND,** is the engine's own settings, and again is their next page. **B2, SHAPE,** is what goes round them. **B3, ENGINE,** is the list of sounds. Turning the ENCODER goes through every page in order. An empty track says **+ ADD A SOUND**: push the ENCODER, or tap any pad.
 
 **Finding a sound.** The list starts with what a sound is for: YOURS, KITS, BASSES, LEADS, PADS, KEYS, PLUCKS, MALLETS, BREAKS and TEXTURES. You usually know you want a bass long before you know what should make it. Turn to hear each one, push to keep it, and B1 goes back to what you had. Under those are the **engines**, the machines that make the sounds.
 
-**Presets.** SHIFT and B3 lists only the sounds for the engine you're on, about thirty each, then yours. SAVE THIS SOUND, the first line, writes a small text file to `MAGPIE/presets/`. Your tuning stays as it is while you listen through, unless a preset is about its tuning.
+**Presets.** SHIFT and B3 lists only the sounds for the engine you're on, about thirty each, then yours. Three things make a long list short:
+
+- **B2, KIND**, shows one kind at a time: only the basses, then only the leads, and so on.
+- **SHIFT and a push** makes the one you're on a favorite, and it gets a star. FAVORITES is a kind of its own. It's at the top of the list of sounds as well.
+- **SAVE THIS SOUND**, the first line, keeps yours. It writes a small text file to `MAGPIE/presets/`. SHIFT and B2 renames one.
+
+Your tuning stays as it is while you listen through, unless a preset is about its tuning.
 
 **What the pads play** depends on the engine:
 
@@ -104,11 +139,11 @@ This is home. The pads play the track, and the knobs shape its sound, six settin
 
 **Your own tunings and wavetables** load from the MENU ([how](08-instruments.md#tuning-tables)).
 
-#### The last pages
+#### SHAPE
 
-The last pages of every synth are the same ones, in the same order. So you can count your way to them with **B1**, the left button above the screen, from the first page:
+These pages are the same for every synth, in the same order, so you can count your way to them with **B2**, the middle button above the screen:
 
-| Presses of B1 | Page | What it's for |
+| Presses of B2 | Page | What it's for |
 | --- | --- | --- |
 | 1 | [TOUCH](#touch) | What happens to a note while you hold it or press harder |
 | 2 | [2ND](#2nd-a-second-sound-that-comes-in) | A second sound that comes in when you hold |
@@ -116,7 +151,7 @@ The last pages of every synth are the same ones, in the same order. So you can c
 | 4 | [ENVELOPE](#envelope) | How a note starts, fades and ends |
 | 5 | [EQ](#eq) | Tone: lows, mids and highs |
 
-STRIKE has no 2ND or ENVELOPE, because each of its drums has a decay of its own. SAMPLER, and synths made from files, have no TOUCH, so their pages are one press closer. The MENU opens each by name.
+STRIKE has no 2ND or ENVELOPE, because each of its drums has a decay of its own. SAMPLER, STRETCH, and synths made from files have no TOUCH, so their pages are one press closer. The MENU opens each by name, and tapping SHIFT has the ones you'd count furthest for.
 
 #### TOUCH
 
@@ -190,6 +225,14 @@ They all start in the middle, doing nothing. **Turn one right**, and it's only t
 
 **Your finger can move any other setting too.** It's the fifth modulator, also called LEAN. Hold B2 on EFFECTS or MIX, turn the ENCODER to LEAN, then turn the knob it should move. If pressing hard isn't for you, set **BY** to HOLD, and it works from how long the pad is down instead.
 
+#### A and B: a track's other sound
+
+Each track has a second sound to switch to. **Hold PAD BANK and tap pad 5, 6, 7 or 8**, the second row from the bottom: 5 is track 1's, 6 is track 2's, and so on. Do it again to go back.
+
+The first time, B is a copy of A, so there's something to change. After that they're two whole sounds, each with its own effects. The steps and the mix stay as they are, so it's a quick way to hear one part on two instruments. Without the pads, it's THE OTHER SOUND in the MENU, under SOUND.
+
+It isn't the same as 2ND. 2ND plays two sounds at once, under one finger. This swaps one for the other.
+
 #### ENVELOPE
 
 An envelope is the shape of a note over time: how quickly it starts, whether it settles or fades, and what happens when you let go.
@@ -231,7 +274,16 @@ LOW is below about 120 Hz, where a kick lives, and HIGH is above 5 kHz, where ha
 
 These three buttons light up and change what the pads play. Press the lit one again to go back.
 
-**16 LEVELS** (right side, second row, right button) makes the pads a scale. The knobs are ROOT, SCALE and OCTAVE, with velocity, level and APX under SHIFT. **SHIFT and B3** gives every synth this root and scale. **SHIFT and 16 LEVELS** changes what the sixteen pads are: a scale, sixteen strengths of the last note, or sixteen pitches around it. On LOOPER and STREAM, the pads change the speed or level of the loop that's playing.
+**16 LEVELS** (right side, second row, right button) makes the pads a scale. The knobs are ROOT, SCALE and OCTAVE, with velocity, level and APX under SHIFT. **SHIFT and B3** gives every synth this root and scale. **SHIFT and 16 LEVELS** changes what the sixteen pads are:
+
+| TYPE | The pads are |
+| --- | --- |
+| SCALE | The notes of a scale |
+| VELOCITY | The last note, at sixteen strengths |
+| TUNE | The last note at sixteen pitches. On STRIKE it's the last drum, and on a slicer the last piece, so you can play a tune on a tom |
+| FILTER | The last note, from very dark to as it's set, on pad 16. It uses the sound's own HIGH CUT |
+
+On LOOPER and STREAM, the pads change the speed or level of the loop that's playing.
 
 **CHOP** (right side, top row, left button) cuts a sample into 4, 8 or 16 slices, one to a pad. B1 to B3 pick how many. SHIFT and CHOP chooses whether a slice stops when you let go.
 
@@ -275,14 +327,29 @@ This is the track's **chain**. Sound goes through it left to right: the engine f
 | Move one | Hold the push and turn | Hold its pad, tap another |
 | Remove one | Hold ERASE and push | Hold ERASE and tap its pad |
 | Switch it off or on | B3 | |
+| Copy it to another track | [SHIFT and ERASE](#copy) | Hold SHIFT and ERASE, tap pad 1 to 4 |
 
-ERASE is the button in the bottom left corner. B1 turns the effect's page.
+ERASE is the button in the bottom left corner. The buttons above the screen are **CHAIN**, which is here (again for the effect's next page), **MODS**, and on or off.
 
 **Presets.** SHIFT and B3 lists five to ten for the effect you're on. Turn to hear them, push to keep one, B1 to go back.
 
-**Chains.** B1 on + ADD lists whole chains that already work together: DUB, SHIMMER, CLOUDS, TAPE, PUNCH and more. They replace what's there, and SHIFT and − brings that back. **SAVE THIS CHAIN**, the first line, keeps yours for any track and any project. It's a small text file, `MAGPIE/presets/NAME.chain`, so you can give it to someone else.
+**Chains.** On the engine's own place, the first one, B3 is CHAINS: whole sets of effects that already work together, played to you as you turn. (On + ADD, it's SHIFT and B3.) They replace what's there, and SHIFT and − brings that back. **SAVE THIS CHAIN**, the first line, keeps yours for any track and any project. It's a small text file, `MAGPIE/presets/NAME.chain`, so you can give it to someone else.
 
-**Why four?** Each effect costs processing power, and all four tracks share it. Three always felt one shy of enough, because there was never room for a reverb on the end. New tracks start with none. If you'd like some waiting for you, **NEW TRACKS** on the [METRONOME](#settings-pages) page does that. The list greys out anything that won't fit.
+There are about forty. These ten are built round the two newest effects, ANALOG and SPRING:
+
+| Chain | What it's like |
+| --- | --- |
+| DUB STATION | An echo into a spring, and each repeat splashes again, darker. A whole mixing desk on one hit |
+| SNARE SPLASH | Only the crack of the drum hits the spring |
+| SURF AMP, TREMOLO AMP | A guitar amp with its tank turned up |
+| SLAPBACK | One quick repeat, like an old record |
+| WARM ECHO | Repeats that lose a little top each time |
+| ORGAN TANK | A slow spin and a long spring |
+| LONG WAY HOME | A far-off echo that arrives after you've finished |
+| WORN DUB | The same idea on a tape that's nearly finished |
+| HAUNTED HALL | Springs in a very large room |
+
+**Why four?** Each effect costs processing power, and all four tracks share it. Three always felt one shy of enough, because there was never room for a reverb on the end. New tracks start with none. If you'd like some waiting for you, **NEW TRACKS** on the [TEXT AND TOUCH](#settings-pages) page does that. The list greys out anything that won't fit.
 
 You can write your own effects too ([how](15-tutorial-effect.md)). They're in the same list, marked FILE.
 
@@ -290,19 +357,22 @@ You can write your own effects too ([how](15-tutorial-effect.md)). They're in th
 
 A modulator turns a knob for you, over and over. Each track has four, named by shape: △, □, ⬡ and ○.
 
-**To tie one to a setting:** hold B2, the middle button above the screen, and turn the knob you want it to move. How far you turn is how far it goes. If holding is hard, SHIFT and B2 leaves it on, and B2 ends it. [Watch it done](00-getting-started.md#9-make-something-move-by-itself).
+**To tie one to a setting:** hold B2, the middle button above the screen, and turn the knob you want it to move. How far you turn is how far it goes. The ENCODER, while you hold, picks which modulator. If holding is hard, SHIFT and B2 leaves it on, and B2 ends it. [Watch it done](00-getting-started.md#9-make-something-move-by-itself).
 
 **From SOUND**, it's SHIFT and B2, and then the knobs choose settings of the sound itself.
 
-**To change how it moves:** tap B2. TYPE is the kind:
+**To change how it moves:** tap B2 on EFFECTS. Or from any screen, **SHIFT and pad 15**, in the top row, third from the left. Akai prints WARP there, but MAGPIE has that as TEMPO on the sounds it's for. Push the ENCODER to pick the kind:
 
 - **WAVE** goes up and down.
 - **RANDOM** goes somewhere new each time.
 - **FOLLOW** listens to how loud the track is.
 - **ADSR** is a shape that starts with each note.
-- **SEQ** has steps of its own, and can be a different length from your pattern, so the two drift.
+- **SEQ** has steps of its own, and can be a different length from your pattern, so the two drift. B2 again shows them.
+- **FADER** goes where you put it: SHIFT and the slider, from any screen.
 
-RATE, AMOUNT, SHAPE and GLIDE do the rest. B1 unties it, and B3 chooses whether it moves both ways or only up. A setting that's being moved wears the modulator's shape beside its name.
+There's a fifth beside the four, and it's always [your finger](#lean).
+
+RATE, AMOUNT, SHAPE and GLIDE do the rest. B1 goes back to the chain. B3 chooses whether it moves both ways or only up, and SHIFT and B3 unties it. A setting that's being moved wears the modulator's shape beside its name.
 
 ### PERFORM · PAD FX
 
@@ -310,12 +380,15 @@ RATE, AMOUNT, SHAPE and GLIDE do the rest. B1 unties it, and B3 chooses whether 
 
 Here the pads are effects you play. Lean on one and it comes in, harder for more, and let go and it finishes by itself. Pads 1 to 12, the bottom three rows, are effects. The top row is things the sound can do, like RETRIG, FREEZE and REVERSE.
 
+![PERFORM: twelve bars, one for each pad's effect, from GRN to RVB; GRAINS is picked, with VALUE 0, DEVICE GRAINS and AMOUNT +60](img/flow-perform.png)
+
 They work whether or not the effect is on the track, and nothing is added to your chain. A dark pad means there isn't the processing power for it right now.
 
-- **B3, SETS**, changes all twelve: CLASSIC, DUB, GLITCH, LO-FI or SPACE. K3 is how far a pad goes.
+- **B3, SETS**, changes all twelve: CLASSIC, DUB, GLITCH, LO-FI, SPACE, FILTERS, BUILD UPS, HEAVY, WIDE or ROBOTS. K3 is how far a pad goes.
 - **B1, LATCH**, keeps a pad on without holding it. SHIFT and B3 lets them all go.
 - **B2, TEMP**, is a safety net. Tap it, change anything you like, and tap it again to go back.
 - **Without the pads**, the ENCODER picks one, and the fader or the knobs play it.
+- **From another screen**, hold PAD FX. The pads are these for as long as you hold it, and you never leave where you were.
 
 **SHIFT and PAD FX is FLEX BEAT**: stutters and stops for the whole mix, for as long as you hold a pad.
 
@@ -342,9 +415,11 @@ A scene is a section of a song, like a verse or a chorus. It keeps every track's
 | Clear one | Hold ERASE and push | Hold ERASE and tap it |
 | Undo what you changed in this one | Push on it, and again to agree | Tap it, and again to agree |
 
-A scene waits for the next bar before it starts, and B2 changes that to the next beat or straight away. B3 goes to one at random. The knobs are the track's LENGTH, SPEED and SWING, and the tempo.
+A scene waits for the next bar before it starts, and B3 changes that to the next beat or straight away. SHIFT and B3 goes to one at random. The knobs are the track's LENGTH, SPEED and SWING, and the tempo.
 
 Going back to how a scene was only touches its sound and mix. Your steps stay. It asks first, because it's a bad surprise if you didn't mean it.
+
+**To copy one,** hold SHIFT and ERASE and tap where it should go ([more](#copy)).
 
 **From any other screen**, hold SEQ and tap a pad or turn, then let go. You go to that scene, and stay on the screen you were on.
 
@@ -356,9 +431,9 @@ Echoes and reverbs ring on over the change, so a new section doesn't cut the las
 
 #### SONG
 
-**B1** puts scenes in order. Tap them one after another, or turn to a part and set it with the knobs: K1 is how many bars, K2 which scene. PLAY starts from the top and stops at the end. A push of the ENCODER plays from the part you're on.
+**B2** puts scenes in order. (**SHIFT and pad 12**, the right end of the third row from the bottom, comes straight here.) Tap them one after another, or turn to a part and set it with the knobs: K1 is how many bars, K2 which scene. PLAY starts from the top and stops at the end. A push of the ENCODER plays from the part you're on.
 
-**B2, LOOP PART,** goes round one part, so you can work on a chorus without sitting through the verse. While the song plays, the corner of every screen says how much is left.
+**SHIFT and B2, LOOP PART,** goes round one part, so you can work on a chorus without sitting through the verse. While the song plays, the corner of every screen says how much is left.
 
 ### STEPS · SEQ
 
@@ -384,25 +459,29 @@ STREAM and LOOPER have no steps, because they're always playing.
 
 **A long note.** Hold the step where it starts, and tap the one where it ends.
 
-**Chord after chord.** With the song stopped, press SEQ RECORD (right side, just above PLAY). Play a chord, let go, and it moves to the next step. Turn the ENCODER while you hold a chord to make it longer, or with nothing held to leave a gap. Press SEQ RECORD again when you're done.
+**Chord after chord.** With the song stopped, press SEQ RECORD (right side, just above PLAY). Play a chord, let go, and it moves to the next step. Turn the ENCODER while you hold a chord to make it longer, or with nothing held to leave a gap. **SKIP**, on the [PATTERN page](#the-three-tabs), leaves the same gap every time, or one that suits the drum. Press SEQ RECORD again when you're done.
 
-**Playing it in.** Press SEQ RECORD, then PLAY. Your notes go in, and so does how hard you lean and every knob you turn. Drums go round, so you can add a hit each time. Other sounds run on until you stop, up to eight bars. **REC LENGTH** on the [METRONOME](#settings-pages) page changes that.
+**Playing it in.** Press SEQ RECORD, then PLAY. Your notes go in, and so does how hard you lean and every knob you turn. Drums go round, so you can add a hit each time. Other sounds run on until you stop, up to eight bars. **REC LENGTH** on the [RECORDING](#settings-pages) page changes that.
 
-**After the fact.** MAGPIE remembers what you play while the song runs, recording or not. Hold SEQ and press LOOP (right side, second row, left button), and it becomes steps. LOOP lights when there's something to keep. It's forgotten when you change track, sound or scene, or after half a minute without playing.
+**After the fact.** MAGPIE remembers what you play while the song runs, recording or not. **SHIFT and SEQ RECORD** turns it into steps. The bottom of the screen says so when there's something to keep, and how many notes. It's forgotten when you change track, sound or scene, or after half a minute without playing.
 
-**If the timing's off:** SHIFT and pad 14 (top row, second from the left) puts every note on its step. SHIFT and pad 10, just below it, decides whether recording does that for you.
+**If the timing's off:** SHIFT and pad 14 (top row, second from the left) puts every note on its step. It lands you on the PATTERN page, with TIGHTEN on SHIFT and K1, so you can ease some of it back. SHIFT and pad 10, just below it, decides whether recording does that for you.
+
+**If it's all in the wrong place:** hold SHIFT and turn the ENCODER, and every step moves earlier or later. On drums it's only the one you're on, so you can push the snare without the kick. The MENU moves every drum together.
 
 **To take something back,** SHIFT and − undoes it. The − is under the ENCODER, on the left.
 
 #### More than sixteen
 
-**− and +**, under the ENCODER, go sixteen steps back or on. On the last ones, + asks if you'd like sixteen more, and + again adds them. While the song plays, the pads follow it. Touch a step or a knob and they wait for you, then follow again after four seconds. **STEPS FOLLOW** on the METRONOME page changes that.
+**− and +**, under the ENCODER, go sixteen steps back or on. On the last ones, + asks if you'd like sixteen more, and + again adds them. While the song plays, the pads follow it. Touch a step or a knob and they wait for you, then follow again after four seconds. **STEPS FOLLOW** on the TEXT AND TOUCH page changes that.
 
-#### Making one step different
+#### All of them, or one
+
+With nothing held, **the knobs change every step**. The top line says ALL STEPS. Turn VEL and they all get softer together, and the differences between them stay.
 
 **Hold a step and turn a knob.** Only that step changes, and its setting gets a star. With the song stopped you hear the step while you hold it. Turn the ENCODER, still holding, to get to its effects. A step can have up to eight settings of its own. Hold ERASE and turn a knob to put one back. [Watch it done](00-getting-started.md#12-write-a-pattern).
 
-**If holding is hard:** SHIFT and SEQ is **STEP EDIT**. It's the same screen with a step held for you. Pick one with a pad or the ENCODER, and turn.
+**If holding is hard:** SHIFT and SEQ is **STEP EDIT**. It's the same screen with a step held for you. Pick one with a pad or the ENCODER, and turn. SHIFT and SEQ again goes back to all of them.
 
 #### The three tabs
 
@@ -411,8 +490,8 @@ The buttons above the screen are tabs, and the lit one is where you are. Press i
 | Tab | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | **NOTE** (B1) | NOTE (STRIKE: DRUM) | VEL | LENGTH | CHANCE | COND | NUDGE |
-| its second page | RATCHET | CHORD | ACCENT | STEPS | SPEED | SWING |
-| its third, PRESSURE | PRESS | SHAPE | LENGTH | | | |
+| its second page | RATCHET | CHORD | ACCENT | PRESS | SHAPE | TUNE ALL |
+| its third, **PATTERN** | LENGTH | SPEED | SWING | TIGHTEN | QUANTIZE | SKIP |
 | **SOUND** (B2) | The sound's own settings, or an effect's | | | | | |
 | **VALUES** (B3) | Which setting | This step's | The rest's | | | |
 
@@ -421,7 +500,19 @@ The buttons above the screen are tabs, and the lit one is where you are. Press i
 - **VEL** is how hard it's hit. **LENGTH** is how long it lasts.
 - **CHANCE** is how often it plays at all. **COND** plays it only on some rounds, like the second of every four (2:4), or only during a fill.
 - **NUDGE** moves it early or late. **RATCHET** repeats it quickly. **CHORD** stacks up to three more notes on it.
-- **PRESSURE** is how it's leaned on while it lasts: how much, and in what shape. A drum step has to be longer than one for that, because a tap can't lean.
+- **PRESS** is how it's leaned on while it lasts, and **SHAPE** is how that rises and falls. A drum step has to be longer than one for it, because a tap can't lean.
+- **TUNE ALL** moves the whole tune up or down.
+
+**PATTERN** is the whole sequence at once:
+
+![The PATTERN page: LENGTH 16, SPEED 1X and SWING 50, with TIGHTEN 100%, QUANTIZE ON and SKIP NONE below](img/flow-pattern.png)
+
+- **LENGTH, SPEED and SWING** are this track's own.
+- **TIGHTEN** pulls your playing onto the grid, by as much as you like. At 0 it's how you played it.
+- **QUANTIZE** is whether recording puts notes on the steps as they come in.
+- **SKIP** is how many steps to leave empty when you're writing one note after another.
+
+The pads with sequence jobs printed under them come here too. SHIFT and pad 2, 3, 6, 7, 10 or 14 does its job, then shows you this page, so you can see what changed.
 
 **VALUES** is one setting across all sixteen steps, drawn as bars. It's how you'd write a filter the way you write a tune. K1 picks the setting, K2 changes this step, and K3 changes all the steps that don't have a value of their own.
 
@@ -469,25 +560,28 @@ GEN writes patterns for you. Instead of placing steps, you set rules, and every 
 
 AND and MASK add nothing new. They use GEN's rhythm to thin yours out.
 
+[Listen: GEN writes a tune and its bass. PULSES goes up twice, so it gets busier](audio/ex-gen.mp3)
+
 **To keep what it wrote, PRINT it.** On GEN, hold SHIFT and press B3. What you're hearing becomes ordinary steps, and GEN switches off. GEN changes from round to round and a print keeps one, so make the pattern longer first if you want more of it. [What a print keeps](22-under-the-hood.md#printing-gen) has the detail.
 
 ### MIX · MUTE
 
 **To get here:** press MUTE, the right button of the top row on the right side.
 
-There are four pages, and B1 and B2 go through them: TRACKS, MAIN, EQ and OTT.
+B1 is **TRACKS**. B2 is **MAIN**, the whole mix, and pressing it again goes on to EQ, OTT and RECORD.
 
 **TRACKS** is the four tracks. The ENCODER picks one, and the knobs are its LEVEL, PAN and FILTER. With SHIFT they send it into the other tracks. **B3 mutes it**, and SHIFT and B3 plays it alone (solo). SHIFT and MUTE brings everything back.
 
-The pads are quicker, if you like them: the bottom row mutes tracks 1 to 4, the second row solos them, and the third listens to the input through them.
+The pads are quicker, if you like them: the bottom row mutes tracks 1 to 4, the second row solos them, and the third listens to the input through them. **Hold MUTE on any other screen** and the pads do this until you let go, so you can drop the drums out without leaving your steps.
 
-**The other three are the whole mix together:**
+**The rest are the whole mix together:**
 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | MAIN | LEVEL | COMP | WARMTH | BASS | WIDTH | DSP (to read) |
 | EQ | 100 HZ | 300 HZ | 1 KHZ | 3 KHZ | 10 KHZ | AMOUNT |
 | OTT · LIMIT | OTT | TIME | COLOR | LIMIT | | |
+| RECORD | STEMS | | | | | |
 
 - **COMP** holds the loud parts down, so the mix sits together. **WARMTH** is a little overdrive.
 - **BASS** lifts the bottom. **WIDTH** is how wide it is, from mono at 0 to twice as wide at 200.
@@ -510,8 +604,8 @@ Every track has a **tape**: a loop that plays beside its sound. The idea is to k
 | Control | What it does |
 | --- | --- |
 | **B3, PRESS** (or LOOP, from SOUND) | Puts the last bars the track played onto the tape. Its steps come off the engine |
-| Again | Adds another layer. To play one first, press SAMPLE to get back to the pads |
-| **B2, LIFT** | Takes the last layer off, and gives you its steps back |
+| Again | Adds another layer. LOOP twice from SOUND presses and comes straight back to the pads, so each new layer is only play, LOOP, LOOP |
+| **B2, LIFT** | Takes the last layer off, and gives you its steps back. Again takes off the one before |
 | **ERASE and B2** | Wipes the tape. B2 brings it back |
 | **K2, BARS** | How much to take: AUTO, 1, 2, 4 or 8 |
 | **K3, TAPE** | Its level |
@@ -548,6 +642,8 @@ The track becomes a LOOPER for it. If it already has a sound, MAGPIE says so bef
 
 This is every WAV in `MAGPIE/samples/` on your card. Turn to move through them, and push to load one. PAD BANK changes which track it's for, without losing your place.
 
+**You hear each one as you stop on it.** If a song's playing, it waits for the next beat, so you can tell whether it fits. K1, HEAR, is how loud, and all the way down is off. It's only for you: it never goes into a recording. Of a long file you hear the first twelve seconds.
+
 **B2 is where it goes:**
 
 | B2 | |
@@ -567,18 +663,34 @@ Any ordinary WAV works: 16, 24 or 32-bit, mono or stereo, any sample rate. **SHI
 
 | ERASE and | Clears |
 | --- | --- |
-| PAD BANK, or SAMPLE | The whole track |
+| PAD BANK | The whole track |
+| SAMPLE | Its sound and effects. The steps wait for the next sound |
 | SEQ | Its steps |
 | KNOB FX | Its effects |
 | MUTE | Its mix, back to normal |
 | SAMPLE RECORD | Its tape |
-| LOOP | What MAGPIE remembers of your playing |
+| SEQ RECORD | What MAGPIE remembers of your playing |
 | A pad on SOUND or EFFECTS | Every step that plays that drum or note |
 | A pad in STEPS, or in SCENES | That step, or that scene |
 | A knob | That setting, back to where it started |
-| − in STEPS | The last 16 steps |
+| − in STEPS | The last 16 steps, or the last bar if you're not in 4/4 |
 
 Changing a track's sound keeps its steps, because that's often what you want. To start the track again, choose EMPTY in the list of sounds.
+
+## Copy
+
+Copying is ERASE's twin. **Hold SHIFT and ERASE, and tap where it should go.** The screen says what you're copying.
+
+| On | You copy | Tap |
+| --- | --- | --- |
+| STEPS | The step you're on | The steps it should go to, as many as you like |
+| SCENES | The scene you're on | An empty scene, or one to replace |
+| EFFECTS | The effect you're on | Pad 1 to 4, for that track |
+| Anywhere else | This track's sound, with its effects | Pad 1 to 4, for that track |
+
+**Let go without tapping anything, and there's a list instead:** copy the sound, the effect, the steps or the scene. Then go somewhere else and do the same again, and the first line is PASTE. So you never need the pads, or two hands. It's in the MENU too, as COPY OR PASTE.
+
+SHIFT and − takes it back.
 
 ## Settings pages
 
@@ -586,10 +698,28 @@ Each of these is a list. Turn the ENCODER to a line, and K1 changes it. So does 
 
 | Page | To get here | What's on it |
 | --- | --- | --- |
+| **METRONOME** | SHIFT and TAP TEMPO (right side, just above the ENCODER, right button) | The click, its level, count-in, and the [METER](#meter) |
+| **RECORDING** | The MENU, SETTINGS | What happens when you record steps, and STEMS |
+| **FADER** | SHIFT and pad 9 | [The fader's job](#the-fader) on each screen |
 | **MIDI CONFIG** | SHIFT and pad 8 (second row from the bottom, right end) | Ports, channels, sync, MIDI learn, and how the knobs and fader take over |
 | **INPUT CONFIG** | SHIFT and SAMPLE | Which input, how loud, and which tracks listen to it |
-| **METRONOME** | SHIFT and TAP TEMPO (right side, just above the ENCODER, right button) | The click, count-in, how recording works, stems, and what new tracks start with |
-| **TEXT AND TOUCH** | The MENU | Larger text, lighter or firmer pads, and the [screen reader](09-accessibility.md) |
+| **TEXT AND TOUCH** | The MENU, SETTINGS | Larger text, lighter or firmer pads, SHIFT and ERASE on a tap, how the steps follow, what new tracks start with, and the [screen reader](09-accessibility.md) |
+
+The click is only for you. It never goes through your effects or into a recording.
+
+### SOUND CORES
+
+The unit has four processor cores. One draws the screen and reads the buttons, and your four tracks share the other three. That way two or three tracks can be worked out at the same time, and a busy song has more room before it crackles.
+
+You don't have to do anything. If you ever want all the sound on one core, to see whether it changes something you're hearing, it's in the MENU (hold SHIFT and push the ENCODER), under SYSTEM: **SOUND CORES: 1 OR 3**. MAGPIE remembers what you pick. **COMPARE CORES**, on the next line, plays your song for ten seconds each way and tells you how hard each one had to work.
+
+It sounds exactly the same either way. The DSP number and its limit are the same too, so any song you make still plays on one.
+
+### METER
+
+METER, on the METRONOME page, is how many beats are in a bar: 4/4, 3/4, 5/4, 6/8 or 7/8. Everything that thinks in bars follows it: the click, the count-in, scenes, SONG, tape and export.
+
+A new pattern is a bar long, so in 3/4 it's twelve steps. Patterns you already have stay the length they are. When a pattern runs out, + adds a bar of the meter you're in. It's saved with the project.
 
 ## MIDI
 
@@ -627,20 +757,24 @@ These work from any screen.
 | Set the tempo | Tap TAP TEMPO, or hold it and turn the ENCODER |
 | Undo, redo | SHIFT and −, SHIFT and + |
 | Go to a track | PAD BANK, or hold it and turn |
+| Mute or solo a track | Hold MUTE and tap a pad: the bottom row mutes, the next one solos |
+| Throw in a pad effect | Hold PAD FX and lean on a pad |
+| Set up a modulator | SHIFT and pad 15 |
 | Go to a scene | Hold SEQ and turn |
-| Copy, then paste | SHIFT and ERASE, then the same again where it should go |
-| Keep what you just played, as steps | Hold SEQ, press LOOP |
-| Record what you hear to a file | SHIFT and SEQ RECORD, then PLAY |
+| [Copy](#copy) | Hold SHIFT and ERASE, and tap where it goes. Or let go for a list |
+| Keep what you just played, as steps | SHIFT and SEQ RECORD |
+| Record what you hear to a file | On MIX, B2 and then SHIFT and B3. Then PLAY |
 | Silence everything | STOP, when it's already stopped |
+| See what this screen can do | Tap SHIFT |
 | Find anything by name | SHIFT and a push of the ENCODER |
 | Switch off | POWER, then POWER again |
 | Go back to Akai's software | Hold SHIFT and STOP for a second |
 
 ### Recording a song, and stems
 
-**SHIFT and SEQ RECORD**, or RECORD THE SONG in the MENU, records what you hear. It starts when you press PLAY, stops two seconds after the music does, and saves `MAGPIE/samples/SONG-1.wav`. It can be up to eight minutes.
+Go to MIX with MUTE, and press B2 until you're on **RECORD**. B3 there, or SHIFT and B3 from any of the mix's pages, or RECORD THE SONG in the MENU, records what you hear. It starts when you press PLAY, stops two seconds after the music does, and saves `MAGPIE/samples/SONG-1.wav`. It can be up to eight minutes.
 
-**Stems** are the four tracks as separate files. Turn STEMS on in the MENU, and pick a kind:
+**Stems** are the four tracks as separate files. Turn STEMS up on that same page, and pick a kind:
 
 | STEMS | What's in them | Good for |
 | --- | --- | --- |
@@ -669,7 +803,7 @@ It's a recording, so what the modulators were doing is fixed in it, and a note l
 
 ### Keeping your work
 
-**Saving.** SHIFT and pad 16, the top right pad, is **PROJECT**. SAVE AS NEW asks for a name: turn for a letter, push for the next, and B3 when it's done. B2 renames a project. Saving never stops the music.
+**Saving.** SHIFT and pad 16, the top right pad, is **PROJECT**. SAVE AS NEW suggests a name. B2 is another one, picked at random, for when you don't want to stop and think. Or write your own: turn for a letter, push for the next, and B3 when it's done. In the list, B2 renames a project, and **NEW PROJECT** starts again, and asks about saving first. Saving never stops the music.
 
 **If the battery runs out,** MAGPIE has a copy from the last minute or so. Next time it says **IT STOPPED EARLY** and offers to carry on. It never writes over a project you saved.
 

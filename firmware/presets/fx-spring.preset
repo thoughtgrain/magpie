@@ -1,0 +1,69 @@
+# SPRING
+from SPRING
+
+name AMP TANK
+set DECAY 2.0
+set TENSION 50
+set CHIRP 60
+set DAMP 30
+set DRIVE 10
+set WET 28
+
+name SURF
+set DECAY 3.2
+set TENSION 40
+set CHIRP 85
+set DAMP 10
+set DRIVE 35
+set WIDTH 60
+set WET 40
+
+name SNARE SPLASH
+set DECAY 1.2
+set TENSION 70
+set CHIRP 70
+set DAMP 15
+set DRIVE 25
+set WET 30
+
+name DUB TANK
+set DECAY 4.0
+set TENSION 30
+set CHIRP 75
+set DAMP 35
+set DRIVE 30
+set WIDTH 100
+set WET 38
+
+name SMALL AND TIGHT
+set DECAY 0.7
+set TENSION 90
+set CHIRP 40
+set DAMP 25
+set WET 24
+
+name LOOSE COILS
+set DECAY 3.0
+set TENSION 5
+set CHIRP 95
+set DAMP 25
+set DRIVE 15
+set WIDTH 100
+set WET 36
+
+name WARM ORGAN
+set DECAY 2.4
+set TENSION 55
+set CHIRP 45
+set DAMP 60
+set PRE DLY 12
+set WET 26
+
+name ALL SPRING
+set DECAY 2.6
+set TENSION 35
+set CHIRP 80
+set DAMP 15
+set DRIVE 20
+set WIDTH 100
+set WET 85

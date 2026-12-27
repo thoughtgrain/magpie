@@ -1,0 +1,12 @@
+# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR BNG
+about  A bongo. TUNE it down for the low one, and further for the conga
+
+set    DECAY 105
+set    TONE  40
+set    SNAP  30
+
+fall   = 0.001 ^ (age / decay)
+note   = 615 * tune
+slap   = bandpass(noise(), 1000 * tune, 25) * 0.001 ^ (age / 0.012) * snap / 100
+out    = (sine(note) * fall + sine(note * 1.5) * 0.001 ^ (age / 0.02) * tone / 250 + slap * 0.5) * limit(age / 0.0006, 0, 1) * 0.8

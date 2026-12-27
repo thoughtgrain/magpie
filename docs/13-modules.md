@@ -4,7 +4,7 @@ A synth, an effect or a single drum in MAGPIE can be a text file. Drop `somethin
 
 If you've never written code, start with the tutorials instead: [write a synth](14-tutorial-synth.md), [write a drum](21-tutorial-drum.md) and [write an effect](15-tutorial-effect.md). They go one line at a time. This page is the reference to come back to.
 
-Seven of these files are built into MAGPIE, so you can play them and then read how they work: the synths **[PHASE BEND](17-phase-bend.md)**, **TONEWHEEL**, an organ, and **UPRIGHT**, a double bass, the effects **[DUCK ECHO](18-duck-echo.md)** and **ROTARY**, a spinning speaker, and two drums, **[SHAKER and SWISH](#one-drum)**. The organ, the bass, the speaker and the drums are all in [JAZZ BLUES](20-blue-magpie.md).
+Some of these files are built into MAGPIE, so you can play them and then read how they work: the synths **[PHASE BEND](17-phase-bend.md)**, **TONEWHEEL**, an organ, **UPRIGHT**, a double bass, and **[TINES, REEDS and PIANO](08-instruments.md#tines-reeds-and-piano)**, a Rhodes, a Wurlitzer and a grand, the effects **[DUCK ECHO](18-duck-echo.md)** and **ROTARY**, a spinning speaker, and drums like **[SHAKER and SWISH](#one-drum)** and the ones in the 909, 606 and CR-78 kits. The organ, the bass, the speaker and the drums are all in [JAZZ BLUES](20-blue-magpie.md).
 
 ## Why text files
 
@@ -59,6 +59,7 @@ Each line is one of these:
 | `voices 6` | How many notes at once, 1 to 8 (synths; 6 if you leave it out) |
 | `knob TONE 100 to 8000 start 1200 hz` | A knob: lowest, highest, where it starts, and its unit |
 | `choice SHAPE SOFT, HARD, WILD start HARD` | A knob that picks from a list. Its value is 0, 1, 2... Names can be 6 letters. Leave out `start` and it begins on the first |
+| `later` | The knobs after this line go on a page of their own, after the rest. Use it to add knobs to a file people already have songs with: a song remembers a file's settings by their order, and these are kept at the end, so old songs still load right. One to a file |
 | `sample BODY` | A place for a sound from the card, with a name of its own. As many as you like ([how](#samples)) |
 | `picture ...` | What to draw on its screen. Leave it out and you get the sound, live ([how](#its-picture)) |
 | `anything = a sum` | Works something out and gives it a name |

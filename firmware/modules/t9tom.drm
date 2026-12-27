@@ -1,0 +1,14 @@
+# Made from scratch, and measured against a 909. The 909 KIT uses it.
+name   99 TOM
+about  A tom of a 909: three notes at once
+
+set    DECAY 300
+set    TONE  40
+set    SNAP  30
+
+bend   = 1 + 0.2 * 0.001 ^ (age / 0.12)
+one    = sine(148 * tune * bend)
+two    = sine(320 * tune * bend) * 0.12 + sine(444 * tune * bend) * (0.1 + tone / 500)
+skin   = lowpass(noise(), 1500 * tune) * 0.001 ^ (age / 0.03) * snap / 100
+shut   = 1 - 0.9 * limit((age - decay * 0.55) / (decay * 0.5), 0, 1)
+out    = (one + two + skin * 0.5) * 0.001 ^ (age / (decay * 1.45)) * shut * limit(age / 0.001, 0, 1) * 0.85

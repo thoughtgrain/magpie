@@ -1,0 +1,92 @@
+# PIANO: from a concert grand to a bar at closing time.
+from PIANO.SYN
+
+name GRAND PIANO
+is KEYS
+set HAMMER 50
+set BODY 50
+set RING 100
+set KNOCK 40
+set DETUNE 0
+set WIDTH 50
+
+name BALLAD GRAND
+is KEYS
+set HAMMER 30
+set BODY 62
+set RING 130
+set KNOCK 28
+set DETUNE 0
+set WIDTH 60
+
+name BRIGHT GRAND
+is KEYS
+set HAMMER 82
+set BODY 38
+set RING 95
+set KNOCK 50
+set DETUNE 0
+set WIDTH 60
+
+name CONCERT HALL
+is KEYS
+set HAMMER 58
+set BODY 55
+set RING 170
+set KNOCK 35
+set DETUNE 0
+set WIDTH 100
+
+name UPRIGHT PIANO
+is KEYS
+set HAMMER 56
+set BODY 78
+set RING 62
+set KNOCK 70
+set DETUNE 14
+set WIDTH 20
+
+name FELT PIANO
+is KEYS
+set HAMMER 4
+set BODY 72
+set RING 70
+set KNOCK 92
+set DETUNE 8
+set WIDTH 30
+
+name HONKY-TONK
+is KEYS
+set HAMMER 76
+set BODY 45
+set RING 60
+set KNOCK 65
+set DETUNE 100
+set WIDTH 35
+
+name OLD PARLOR
+is KEYS
+set HAMMER 42
+set BODY 85
+set RING 45
+set KNOCK 85
+set DETUNE 55
+set WIDTH 15
+
+name JAZZ CLUB
+is KEYS
+set HAMMER 62
+set BODY 60
+set RING 75
+set KNOCK 55
+set DETUNE 4
+set WIDTH 40
+
+name HOUSE STABS
+is KEYS
+set HAMMER 95
+set BODY 25
+set RING 40
+set KNOCK 55
+set DETUNE 10
+set WIDTH 45

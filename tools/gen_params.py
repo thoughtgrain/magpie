@@ -48,6 +48,7 @@ ENUMS = {
     "TILT:drive": ["LOW", "MID", "HIGH"],
     "SPREAD:echo": ["MONO", "PING", "WIDE"],
     "SPREAD:delay": ["MONO", "PING", "WIDE"],
+    "SPREAD:analog": ["MONO", "PING", "WIDE"],
     "TYPE": ["LP", "BP", "HP", "NOTCH"],
     "POLARITY": ["+", "-"],
     "SHAPE 1": ["BELL", "SHELF", "CUT"],
@@ -82,7 +83,7 @@ LABEL_RULES = {
     "WAVES R": ("div", None, None), "NOISE R": ("div", None, None), "LFO RATE": ("div", None, None),
     "VOICES": ("int", 1, 8), "SWARM": ("int", 1, 16), "STAGES": ("int", 2, 12), "BITS": ("int", 1, 16),
     "FORMANT": ("st", -12, 12), "DETUNE": ("pct", 0, 100), "FINE": ("bip", -50, 50),
-    "PRE DLY": ("ms", 0, 250), "DELAY": ("pct", 0, 100), "SPREAD": ("pct", 0, 100),
+    "PRE DLY": ("ms", 0, 250), "TENSION": ("pct", 0, 100), "CHIRP": ("pct", 0, 100), "DELAY": ("pct", 0, 100), "SPREAD": ("pct", 0, 100),
     "TONE": ("bip", -100, 100), "BIAS": ("bip", -100, 100),
 }
 DEVICE_RULES = {
@@ -109,7 +110,7 @@ DEVICE_RULES = {
     ("comp", "ATTACK"): ("ms", 0, 200), ("comp", "RELEASE"): ("ms", 5, 2000),
     ("crush", "RATE"): ("hz", 1000, 44100),
     ("room", "DECAY"): ("sec", 0.1, 10), ("plate", "DECAY"): ("sec", 0.1, 10), ("reverb", "DECAY"): ("sec", 0.1, 30),
-    ("ambient", "DECAY"): ("sec", 1, 60), ("tapedly", "TONE"): ("bip", -100, 100),
+    ("ambient", "DECAY"): ("sec", 1, 60), ("spring", "DECAY"): ("sec", 0.2, 8), ("analog", "RATE"): ("dec1", 0.05, 10), ("tapedly", "TONE"): ("bip", -100, 100),
     ("sampler", "SUSTAIN"): ("pct", 0, 100), ("stretch", "LENGTH"): ("div", None, None),
     ("swarm", "BLEND"): ("pct", 0, 100), ("grains", "PATTERN"): ("pct", 0, 100),
     ("wavetable", "RELEASE"): ("ms", 1, 10000),

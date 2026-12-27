@@ -1,0 +1,12 @@
+# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR BEL
+about  A small, dull cowbell
+
+set    DECAY 150
+set    TONE  50
+set    SNAP  45
+
+# Two notes that hold for a moment and then shut
+two    = square(535 * tune) * 0.7 + square(787 * tune)
+shut   = 1 - 0.97 * limit((age - decay * 0.27) / 0.016, 0, 1)
+out    = lowpass(two, (500 + tone * 8) * tune, 15) * 0.001 ^ (age / (decay * 1.7)) * shut * limit(age / 0.0006, 0, 1) * 0.75

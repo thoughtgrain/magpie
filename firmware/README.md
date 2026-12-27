@@ -1,6 +1,6 @@
 # MAGPIE firmware
 
-This is MAGPIE itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 23 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
+This is MAGPIE itself: the whole design from [the spec](../docs/README.md), as one C++ program that replaces the MPC Sample's stock app while it runs. It covers all four tracks with their lanes, the eight sources, the four core effects, the 25 inserts, APX, every view, scenes, modulators, macros, step patterns, HELP, sample loading, recording, and project save and load.
 
 > **Status: complete, and it starts and plays on a real MPC Sample.** It builds for the device, passes more than 24,000 host checks under sanitizers, and runs end to end in the simulator, which renders every screen and writes the audio to a WAV. Some things only a unit can show, like how close the busiest songs come to its limit. See [What's verified](#whats-verified-and-what-isnt).
 
@@ -30,7 +30,7 @@ Please don't draft the release by hand. It goes up straight away, before any tes
 
 ## Install it on a unit
 
-`make package` builds `magpie-0.7-sd.zip`, laid out as the top of the SD card. One zip covers firmware 1.4, 1.3.0.12 and SampleBoot; `MAGPIE-README.txt` inside it has the steps for each.
+`make package` builds `magpie-0.7-sd.zip`, laid out as the top of the SD card. It covers firmware 1.4, 1.3.0.12 and SampleBoot. The songs, loops and wavetables go in a second one, `magpie-0.7-songs-and-sounds.zip`, because nothing needs them to run and they're most of the size. `MAGPIE-README.txt` in the first has the steps for each firmware, and `SONGS-AND-SOUNDS.txt` in the second says where its folders go.
 
 On **firmware 1.4** it uses Akai's own Developer Mode and nothing else:
 
@@ -80,22 +80,33 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 
 ## How it's built
 
+**New to the code? Start with [Working on the code](../docs/23-the-code.md).** It walks you through a first change, and says what to read and in what order. This table is for looking things up.
+
 | Path | Job |
 | --- | --- |
-| `src/main.cpp` | Two threads: audio (SCHED_FIFO, off core 0, 128-frame periods) and UI (the panel and a 20 fps screen) |
+| `src/main.cpp` | Starts everything on the unit. Two threads that matter, audio (SCHED_FIFO, 128-frame periods, with two helpers so the tracks share cores 1 to 3) and UI (what the panel sends, and a 20 fps screen), and smaller ones for the panel, the screen and MIDI |
 | `src/hal/surface.*` | The control surface over rawmidi: pads with poly aftertouch, 24 buttons, K1–K3, MAIN VOLUME, FADER, ENCODER, button lights, pad colours |
 | `src/hal/audio.*` | ALSA through kernel ioctls (no libasound): 44.1 kHz, S32_LE, stereo, in and out |
 | `src/hal/display.*` | The 320 × 240 canvas, `/dev/fb0` output, dirty rectangles, PNG for the simulator |
 | `src/modules/*` | Synths and effects from text files: a compiler to a short list of operations, and the machine that plays them a period at a time. Also the preset reader |
 | `src/core/params.*` | Units, ranges, formatting and the generated device table |
 | `src/dsp/sources.*` | STREAM, LOOPER, SAMPLER, STRETCH, STRIKE, LATTICE, WAVETABLE, SWARM |
-| `src/dsp/core_fx.cpp`, `inserts.cpp` | GRAINS, RESONATOR, DRIVE, ECHO, and the 23 inserts in seven families |
+| `src/dsp/core_fx.cpp`, `inserts.cpp` | GRAINS, RESONATOR, DRIVE, ECHO, and the 25 inserts in seven families |
 | `src/dsp/tuning.*` | The tuning tables, Scala .scl loading, and APX |
-| `src/engine/engine.*` | Lanes and the DSP budget, mixer and routing, the sequencer (128-step patterns, conditions, ratchets, chords, parameter locks, live recording), scenes and morph, modulators including SEQ, macros, TEMP with fade, main recording |
+| `src/engine/engine.*` | The engine itself: starting up, one period of sound from the four tracks, the mixer and the end of the chain. `inside.hpp` is what its own files share |
+| `src/engine/lanes.cpp` | A track's chain of effects, the DSP budget, the second sound |
+| `src/engine/pattern.cpp`, `sequencer.cpp` | The 128 steps and what's locked to them; notes, transport, conditions, ratchets, chords |
+| `src/engine/takes.cpp` | Live recording into steps, RECALL, recording the main output |
+| `src/engine/modulation.cpp` | Modulators including SEQ, macros, borrowed pad effects |
+| `src/engine/scenes.cpp`, `scene_sounds.cpp` | Scenes, morph, TEMP with fade and the song; what each scene keeps of a track's sound |
+| `src/engine/midi_out.cpp` | Notes and clock to the outside |
 | `src/engine/arp.*` | The arpeggiator: modes, octaves, chords, Euclidean rhythm with MUTATE, chance and LOOP |
 | `src/engine/disk.*` | STREAM's long files from the card: a reader thread, a lock-free ring, seamless loops |
 | `src/engine/files.*` | WAV in (any bit depth and rate) and out, projects as plain text |
-| `src/ui/app.cpp`, `views.cpp` | Every view, knob takeover, HELP, lists, undo, lights |
+| `src/ui/app.cpp` | Where everything from the panel arrives, and which screen and track you're on |
+| `src/ui/buttons.cpp`, `knobs.cpp`, `pads.cpp` | What each button, knob, the fader and each pad does |
+| `src/ui/lists.cpp`, `edits.cpp` | The lists you choose from; undo and the edits it takes back |
+| `src/ui/views.cpp` | What the screen and the lights show, and HELP |
 | `src/ui/step_view.cpp` | Step view: pages, the grid and ROWS, step settings, parameter locks, the SEQ modulator's steps |
 | `src/ui/arp_view.cpp` | The ARP page in Keys view |
 | `src/ui/pictures.cpp` | A picture per insert and sample engine, drawn from its real parameters |
@@ -109,7 +120,7 @@ The UI thread changes the engine only while holding its lock, and the audio thre
 | Verified here | Needs a unit |
 | --- | --- |
 | Builds for AArch64 (static, ~2.5 MB), starts and plays on a real unit | |
-| More than 24,000 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
+| More than 250,000 host checks: parsing, panel map, units, tunings, every device stable with random settings, lane rules and budget, scenes and morph, files, the app's views and gestures, a monochrome screen in every view | The three panel probes: encoder direction, PAD BANK lights on CC 57–64, the pad-colour index |
 | A 20-second scripted session through every view, with audio | Real CPU cost on four Cortex-A55 cores (on this desktop the default project uses ~9% of one core) |
 
 ## Not in this version

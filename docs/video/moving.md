@@ -28,8 +28,8 @@ TYPE is the kind of movement. RANDOM goes somewhere new each time.
 
 **0:42 Let it go again**
 
-B1 is UNMAP. The knob is yours again.
+On the same page, SHIFT and B3 is UNMAP. The knob is yours again.
 
-*On screen:* B1 is pressed, and the target disappears from the screen.
+*On screen:* SHIFT and B3 are pressed, and the target disappears from the screen.
 
 *You hear:* The chords are steady and muffled again.

@@ -39,3 +39,21 @@ set DECAY 5.0
 set DAMP 55
 set PRE DLY 80
 set WET 65
+
+name DRUM HALL
+set SIZE 40
+set DECAY 1.2
+set DAMP 40
+set WET 18
+
+name LONG AND DARK
+set SIZE 90
+set DECAY 9
+set DAMP 75
+set WET 30
+
+name AFTER A GAP
+set SIZE 65
+set DECAY 3
+set PRE DLY 120
+set WET 25

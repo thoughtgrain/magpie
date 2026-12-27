@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=fec2d78802-1">
-<link rel="icon" type="image/svg+xml" href="assets/magpie.svg?v=606ef7c1fe">
+<link rel="stylesheet" href="assets/styles.css?v=0.7.4-1">
+<link rel="icon" type="image/svg+xml" href="assets/magpie.svg">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -51,7 +51,7 @@
         <h1 id="hero-title">Four tracks,<br>sixteen pads,<br>one whole song.</h1>
         <div>
           <p class="lede">MAGPIE is free firmware that turns the Akai MPC Sample into a sculpting synth and sampler.</p>
-          <p class="ctas"><a class="btn primary" href="https://github.com/thoughtgrain/magpie/releases/latest">Download v0.7.3</a><a class="btn" href="spec/11-building/#how-it-gets-onto-a-unit">How to install it</a></p>
+          <p class="ctas"><a class="btn primary" href="https://github.com/thoughtgrain/magpie/releases/latest">Download v0.7.4</a><a class="btn" href="spec/11-building/#how-it-gets-onto-a-unit">How to install it</a></p>
         </div>
       </div>
       <div class="song" id="song" role="group" aria-label="BREAK TECHNO, a song in four tracks">
@@ -70,7 +70,7 @@
         <div class="parts" aria-hidden="true"><span style="flex-grow:8">Intro</span><span style="flex-grow:8">Groove</span><span style="flex-grow:20">Drop</span><span style="flex-grow:8">Breakdown</span><span style="flex-grow:4">Build</span><span style="flex-grow:16">Last drop</span><span style="flex-grow:8">Out</span></div>
         <noscript><p><a href="docs/audio/rave-whole-song.mp3">Listen to BREAK TECHNO</a></p></noscript>
       </div>
-      <p class="fine"><b>New in v0.7.3</b>, <time datetime="2026-12-26">December 26, 2026</time>: drum accents you can hear, and some housekeeping. v0.7.2, the same day, brought an organ, a wooden bass, drums you can write, and cleaner chords. <a href="#new">See the full change log</a></p>
+      <p class="fine"><b>New in v0.7.4</b>: three pianos, a CR-78, an analog delay and a spring, a menu that knows which screen you’re on, and samples you can hear before you load them. <a href="#new">See the full change log</a></p>
     </div>
   </section>
 
@@ -163,7 +163,7 @@
       <div class="screens">
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/start-01-home.png" width="640" height="480" loading="lazy" alt="STRIKE, the drum synth: eight drums, with DRUM, MODEL, TUNE, DECAY, LEVEL and APX"></div>
-          <figcaption><b>Drums and synths, ready to play</b><span>A drum synth with 28 kits, and synths for bells, basses, pads and big saws.</span><a class="hear" href="docs/audio/track-drums.mp3">Hear STRIKE</a></figcaption>
+          <figcaption><b>Drums and synths, ready to play</b><span>A drum synth with 37 kits, three pianos, and synths for bells, basses, pads and big saws.</span><a class="hear" href="docs/audio/track-drums.mp3">Hear STRIKE</a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/rave-shuffle.png" width="640" height="480" loading="lazy" alt="SHUFFLE playing a loop: most pieces climb in order, some are out of place and some are split into rolls"></div>
@@ -171,7 +171,7 @@
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/start-26-steps.png" width="640" height="480" loading="lazy" alt="STEPS on LATTICE: sixteen steps with four notes in them"></div>
-          <figcaption><b>Write it, or just play</b><span>Up to 8 bars a track, with chance, ratchets and a setting locked to any step. Played something good without recording? SEQ + LOOP turns it into steps.</span><a class="hear" href="docs/audio/blue-tune.mp3">Hear a captured solo</a></figcaption>
+          <figcaption><b>Write it, or just play</b><span>Up to 8 bars a track, with chance, ratchets and a setting locked to any step. Played something good without recording? SHIFT and SEQ RECORD turns it into steps.</span><a class="hear" href="docs/audio/blue-tune.mp3">Hear a captured solo</a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/start-30-tape.png" width="640" height="480" loading="lazy" alt="RECORD: a one-bar loop on track 2’s tape"></div>
@@ -179,7 +179,7 @@
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/rave-pump-on.png" width="640" height="480" loading="lazy" alt="GATE on the bass: closed at each beat, open between them"></div>
-          <figcaption><b>27 effects, four to a track</b><span>Each one draws what it’s doing, from its real settings. CHAINS puts a few on at once, and the PAD FX pads throw one in while you hold them.</span><a class="hear" href="docs/audio/ex-grains-lead.mp3">Hear a lead, then with grains</a></figcaption>
+          <figcaption><b>29 effects, four to a track</b><span>Each one draws what it’s doing, from its real settings. CHAINS puts a few on at once, and the PAD FX pads throw one in while you hold them.</span><a class="hear" href="docs/audio/ex-grains-lead.mp3">Hear a lead, then with grains</a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/rave-gen-acid.png" width="640" height="480" loading="lazy" alt="GEN: eleven notes out of sixteen, in E Phrygian"></div>
@@ -485,7 +485,21 @@ myecho.efx     an effect</code></pre>
     <div class="wrap">
       <h2 id="new-title">What’s new</h2>
       <div class="release now">
-        <div class="rel-head"><h3>v0.7.3</h3><p><time datetime="2026-12-26">December 26, 2026</time> <span class="latest">Latest</span></p><p><a href="https://github.com/thoughtgrain/magpie/releases/latest">Download it from GitHub</a></p></div>
+        <div class="rel-head"><h3>v0.7.4</h3><p><time datetime="2026-12-27">December 27, 2026</time></p><p><span class="latest">Latest</span></p><p><a href="https://github.com/thoughtgrain/magpie/releases/latest">Download it from GitHub</a></p></div>
+        <div class="rel-body">
+          <p class="rel-sum">Three pianos, a CR-78, and a menu that knows where you are.</p>
+          <div class="kind"><h4>Synths</h4><dl><div><dt>Three pianos</dt><dd>TINES is a Rhodes, REEDS is a Wurlitzer and PIANO is a grand, with 21 presets between them. <a href="spec/08-instruments/#tines-reeds-and-piano">None of it is samples</a>.</dd></div><div><dt>PHASE BEND</dt><dd>It has <a href="spec/17-phase-bend/#step-8-the-page-after">more of what a Casio CZ could do</a>: ring modulation, noise, two waves taking turns, and a bend that bounces in time.</dd></div><div><dt>A and B sounds</dt><dd>Each track has <a href="spec/04-navigation/#a-and-b-a-tracks-other-sound">a second sound to switch to</a>.</dd></div></dl></div>
+          <div class="kind"><h4>Drums</h4><dl><div><dt>CR-78 and 606</dt><dd>Two CR-78 kits and a 606. The 808 and 909 are <a href="spec/08-instruments/#the-classic-kits">closer to the real ones</a> too.</dd></div><div><dt>Tunes on a tom</dt><dd>16 LEVELS plays any drum or slice at sixteen pitches, or from dark to bright.</dd></div></dl></div>
+          <div class="kind"><h4>Effects</h4><dl><div><dt>ANALOG</dt><dd>A delay that gets darker and bends, like an old pedal.</dd></div><div><dt>SPRING</dt><dd>The reverb from a guitar amp.</dd></div><div><dt>Ten chains</dt><dd><a href="spec/04-navigation/#effects--knob-fx">Built round those two</a>, from DUB STATION to HAUNTED HALL.</dd></div><div><dt>PAD FX sets</dt><dd>Five more: FILTERS, BUILD UPS, HEAVY, WIDE and ROBOTS.</dd></div></dl></div>
+          <div class="kind"><h4>Getting around</h4><dl><div><dt>Tap SHIFT</dt><dd>It opens <a href="spec/04-navigation/#this-screens-menu">a short menu</a> with the jobs that are hardest to reach from where you are.</dd></div><div><dt>The same three buttons</dt><dd>On every screen the first two are tabs and the third does something.</dd></div><div><dt>Hold MUTE or PAD FX</dt><dd>The pads mute, or play effects, until you let go. You stay on the screen you were on.</dd></div><div><dt>Copy</dt><dd><a href="spec/04-navigation/#copy">Hold SHIFT and ERASE</a>, and tap where it should go.</dd></div></dl></div>
+          <div class="kind"><h4>Finding sounds</h4><dl><div><dt>Hear it first</dt><dd>Stop on a sample and it plays, in time with the song. Push to load it.</dd></div><div><dt>Kinds and favorites</dt><dd>Show only the basses, or star the presets you go back to.</dd></div></dl></div>
+          <div class="kind"><h4>Steps</h4><dl><div><dt>The PATTERN page</dt><dd>A whole sequence in one place, with <a href="spec/04-navigation/#the-three-tabs">TIGHTEN</a> to ease your playing onto the grid.</dd></div><div><dt>METER</dt><dd>3/4, 5/4, 6/8 and 7/8.</dd></div><div><dt>Keep what you played</dt><dd>It’s SHIFT and SEQ RECORD now. Recording the mix to a file moved to MIX.</dd></div></dl></div>
+          <div class="kind"><h4>Speed</h4><dl><div><dt>Three cores</dt><dd>The four tracks <a href="spec/04-navigation/#sound-cores">share three of the unit’s cores</a>, so a busy song has more room before it crackles.</dd></div></dl></div>
+          <div class="kind fixes"><h4>Bug fixes</h4><dl><div><dt>Flickering steps</dt><dd>The velocity bar blinked with every step you wrote. Now it stays still.</dd></div><div><dt>Noisy WARMTH</dt><dd>That preset turned up everything quiet, hiss included. Now it only warms.</dd></div><div><dt>The metronome</dt><dd>Its click could push loud music past the top. Now it’s entirely separate from the mix.</dd></div></dl></div>
+        </div>
+      </div>
+      <div class="release">
+        <div class="rel-head"><h3>v0.7.3</h3><p><time datetime="2026-12-26">December 26, 2026</time></p></div>
         <div class="rel-body">
           <p class="rel-sum">Accents you can hear.</p>
           <div class="kind fixes"><h4>Bug fixes</h4><dl><div><dt>Accented drums</dt><dd>A hard hit was already at full, so accenting it had nothing left to add, and the kit’s compressor flattened the rest. Pads 9–16 now add a small step on top, however hard you hit.</dd></div></dl></div>

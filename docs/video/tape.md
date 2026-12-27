@@ -6,27 +6,27 @@ There's no speech in this one. The words on the screen are the first lines of ea
 
 LOOP opens the tape. LOOP again keeps the bar that just played. It sounds the same, and the synth is free.
 
-*On screen:* The drum page, then the RECORD page with an empty tape. After the second press the beat’s waveform appears.
+*On screen:* The drum page, then the RECORD page with an empty tape. After the second press it’s back on the drum page, which says PRESSED 1 BAR.
 
 *You hear:* A slow drum beat. Nothing changes when it’s pressed, which is the point.
 
 **0:11 Play over it, and press again**
 
-SAMPLE takes you back to the pads, and the loop carries on. Play something, then LOOP twice again for a second layer.
+You’re back on the pads already, and the loop carries on. Play something, then LOOP twice again for a second layer.
 
-*On screen:* SAMPLE goes back to the drum page. Pads 7 and 8 are played by hand. After LOOP twice, the screen says 2 LAYERS.
+*On screen:* Pads 7 and 8 are played by hand. LOOP is pressed twice, and the screen says LAYER 2.
 
 *You hear:* Extra hits land on top of the beat, then come round by themselves.
 
 **0:30 Changed your mind?**
 
-B2 is LIFT. It takes the last layer off again.
+LOOP once shows the tape, and B2 is LIFT. It takes the last layer off again.
 
-*On screen:* B2 is pressed, and the screen goes back to 1 LAYER.
+*On screen:* The RECORD page with the loop’s waveform and 2 LAYERS. B2 is pressed, and it goes back to 1 LAYER.
 
 *You hear:* The extra hits stop. The plain beat goes on.
 
-**0:39 Or pick another sound**
+**0:41 Or pick another sound**
 
 The beat stays on the tape, so the same track can play something else. Here, a bass.
 

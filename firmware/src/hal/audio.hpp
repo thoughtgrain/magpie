@@ -18,6 +18,8 @@ class Pcm {
   bool write(const float* l, const float* r, int frames);
   bool read(float* l, float* r, int frames);
   int xruns() const { return xruns_; }
+  bool reopen();                     // after an error that stopped it: close it and start again
+  const std::string& trouble() const { return trouble_; }  // what the last such error was
 
  private:
   Pcm() = default;
@@ -26,6 +28,8 @@ class Pcm {
   bool capture_ = false;
   int period_ = 128;
   int xruns_ = 0;
+  int card_ = 0, device_ = 0, periods_ = 4;
+  std::string trouble_;
   int32_t buf_[2 * 1024]{};
 };
 

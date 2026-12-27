@@ -53,6 +53,7 @@ class App {
   void tick(int64_t now_ms);           // timers, note repeat, lights; call every frame
   screen::Model model();               // takes the engine lock
   void guard(bool on) { guard_ = on; }  // off for tests, which press things faster than hands can
+  void tap_shift(bool on) { tap_shift_ = on; }  // SHIFT AND ERASE: TAP
   void take_knobs(Takeover how) { take_knobs_ = how; }
   void note(const std::string& s) { say(s, 4000); }  // something to know from before the first screen
   void trace(bool on) { trace_ = on; }
@@ -60,6 +61,7 @@ class App {
   bool switch_off() const { return off_; }  // quit_requested(), and then the unit goes off
   void slices_to_steps_for_test() { slices_to_steps(); }
   void open_export_for_test() { open_export(); }
+  void share_cores(bool on) { three_cores_ = on; }  // before start(): the unit turns it on, and SOUND CORES in the MENU is remembered over it
   void autosave(bool on) { autosave_ = on; }  // the unit turns it on; tests and the simulator don't write unless they ask
   struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
   std::array<PadLook, 16> pad_lights() { return pad_looks(); }  // engine lock held
@@ -100,7 +102,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; float val = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export, Name, Pads } mode = Mode::None;
+    enum class Mode { None, Source, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export, Name, Pads, New, Copy, ModType } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -117,6 +119,8 @@ class App {
     std::shared_ptr<std::vector<engine::SceneSound>> sounds;  // EVERYWHERE: what the other scenes had
     const char* what = "PRINT";  // what the pattern undo undoes
     bool lift = false;           // a press to tape
+    std::shared_ptr<engine::Scene> scene; int scene_i = 0;    // a scene erased or copied over
+    std::shared_ptr<std::vector<engine::SongPart>> song;      // the song's parts
   };
 
   // input
@@ -142,6 +146,8 @@ class App {
   int slot(int col) const { return (shift() ? 3 : 0) + col; }       // 0-5 on the page
   std::vector<int> plist(const dsp::Device* d) const;                // a device's settings in order
   int dev_pages(const dsp::Device* d) const;
+  int own_pages(const dsp::Device* d) const;  // SOUND: how many are the engine's own. The rest are SHAPE: EQ, ENVELOPE, LEAN, 2ND, TOUCH
+  void next_mod_page();
   int dev_param(const dsp::Device* d, int col) const;                // -1: nothing on that knob
   void fill_six(screen::Model& m, const std::vector<screen::Cell>& cells, int page);
 
@@ -153,7 +159,49 @@ class App {
   void list_select();
   void effects_slot(int pos);
   void erase_lane(int pos);
-  void copy_paste();
+  // SHIFT + ERASE (copy_view.cpp): hold both and tap where it goes, as ERASE clears what's tapped. Let go without a pad: a list.
+  void open_copy();
+  void copy_to(int pad);
+  bool copy_step(int to);
+  bool copy_scene(int from, int to);
+  bool put_sound(const engine::SceneSound& s, int t, const char* what);
+  bool put_effect(const std::string& id, const dsp::Settings& s, int t);
+  void copy_pick(const std::string& id);
+  std::string copy_text() const;
+  bool copying() const { return copy_held_ && held_[static_cast<size_t>(surface::Button::Erase)] && !help_; }
+  bool copy_held_ = false, copy_used_ = false, copy_kept_ = false;
+  int64_t copy_at_ = 0;
+  // SHIFT AND ERASE, in TEXT AND TOUCH: on TAP, one press and it stays on for the next control (hands.cpp)
+  bool tap_shift_ = false;
+  bool sticky(const surface::Event& ev, int64_t now);  // true: that press was only for switching it on or off
+  void sticky_done(const surface::Event& ev, int64_t now);
+  void let_go_of_sticky(int64_t now);
+  bool latched() const { return stuck_[0].on || stuck_[1].on; }
+  struct Stuck { bool on = false, used = false, off = false; int64_t at = 0; };
+  std::array<Stuck, 2> stuck_{};  // SHIFT, ERASE
+  int64_t stuck_turn_ = 0;
+  // MUTE or PAD FX held on another screen: the pads are that screen's until it's let go
+  bool lend_pads(const surface::Event& ev, int64_t now);
+  std::optional<View> lending() const;
+  std::array<bool, 16> lent_{};
+  int shift_job_state(surface::Button b);       // SHIFT held: 0 nothing here, 1 there to use, 2 on
+  int shift_pad_state(int p);
+  int reverse_action();
+  void shift_button(surface::Button b);         // a SHIFT job, from the MENU
+  void keep_song(const char* what);
+  void erase_scene(int s);
+  void clear_sound();
+  void toggle_song_record(std::unique_lock<std::mutex>& g);
+  void show_pattern();                          // STEPS, NOTE's third page: everything about the whole sequence
+  void sequence_job(int pad);                   // SHIFT + pads 2, 3, 6, 7, 10 and 14
+  bool plain_speed(int dir);
+  // TIGHTEN: how far the notes are pulled onto the grid from where they were played. Turning back brings the playing back.
+  struct Tight { int t = -1; float by = 0; std::array<std::array<int8_t, engine::kSteps>, 8> was{}; } tight_;
+  bool tight_holds() const;
+  float tightness() const { return !loose() ? 1.0f : tight_holds() ? tight_.by : 0.0f; }
+  bool loose() const;
+  bool tighten(float by);
+  int64_t tight_at_ = -100000, bottom_at_ = -100000;
   void begin_edit(dsp::Device* d);
   void undo(bool redo);
   std::optional<KnobTarget> knob_target(int col);  // nullopt: nothing to catch (relative, or no target)
@@ -177,12 +225,36 @@ class App {
   void panel_model(screen::Model& m);
   void toggle_panel(Panel p);
   // STEPS and the SEQ modulator (step_view.cpp)
-  bool step_sequenced();
+  bool step_sequenced() const;
   int step_row() const;
   bool step_plays(int s, int pos) const;     // a sound of this one begins there: this drum, or for an effect, any of them
   int held_from(int s) const;                // the step whose note is still sounding there, -1: none
   std::string step_text(int s) const;        // what's on a step, in a few letters                         // the pattern row being edited (STRIKE voice, else 0)
   engine::Step& sel_step();
+  // The step NOTE and VALUES show and change. While I write step after step it stays the one just written: following the
+  // cursor, the numbers blinked to dashes and back with every note.
+  int shown_step() const;
+  int shown_row();
+  // NOTE with no step held or picked: the knobs move every step that plays, each by as much, so what's different between them stays.
+  bool all_steps() const;
+  float row_pitch() const;                     // the middle of the notes, for TRANSPOSE
+  engine::Step all_as_one() const;             // what they come to: the average
+  bool set_all(int which, float pos01);        // false: there are none
+  struct Gang { int64_t at = -10000; int t = -1, row = -1, which = -1; float from = 0; std::array<float, engine::kSteps> was{}; } gang_;
+  int write_skip_ = 0;                         // SEQ RECORD, stopped: steps left empty after each. 4: RANDOM, 5: TO SUIT
+  int next_step(int idx, int len);
+  // The pattern a step later or earlier, going round. ONE STEP: only that one, changing places with what's there.
+  // On drums it's the drum I'm on; EVERYTHING: the whole track.
+  void move_steps(int by, bool everything = false);
+  int64_t moved_at_ = -10000;
+  static constexpr int kSkips = 6;
+  void swap_sound(int t);                      // PAD BANK + pads 5-8
+  struct Tuned { dsp::Device* d = nullptr; int param = -1, voice = -1; float was = 0, now = 0; } tuned_;  // 16 LEVELS, TUNE on a drum or a piece
+  void tune_hit(int semis, int note, float vel);
+  void filter_hit(int p, int note, float vel);
+  void level_hit(int param, int voice, float to, int note, float vel);  // what both do: move a setting, play, and keep it on the step
+  void end_tuned();
+  int wrote_ = -1, wrote_t_ = -1, wrote_row_ = 0;
   int lock_voice(const dsp::Device* d, int idx) const;
   void step_knob(int col, float pos01, float delta);
   void step_encoder(int delta);
@@ -215,7 +287,7 @@ class App {
   void update_lights();
   void fader(int value);
   // settings pages and the MENU (settings_view.cpp)
-  enum class Page { Midi, Input, Metronome, Ease };
+  enum class Page { Midi, Input, Metronome, Ease, Record, Fader };
   struct Setting {
     std::string label;
     int count = 0;                       // 0: an action, done with push or B3
@@ -231,7 +303,7 @@ class App {
   // Reading the screen aloud (ui/speak.hpp): over MIDI to the companion page, or straight to the browser.
   void speak_next();
   std::string beside_cursor() const;  // what the cursor is on when it's only a picture. Engine lock held
-  bool step_edit_ = false;     // STEP EDIT (SHIFT + SEQ): one step in detail; the pads pick it
+  bool step_edit_ = false;     // STEP EDIT (SHIFT + SEQ): the knobs are for ONE STEP, the picked one, and not for all of them. It stays as I left it
   bool bank_used_ = false;  // PAD BANK was held to pick a track, so letting go doesn't move on another
   bool fx_down_ = false, fx_used_ = false;  // KNOB FX held in EFFECTS: a pad picks a slot, and letting go without one comes home
   std::array<bool, 16> fx_pad_{};           // pads that went down as slots, not notes
@@ -290,6 +362,12 @@ class App {
   int64_t input_at_ = 0, spoke_at_ = 0;
   void measure_next();  // MEASURE DSP: one device a tick, so the panel keeps answering
   int measuring_ = -1;
+  void compare_cores();  // COMPARE CORES: the song on one core, then on three, and how long each took
+  void compare_next();
+  bool three_cores_ = false;
+  int comparing_ = -1, compared_from_ = 1;
+  int64_t compare_at_ = 0;
+  std::array<std::string, 2> compared_{};
   std::string measured_;
   void draw_wave();
   void envelope_picture(screen::Model& m);
@@ -297,7 +375,7 @@ class App {
   std::vector<float> behind_key_;
   std::string behind_id_;
   const void* behind_of_ = nullptr;
-  struct LoopWas { const dsp::Device* d = nullptr; float speed = 0, level = 0; int pad = 0; };  // a loop before 16 LEVELS moved it
+  struct LoopWas { const dsp::Device* d = nullptr; float speed = 0, level = 0, cut = 0; int pad = 0; };  // a loop before 16 LEVELS moved it
   std::array<LoopWas, engine::kTracks> loop_was_{};
   void loop_level(int p);
   void end_loop_levels();
@@ -307,6 +385,13 @@ class App {
   void settings_knob(float pos01);       // K1: the selected setting, directly
   void open_menu();
   void menu_select(int i);
+  void menu_do(int code);
+  void menu_back();
+  int menu_group_ = -1;  // which group of the MENU is open, or -1: the groups
+  void ask_new();              // NEW PROJECT: save this one first?
+  void new_project();
+  bool new_after_ = false;     // I asked for it to be saved first
+  std::string blank_;          // a project as MAGPIE starts with it
   void recall_take();                    // SHIFT + SAMPLE RECORD
   void next_tuning();
   // TOUCH: SOUND's last page on engines that have it. TAPE: the focused track's loop.
@@ -344,6 +429,34 @@ class App {
   void end_pads(bool keep);
   void run_pads();
   void hear_list();
+  // HERE: SHIFT tapped by itself, the jobs on this screen
+  struct HereItem { std::string label, how; std::function<void()> go; };
+  struct Here { bool on = false; int at = 0; std::vector<HereItem> items; } here_;
+  struct { bool down = false, open = false; int64_t at = 0, last = -100000; } shift_tap_;
+  void watch_shift(const surface::Event& ev, int64_t now);
+  void open_here(int64_t now);
+  bool here_button(surface::Button b);
+  void here_turn(int delta);
+  void here_model(screen::Model& m) const;
+  std::vector<HereItem> here_items();
+  // BROWSE: the file under the cursor plays, a moment after the list stops moving
+  void hear_file(int64_t now);
+  int64_t file_due_ = 0;
+  bool file_on_ = false;
+  float file_secs_ = 0;
+  // Lists of presets: B2 picks a kind, SHIFT and a push keeps a favorite (MAGPIE/favorites.txt)
+  void next_kind();
+  void fill_presets();
+  std::vector<std::string> kinds_here() const;
+  bool kinds_differ() const { return kinds_here().size() > 1; }
+  void star_preset();
+  bool starred(const modules::Preset& p) const { return stars_.count(p.engine + " " + p.name) > 0; }
+  void load_stars();
+  void save_stars();
+  std::vector<const modules::Preset*> of_kind(const std::string& kind) const;
+  std::set<std::string> stars_;
+  std::string kind_ = "ALL";
+  bool every_engine_ = false;  // the list is a kind from SOUNDS AND ENGINES, whatever plays it
   void land_on_effects();
   // MAIN (ui/main_view.cpp): the whole mix
   struct MainPreset { std::string name, says; dsp::MainTone tone; std::string file{}; };  // file: empty for the ones that came with it
@@ -389,6 +502,9 @@ class App {
   void name_knob(float pos01);
   void name_move(int by);
   void name_delete();
+  bool name_random() const;
+  void name_roll();
+  uint32_t roll_ = 0x51ed27u;
   void name_done();
   void name_model(screen::Model& m);
   void rename_selected();
@@ -427,11 +543,11 @@ class App {
   int demo_ = -1; int64_t demo_until_ = 0;        // the pad I'm on, pressed for me so a set can be heard
   std::array<float, engine::kTracks> preset_sends_{};
   void open_slot_list();                // what can go in the selected slot
-  void press_tape();
+  void press_tape(bool back_to_sound = false);  // LOOP goes back to the pads, so I can play over it. B3 PRESS stays on RECORD
   void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −
   void clear_steps();
   // ERASE + the button of what should go (erase_view.cpp)
-  void keep_track(const char* what);
+  void keep_track(const char* what, int t = -1);
   void clear_track();
   void clear_effects();
   void clear_mix();
@@ -443,7 +559,7 @@ class App {
   bool pads_play() const { return view_ == View::Sound || view_ == View::Effects; }
   void open_steps(bool edit);
   void toggle_step(int idx);
-  int lock_step() const { return held_step_ >= 0 ? held_step_ : step_edit_ ? step_sel_ : -1; }  // the one step the knobs change, or -1: the sound itself
+  int lock_step() const { return held_step_ >= 0 ? held_step_ : step_edit_ ? shown_step() : -1; }  // the one step the knobs change, or -1: the sound itself
   bool step_shapes() const { return view_ == View::Step && !gen_page_ && !step_note_; }          // STEPS, and the knobs are the sound's
   void hear_step(bool on);
   // VALUES (values_view.cpp): one setting across the steps
@@ -455,7 +571,7 @@ class App {
   void value_knob(int col, float pos01);
   void value_clear(int step);
   void value_model(screen::Model& m);
-  bool writing() { return view_ == View::Step && e_.seq_rec && !gen_page_ && step_sequenced(); }  // SEQ RECORD in STEPS: the pads are the sound, and what they play is written
+  bool writing() const { return view_ == View::Step && e_.seq_rec && !gen_page_ && step_sequenced(); }  // SEQ RECORD in STEPS: the pads are the sound, and what they play is written
   void write_down();
   bool any_note_held() const { return std::any_of(held_notes_.begin(), held_notes_.end(), [](int n) { return n != -9999; }); }
   bool runs_free_now() { const auto* s = e_.track(t_).source(); return s && (s->id() == "stream" || s->id() == "looper"); }
@@ -527,7 +643,14 @@ class App {
   bool full_level_ = false, count_in_ = false, chop_ = false, levels_ = false;
   int chop_n_ = 16;               // CHOP: slices on the pads (4, 8 or 16)
   // The fader keeps one job everywhere, picked with SHIFT + pad 9 (FADER), as on stock.
-  enum class FaderJob { Level, Morph, Macro, Apx, Main } fader_job_ = FaderJob::Level;
+  // The fader has a job for each screen, and any of them can be any of these.
+  enum class FaderJob { Level, Morph, Macro, Apx, Main, Velocity, Effect, ModAmount, ModRate, Modulator, Tape };
+  static constexpr int kFaderJobs = 11, kFaderPlaces = 8;  // SOUND, STEPS, PERFORM, EFFECTS, MODS, MIX, SCENES, RECORD
+  static constexpr std::array<FaderJob, kFaderPlaces> kFaderStart{FaderJob::Level, FaderJob::Velocity, FaderJob::Macro, FaderJob::Effect, FaderJob::ModAmount, FaderJob::Level, FaderJob::Morph, FaderJob::Tape};
+  std::array<FaderJob, kFaderPlaces> fader_jobs_ = kFaderStart;  // SHIFT + fader is the FADER modulator on all of them
+  int fader_place() const;
+  FaderJob fader_job() const;
+  float morph_at_ = 0;  // where the last MORPH was left
   std::string help_hit_, help_title_, help_body_;
   ListState list_;
   std::string overlay_;
@@ -546,7 +669,14 @@ class App {
   std::array<float, 16> held_vel_{};
   std::vector<Edit> undo_, redo_;
   const void* edit_target_ = nullptr;
-  struct Clip { std::string id; std::array<float, params::kMaxParams> v{}; bool full = false; } clip_;
+  struct Clip {
+    enum class What { None, Sound, Effect, Steps, Scene } what = What::None;
+    std::string name, id;
+    engine::SceneSound sound;
+    dsp::Settings s;
+    std::shared_ptr<engine::Pattern> pattern;
+    std::shared_ptr<engine::Scene> scene;
+  } clip_;
   std::array<PadLook, 16> sent_pads_{};
   std::array<surface::Level, surface::kButtonCount> sent_led_{};
   int sent_bank_ = -1;
@@ -567,7 +697,7 @@ class App {
   int64_t flip_at_ = -100000; int flip_from_ = -1;  // when following last turned the page, and from which
   void follow_steps();
   bool following() const;
-  int step_more_ = 0;  // B3 MORE: 1 = RATCHET CHORD ACCENT / STEPS SPEED SWING, 2 = PRESSURE
+  int step_more_ = 0;  // NOTE again: 1 = RATCHET CHORD ACCENT / PRESS SHAPE TUNE ALL, 2 = PATTERN
   bool take_open_ = false; // a take is running on: say so when it ends
   bool held_edited_ = false;
   int held_pad_ = 0;             // the pad holding it, or 17: the ENCODER's push
@@ -576,7 +706,7 @@ class App {
   std::array<uint8_t, 16> press_now_{};     // how hard each pad is leaned on
   std::vector<uint8_t> write_press_;        // the same, while a step is being written
   int note_lane_ = 1;            // STEPS, NOTE: the setting drawn across the steps
-  int64_t longer_at_ = -100000;  // + on the last steps: again soon adds sixteen
+  bool longer_ask_ = false;      // + on the last steps: again adds sixteen, whenever that is
   int write_len_ = 1;            // SEQ RECORD in STEPS, stopped: how many steps each note I play lasts
   std::array<float, 16> write_hits_{};  // and on STRIKE, the drums hit together: how hard, 0 = not
   bool step_vals_ = false;       // STEPS: VALUES
@@ -600,7 +730,7 @@ class App {
   std::string learned_shown_;
   bool flex_page_ = false;       // PERFORM: SHIFT + PAD FX, Flex Beat on pads 1-8
   int flex_sel_ = engine::Engine::kFlexRepeat8;
-  int levels_type_ = 0;          // 16 LEVELS: 0 SCALE, 1 VELOCITY, 2 TUNE
+  int levels_type_ = 0;          // 16 LEVELS: 0 SCALE, 1 VELOCITY, 2 TUNE, 3 FILTER
   int load_to_ = 0;              // BROWSE loads into: 0 the engine, 1 the tape, 2 the disc (STREAM, from the card), 3 the second sound,
                                  // or one of the samples a file asks for: kSlot, the place in the chain in thousands, and which
   static constexpr int kSlot = 10000;

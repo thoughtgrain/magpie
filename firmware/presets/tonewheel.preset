@@ -161,7 +161,7 @@ set BAR8 0
 set BAR9 0
 set LEVEL 2
 
-name WHISTLE
+name HIGH STOPS
 is KEYS
 # 80 0000 568
 set PLUCK 0
@@ -260,3 +260,123 @@ set BAR7 0
 set BAR8 0
 set BAR9 0
 set LEVEL 1
+
+# 88 8800 088
+name GOSPEL LEAD
+is KEYS
+set PLUCK 20
+set AT 3RD
+set FADES 180
+set SCAN 85
+set CLICK 14
+set GROWL 55
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 8
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 8
+set BAR9 8
+set LEVEL -5
+
+# 88 8400 008
+name ROCK ORGAN
+is KEYS
+set PLUCK 0
+set AT 3RD
+set FADES 200
+set SCAN 20
+set CLICK 18
+set GROWL 85
+set BAR1 8
+set BAR2 8
+set BAR3 8
+set BAR4 4
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 8
+set LEVEL -5
+
+# 80 8008 048
+name THEATRE
+is KEYS
+set PLUCK 0
+set AT 3RD
+set FADES 200
+set SCAN 95
+set CLICK 4
+set GROWL 0
+set BAR1 8
+set BAR2 0
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 8
+set BAR7 0
+set BAR8 4
+set BAR9 8
+set LEVEL -3
+
+# 86 0000 000
+name BUBBLE BASS
+is BASS
+set PLUCK 95
+set AT 2ND
+set FADES 120
+set SCAN 0
+set CLICK 20
+set GROWL 10
+set BAR1 8
+set BAR2 6
+set BAR3 0
+set BAR4 0
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL -1
+
+# 00 8008 008
+name GLASS ORGAN
+is KEYS
+set PLUCK 60
+set AT 3RD
+set FADES 420
+set SCAN 40
+set CLICK 3
+set GROWL 0
+set BAR1 0
+set BAR2 0
+set BAR3 8
+set BAR4 0
+set BAR5 0
+set BAR6 8
+set BAR7 0
+set BAR8 0
+set BAR9 8
+set LEVEL -3
+
+# 80 8800 000
+name HOUSE CHORDS
+is KEYS
+set PLUCK 85
+set AT 3RD
+set FADES 110
+set SCAN 10
+set CLICK 22
+set GROWL 15
+set BAR1 8
+set BAR2 0
+set BAR3 8
+set BAR4 8
+set BAR5 0
+set BAR6 0
+set BAR7 0
+set BAR8 0
+set BAR9 0
+set LEVEL -4

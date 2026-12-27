@@ -1,0 +1,11 @@
+# Made from scratch, and measured against a 909. The 909 KIT uses it.
+name   99 RIM
+about  The rim shot of a 909
+
+set    DECAY 58
+set    TONE  40
+set    SNAP  40
+
+knock  = sine(224 * tune) + sine(488 * tune) * 0.5 + sine(1099 * tune) * (0.25 + tone / 250) + sine(705 * tune) * 0.12
+edge   = bandpass(noise(), 1600, 10) * 0.001 ^ (age / 0.008) * snap / 100
+out    = soft((knock * 0.001 ^ (age / decay) + edge * 0.7) * 1.3) * limit(age / 0.0003, 0, 1) * 0.75

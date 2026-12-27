@@ -124,12 +124,13 @@ size_t memory_in_use(const engine::Engine& e) {
   for (int t = 0; t < engine::kTracks; ++t) {
     for (const auto& d : e.track(t).lane) device(*d);
     for (const auto& s : e.track(t).spare) device(*s.d);
-    tape(e.track(t).tape.audio); tape(e.track(t).tape.was);
+    tape(e.track(t).tape.audio); tape(e.track(t).tape.was); for (const auto& u : e.track(t).under) { tape(u.top); tape(u.audio); }
   }
   for (int i = 0; i < engine::kScenes; ++i) if (e.scene_stored(i)) {
     for (const auto& tp : e.scene(i).tape) tape(tp.audio);
     for (const auto& lane : e.scene(i).devices) for (const auto& d : lane) { tape(d.sample); if (d.bundle) for (const auto& x : *d.bundle) tape(x); }
   }
+  for (const auto& lane : e.others().devices) for (const auto& d : lane) { tape(d.sample); if (d.bundle) for (const auto& x : *d.bundle) tape(x); }
   return bytes;
 }
 
@@ -461,11 +462,12 @@ Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once) {
   };
   std::ostringstream o;
   {
+    int meter;
     float bpm, main_db, main_comp, main_limit;
     dsp::MainTone tone;
     std::string tone_name;
-    { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; main_limit = e.main_limit; tone = e.main_tone; tone_name = e.main_name; }
-    o << "magpie 4\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << " " << main_limit << "\ntone";
+    { auto g = e.lock(); bpm = e.bpm(); meter = e.meter(); main_db = e.main_db; main_comp = e.main_comp; main_limit = e.main_limit; tone = e.main_tone; tone_name = e.main_name; }
+    o << "magpie 4\nbpm " << bpm << (meter ? "\nmeter " + std::to_string(meter) : "") << "\nmain " << main_db << " " << main_comp << " " << main_limit << "\ntone";
     for (float x : tone.eq) o << " " << x;
     o << " " << tone.amount << " " << tone.bass << " " << tone.width << " " << tone.warmth << " " << tone_name << "\nott " << tone.ott << " " << tone.ott_time << " " << tone.ott_color << "\n";
   o << "scales 2\n";
@@ -534,13 +536,20 @@ Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once) {
     }
   }
   std::vector<engine::SceneDevice> devices;
-  for (int i = 0; i < engine::kScenes; ++i) {  // each scene: the sounds, mix, steps and tape of every track
-    { auto g = e.lock(); if (!e.scene(i).stored) continue; }
-    o << "scene " << i << "\n";
+  for (int i = 0; i <= engine::kScenes; ++i) {  // each scene: the sounds, mix, steps and tape of every track. After the last: the tracks' other sounds
+    const bool other = i == engine::kScenes;
+    {
+      auto g = e.lock();
+      bool any = false;
+      for (int t = 0; t < engine::kTracks; ++t) any |= e.has_other(t);
+      if (other ? !any : !e.scene(i).stored) continue;
+      if (other) { o << "other"; for (int t = 0; t < engine::kTracks; ++t) o << " " << e.on_other(t); o << "\n"; }
+      else o << "scene " << i << "\n";
+    }
     for (size_t t = 0; t < static_cast<size_t>(engine::kTracks); ++t) {
       devices.clear(); devices.reserve(16);
       auto g = e.lock();
-      const auto& sc = e.scene(i);
+      const auto& sc = other ? e.others() : e.scene(i);
       devices = sc.devices[t];
       const auto mods = sc.mods[t];
       const auto leans = sc.lean[t];
@@ -599,10 +608,11 @@ bool write(const Packed& p, std::string* error) {
 
 bool save_project(engine::Engine& e, const std::string& name, std::string* error) { return write(pack(e, name), error); }
 
-bool load_project(engine::Engine& e, const std::string& name, std::string* error) {
+bool load_project(engine::Engine& e, const std::string& name, std::string* error, const std::string* blank) {
   std::vector<uint8_t> raw;
-  if (!read_all(projects_dir() + "/" + name + "/project.txt", raw)) { if (error) *error = "no project called " + name; return false; }
-  {  // synths and effects that came with it and aren't on this card
+  if (blank) raw.assign(blank->begin(), blank->end());
+  else if (!read_all(projects_dir() + "/" + name + "/project.txt", raw)) { if (error) *error = "no project called " + name; return false; }
+  if (!blank) {  // synths and effects that came with it and aren't on this card
     auto& lib = modules::Library::get();
     const std::string dir = projects_dir() + "/" + name + "/modules";
     for (const char* end : {".syn", ".efx", ".drm"})
@@ -647,12 +657,15 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   e.main_tone = {}; e.main_name = "FLAT";
   { auto pads = engine::Engine::make_pads(0); e.swap_pads(pads); }  // what they all played before there was a choice
   e.song.clear(); e.song_on = false; e.key_root = -1;
-  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).scale = -1; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; }
+  e.forget_others();
+  e.set_meter(0);
+  for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).scale = -1; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; e.track(k).under.clear(); }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
     in >> key;
     if (key == "bpm") { float b; in >> b; e.set_bpm(b); }
+    else if (key == "meter") { int v = 0; in >> v; e.set_meter(v); }
     else if (key == "main") { in >> e.main_db >> e.main_comp; float x; e.main_limit = in >> x && std::isfinite(x) ? std::clamp(x, 0.0f, 1.0f) : 1.0f; }  // from before there was a LIMIT: it was always rounding, so it opens sounding the same
     else if (key == "ott") {
       float a, time, c;
@@ -677,6 +690,11 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       t = -1;
       sc = i >= 0 && i < engine::kScenes ? &e.scene(i) : nullptr;
       if (sc) { sc->stored = true; for (size_t k = 0; k < static_cast<size_t>(engine::kTracks); ++k) { sc->steps[k] = std::make_shared<engine::Pattern>(); sc->devices[k].reserve(static_cast<size_t>(params::kLaneMax) + 1); } }
+    }
+    else if (key == "other") {
+      for (int k = 0; k < engine::kTracks; ++k) { int on = 0; in >> on; e.set_on_other(k, on); }
+      t = -1; sc = &e.others();
+      for (auto& d : sc->devices) d.reserve(static_cast<size_t>(params::kLaneMax) + 1);
     }
     else if (key == "strack") { in >> t; if (!sc) t = -1; }
     else if (key == "usertuning" || key == "usertable") {  // it came with the project
@@ -857,7 +875,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       if (m < 0 || m >= engine::kMods) continue;
       auto& md = (sc ? sc->mods[static_cast<size_t>(t)] : e.track(t).mods)[static_cast<size_t>(m)];
       in >> type >> md.shape >> md.rate >> md.depth >> md.bipolar;
-      md.type = static_cast<engine::Modulator::Type>(m == engine::kLeanMod ? static_cast<int>(engine::Modulator::Lean) : std::clamp(type, 0, engine::Modulator::kTypes - 1));
+      md.type = static_cast<engine::Modulator::Type>(m == engine::kLeanMod ? static_cast<int>(engine::Modulator::Lean) : type == engine::Modulator::Fader ? type : std::clamp(type, 0, static_cast<int>(engine::Modulator::Seq)));
       for (auto& tg : md.targets) in >> tg.pos >> tg.param >> tg.amount;
       std::string tag;
       if (in >> tag && tag == "seq") {

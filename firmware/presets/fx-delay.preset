@@ -51,3 +51,25 @@ set FDBK 88
 set LOW CUT 200
 set HI CUT 4000
 set WET 28
+
+name TRIPLETS
+set TIME 1/8T
+set FDBK 40
+set WET 28
+
+name SIXTEENTHS
+set TIME 1/16
+set FDBK 45
+set WET 25
+
+name HALF NOTES
+set TIME 1/2
+set FDBK 35
+set WET 28
+
+name DARK DOTTED
+set TIME 3/16
+set FDBK 50
+set TONE -50
+set HI CUT 3500
+set WET 32

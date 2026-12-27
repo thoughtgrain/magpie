@@ -2,7 +2,7 @@
 from CRUMBS
 
 # Time and pitch, apart
-name AS IT IS
+name THE PLAIN PIECE
 is BREAK
 set SPEED 100
 set SPRAY 0
@@ -53,6 +53,55 @@ set SPRAY 5
 set PLAY SLICE
 set REVERSE 100
 
+name A BIT SLOWER
+is BREAK
+set SPEED 80
+set GRAIN 55
+set SPRAY 2
+set AT ONCE 4
+set PLAY SLICE
+set WIDTH 0
+
+name A BIT FASTER
+is BREAK
+set SPEED 125
+set GRAIN 45
+set SPRAY 2
+set AT ONCE 4
+set PLAY SLICE
+set WIDTH 0
+
+name FIFTH UP, IN TIME
+is BREAK
+set SPEED 100
+set PITCH 7
+set GRAIN 50
+set SPRAY 3
+set PLAY SLICE
+set WIDTH 0
+
+name WIDE AND SOFT
+is BREAK
+set SPEED 100
+set GRAIN 110
+set SPRAY 20
+set AT ONCE 6
+set WIDTH 90
+set FADE 400
+set ATTACK 20
+set PLAY SLICE
+
+name OCTAVE DOWN, HEAVY
+is BREAK
+set SPEED 100
+set PITCH -12
+set GRAIN 90
+set SPRAY 3
+set AT ONCE 4
+set PLAY SLICE
+set WIDTH 0
+set LEVEL 3
+
 # Hold it
 name A HIT, STRETCHED
 is TEXTURE
@@ -97,7 +146,7 @@ set WIDTH 80
 set HIGH CUT 3500
 set LEVEL 2
 
-name CLOUD
+name DRIFTING CLOUD
 is TEXTURE
 set SPEED 10
 set GRAIN 120
@@ -181,7 +230,7 @@ set WIDTH 100
 set LOW CUT 400
 set LEVEL 4
 
-name STUTTER
+name STUCK NEEDLE
 is BREAK
 set SPEED 20
 set GRAIN 110

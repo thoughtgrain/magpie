@@ -375,21 +375,21 @@ int run_guide(const std::filesystem::path& out) {
   shot("lattice");
   feed(shifted(press(Button::B3))); for (int k = 0; k < 4; ++k) feed(cw); feed(pad(5, 100)); calm(); shot("presets");  // each one plays as it's passed
   feed(press(Button::B1)); calm();
-  feed(press(Button::B1)); calm(); feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[0], 100}); run(1.3); shot("touch");  // held: it grows into a pad
+  feed(press(Button::B2)); calm(); feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[0], 100}); run(1.3); shot("touch");  // held: it grows into a pad
   feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[0], 0}); run(0.6);
-  feed(press(Button::B1)); for (int v : {0, 127, 52}) feed(cc(16, static_cast<uint8_t>(v)));  // 2ND: a glitchy pad joins a held note
+  feed(press(Button::B2)); for (int v : {0, 127, 52}) feed(cc(16, static_cast<uint8_t>(v)));  // 2ND: a glitchy pad joins a held note
   calm(); feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[0], 100}); run(0.9); shot("second");
   feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[0], 0}); run(0.6);
   for (int v : {52, 0}) feed(cc(16, static_cast<uint8_t>(v)));
   auto lean = [&](int v) { feed({0xA9, magpie::surface::kPadNotes[4], static_cast<uint8_t>(v)}); };
-  feed(press(Button::B1)); for (int v = 0; v <= 112; v += 8) feed(cc(16, static_cast<uint8_t>(v)));  // LEAN: leaning opens the filter
+  feed(press(Button::B2)); for (int v = 0; v <= 112; v += 8) feed(cc(16, static_cast<uint8_t>(v)));  // LEAN: leaning opens the filter
   calm(); feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[4], 100}); for (int v = 0; v <= 90; v += 10) { lean(v); run(0.05); } run(0.4); shot("lean");
   feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[4], 0}); run(0.4); feed(shifted(press(Button::Minus))); calm();
-  feed(press(Button::B1)); for (int v = 112; v >= 0; v -= 8) feed(cc(16, static_cast<uint8_t>(v)));
+  feed(press(Button::B2)); for (int v = 112; v >= 0; v -= 8) feed(cc(16, static_cast<uint8_t>(v)));
   for (int v : {40, 80, 109}) feed(cc(16, static_cast<uint8_t>(v)));  // ENVELOPE: a bell
   feed(pad(5, 100)); calm(); feed(pad(5, 100)); run(0.05); shot("envelope");
   for (int v : {80, 40, 0}) feed(cc(16, static_cast<uint8_t>(v)));
-  for (int k = 0; k < 4; ++k) feed(press(Button::B2));
+  feed(press(Button::B1));
   run(1.0);
   feed(press(Button::KnobFx)); calm(); shot("effects");               // no effects yet
   feed(press(Button::B3)); pick("ECHO"); feed(press(Button::EncoderPush)); run(0.3); calm(); shot("echo-on");
@@ -399,7 +399,7 @@ int run_guide(const std::filesystem::path& out) {
   feed(btn(Button::B2, true)); feed(cc(16, 40)); feed(cc(16, 100)); run(0.1);
   shot("map"); feed(btn(Button::B2, false));                          // hold B2 + turn K1: map △
   feed(press(Button::B2)); calm(); shot("mods");                       // the modulator, moving
-  feed(press(Button::B2));
+  feed(press(Button::B1));
   feed(press(Button::PadBank)); feed(press(Button::Sample)); calm(); feed(press(Button::EncoderPush));
   pick("SAMPLER"); feed(press(Button::EncoderPush)); calm(); shot("sampler");
   feed(press(Button::SampleSelect)); pick("break.wav"); run(2.5); shot("browse");
@@ -410,7 +410,7 @@ int run_guide(const std::filesystem::path& out) {
   run(1.5); shot("steps");                                            // four steps, no pads
   feed(btn(Button::EncoderPush, true)); feed(cc(17, 30)); feed(cc(17, 110)); run(0.05);
   shot("lock"); feed(btn(Button::EncoderPush, false));                // a lock on that step
-  feed(shifted(press(Button::Seq))); calm(); shot("step-edit"); feed(press(Button::Seq));  // one step in detail
+  feed(shifted(press(Button::Seq))); calm(); shot("step-edit"); feed(shifted(press(Button::Seq)));  // one step in detail
   {  // the same screen, further in
     auto on = [&](int p) { feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[static_cast<size_t>(p - 1)], 100}); };
     auto off = [&](int p) { feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[static_cast<size_t>(p - 1)], 0}); };
@@ -423,16 +423,17 @@ int run_guide(const std::filesystem::path& out) {
     for (int p : {1, 5, 9, 13}) { on(p); feed(cc(17, 64)); feed(cc(17, static_cast<uint8_t>(40 + p * 5))); run(0.1); off(p); }
     calm(); shot("+sound");
     on(5); run(0.3); shot("+hold"); off(5); calm();
-    feed(press(Button::B1)); calm(); shot("+note");
+    feed(press(Button::B1)); calm(); shot("+note"); feed(press(Button::B1)); feed(press(Button::B1)); calm(); shot("+pattern");
     feed(press(Button::B3)); calm(); for (int k = 0; k < 4; ++k) feed(cw); feed(cc(17, 90)); feed(cc(17, 120)); calm(); shot("+values");
     feed(press(Button::B2)); feed(press(Button::Sample)); calm();
     feed(shifted(press(Button::B2))); feed(cc(17, 60)); feed(cc(17, 90)); calm(); shot("+map"); feed(press(Button::B2)); calm(); shot("+marks");
-    feed(btn(Button::Erase, true)); run(0.1); shot("+erase"); feed(btn(Button::Erase, false)); feed(press(Button::Play));
+    feed(btn(Button::Erase, true)); run(0.1); shot("+erase"); feed(btn(Button::Erase, false));
+    feed(btn(Button::Shift, true)); run(0.1); feed(btn(Button::Shift, false)); run(0.2); shot("+here"); feed(press(Button::B1)); feed(press(Button::Play));  // tap SHIFT: this screen's own menu
   }
   feed(press(Button::Sample)); run(6); feed(press(Button::Loop)); feed(press(Button::Loop)); run(0.2); shot("press");  // onto the tape
-  run(3); shot("tape");
+  feed(press(Button::Loop)); run(3); shot("tape");
   feed(press(Button::Seq)); feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
-  feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
+  feed(press(Button::B2)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");
   feed(press(Button::KnobFx)); feed(ccw); feed(ccw); feed(ccw); feed(press(Button::B3)); calm(); pick("SHIMMER"); run(1.5); shot("+chains"); feed(press(Button::B1)); calm();
   feed(press(Button::PadFx)); calm(); shot("+perform");
@@ -583,7 +584,7 @@ int run_touch(const std::filesystem::path& out) {
     mark(s, "LATTICE on the same track: played by hand over the tape");
     s.down(1, 100); s.down(8, 80); s.run(2.3); s.up(1); s.up(8); s.run(0.31);
     s.down(4, 100); s.down(12, 80); s.run(1.5); s.up(4); s.up(12); s.run(0.2); s.down(9, 90); s.run(0.6); s.up(9); s.run(0.28);
-    s.feed(press(Button::Loop)); mark(s, "LOOP again: a second layer"); s.run(1.0);
+    s.feed(press(Button::Loop)); s.feed(press(Button::Loop)); mark(s, "LOOP twice again: a second layer"); s.run(1.0);
     s.feed(press(Button::SampleRecord)); s.run(0.8); shot(s, "tape-two");
     s.run(8.6);
     s.feed(press(Button::B2)); mark(s, "LIFT: the second layer comes off"); s.run(5.2);

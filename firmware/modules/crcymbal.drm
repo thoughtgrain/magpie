@@ -1,0 +1,13 @@
+# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR CYM
+about  A soft, silky cymbal, with the metallic beat on SNAP
+
+set    DECAY 800
+set    TONE  50
+set    SNAP  0
+
+band   = (7000 + tone * 30) * tune
+hiss   = lowpass(bandpass(noise(), band, 45), band * 1.25) * 1.5
+metal  = (sine(5396 * tune) + sine(5953 * tune) * 0.9 + sine(4014 * tune) * 0.25 + sine(9411 * tune) * 0.16) * snap / 100
+shut   = 1 - 0.9 * limit((age - decay * 0.36) / (decay * 0.15), 0, 1)
+out    = (hiss + metal * 0.35) * 0.001 ^ (age / decay) * shut * limit(age / 0.0008, 0, 1)

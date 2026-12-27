@@ -43,3 +43,15 @@ set HI CUT 4000
 set MID +6
 set GAIN 4
 set MID FRQ 1500
+
+name LESS FIZZ
+set HIGH -4
+
+name WARM TILT
+set LOW 2.5
+set HIGH -2.5
+
+name AIR AND WEIGHT
+set LOW 3
+set MID -1.5
+set HIGH 3

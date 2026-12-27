@@ -6,15 +6,17 @@ The first part of this page is for putting MAGPIE on your MPC Sample. The rest i
 
 ## How it gets onto a unit
 
-You need an MPC Sample, a microSD card, and [the zip from the latest release](https://github.com/thoughtgrain/magpie/releases/latest). These steps are for Akai's firmware 1.4.
+You need an MPC Sample, a microSD card, and [the latest release](https://github.com/thoughtgrain/magpie/releases/latest). There are two files on it. The one ending in **`-sd.zip`** is MAGPIE, and it's all you need. The one ending in **`-songs-and-sounds.zip`** is optional: three whole songs to take apart, drum loops and wavetables. These steps are for Akai's firmware 1.4.
 
-1. **Unzip it onto the card.** Copy `autorun.sh`, the `autorun` folder and the `MAGPIE` folder to the top of the card, not inside another folder. Put the card in the unit and switch on.
+1. **Unzip it onto the card.** Copy `autorun.sh`, the `autorun` folder and the `MAGPIE` folder to the top of the card, not inside another folder. If you downloaded the songs and sounds, unzip that too, and copy its `MAGPIE` folder over the first one, so the two become one. Put the card in the unit and switch on.
 2. **Turn on Developer Mode.** This is Akai's own setting. Hold SHIFT (left side, just above the slider) and press pad 8 (second row from the bottom, right end) for MIDI Config. Scroll to the bottom, to Dev Enhancements (Beta). Press B3, the right button above the screen, for OK, and confirm.
 3. **Switch off and on again.** Akai's software starts, and asks if you'd like to run the autorun script. Choose Yes. MAGPIE starts a few seconds later.
 
 It asks each time you switch on, and No gives you Akai's software as usual. **To leave MAGPIE,** hold SHIFT and STOP for a second. STOP is to the left of PLAY, along the bottom right.
 
 Your own samples go in `MAGPIE/samples` on the card.
+
+**To update,** copy the new `autorun.sh` and `autorun` folder over the old ones. Leave your `MAGPIE` folder alone, because your projects are in it. If you'd like something from the new one, copy only that.
 
 **On firmware 1.3,** the same card works, and the unit asks in the same way. No Developer Mode is needed. **With [SampleBoot](https://github.com/pxcm/SampleBoot),** put the `autorun` folder in `autorun/mods/` and rename it `MAGPIE`, and it's in the boot menu.
 
@@ -44,7 +46,7 @@ Everything from here on is about the machine and how MAGPIE is built. Each fact 
 
 | Part | What it is | What it means for MAGPIE | How solid |
 | --- | --- | --- | --- |
-| SoC | Rockchip RK3566: 4 × Cortex-A55, 2 GB RAM, no swap | Small cores only. DSP has to be lean. There's room to spread the four tracks across cores one day | verified |
+| SoC | Rockchip RK3566: 4 × Cortex-A55, 2 GB RAM, no swap | Small cores only. DSP has to be lean. The four tracks share three of them | verified |
 | OS | Yocto "az0x" (scarthgap), Linux 6.12 PREEMPT_RT, systemd. Firmware 1.4 moved to 6.18 with LoadPin | A real-time kernel is already there. MAGPIE is an ordinary Linux process and needs no kernel modules, so LoadPin doesn't matter | verified |
 | Audio | AK4558 codec on I2S, **fixed 44.1 kHz**, 128-frame period (2.9 ms), opened as ALSA `hw:` directly | Every DSP cost is now a slice of a 2.9 ms deadline. No resampling, no other rates | verified |
 | Screen | ST7796S, **320 × 240**, SPI, driven through DRM. Firmware 1.3 also had `/dev/fb0`; 1.4 doesn't, so MAGPIE uses DRM dumb buffers with DIRTYFB. No GPU | The size this spec always assumed. CPU drawing only, and about 20 full frames per second over SPI | verified |
@@ -94,25 +96,27 @@ MAGPIE is a **replacement app**, not a mod. The Rust [mpc-sample-sdk](https://gi
 
 ```
                  ┌──────────────── one process: /run/magpie ────────────────┐
- Control Surface │  input thread ──► event queue ──► UI thread (core 0)     │ ──► DRM /dev/dri/card0
- (rawmidi)  ────►│  pads, buttons,     lock-free      views, takeover,      │     320 × 240, ≤ 20 fps,
+ Control Surface │  panel thread ──► inbox ────────► UI thread (core 0)     │ ──► DRM /dev/dri/card0
+ (rawmidi)  ────►│  pads, buttons,                    views, takeover,      │     320 × 240, ≤ 20 fps,
                  │  CCs, timestamps                   screen, LEDs          │     dirty rectangles only
-                 │                                        │ param changes    │
-                 │                                        ▼ (lock-free)      │
- ALSA hw: I2S ◄──│  audio thread (SCHED_FIFO, off core 0)                   │ ──► LEDs and pad colours
+                 │                                        │ changes, with     │
+                 │                                        ▼ the lock held    │
+ ALSA hw: I2S ◄──│  audio thread (SCHED_FIFO, cores 1 to 3)                 │ ──► LEDs and pad colours
  44.1 kHz, 128   │  mixes, meters, deadline     lanes: source → … → effects │     back over rawmidi
                  └──────────────────────────────────────────────────────────┘
 ```
 
 Why this shape:
 
-- **The audio thread never waits on the UI.** Parameter changes go over a lock-free queue, nothing allocates in the audio path, and each 2.9 ms period renders the four lanes one after another, on one core. If a period runs late, the meter in the status bar is the first to know.
+- **The audio thread hardly waits on the UI.** The UI changes the engine while it holds a lock, for as short a time as it can. If the audio can't get the lock in time, it plays one faded, silent period instead of a click. Nothing allocates in the audio path, and each 2.9 ms period renders the four lanes on three cores. If a period runs late, the meter in the status bar is the first to know.
 - **The screen is slow, so draw less.** At about 20 full frames per second, the renderer only sends the rectangles that changed: a value, a bar, a moving playhead. That also keeps the flash rule (no more than 3 flashes a second) easy to keep.
-- **Core 0 is left for the UI and Linux.** All the sound is made on one of the other three, so **100% DSP is one core with no time to spare**. This page used to say the tracks were shared across three cores. That was the plan, not what the code does. Sharing them would make room for about twice as much, but tracks feed each other (sidechains, sends, one track recording another), so they'd have to finish in the right order 345 times a second. It's worth doing once **MEASURE DSP** on a unit shows it's needed.
+- **Core 0 is left for the UI and Linux, and the tracks share the other three.** The audio thread stays on core 1. Each period it wakes a helper on core 2 and one on core 3, and all three take the next track that nobody has started, until there are none left. Then the audio thread mixes them.
+- **Tracks can listen to each other, so the order matters.** A compressor can follow another track, and one track can record another. Tracks are handed out in order, and one that needs an earlier track waits for it. An earlier track has always been started already, so two can never wait for each other. One that needs a later track gets what it played in the period before, which is what happened on one core too. So the sound is the same to the sample, and `test_cores.cpp` checks that.
+- **The DSP limit hasn't moved.** It still adds up as if everything ran on one core. SOUND CORES in the MENU can put it back on one, and a song has to keep playing if you do.
 
 ### Testing only what changed
 
-`make check` looks at which files have changed and runs the tests for those screens, and nothing else. The map is one short list in `tests/changed.py`: `step_view.cpp` belongs to STEPS, `tape_view.cpp` to RECORD, and so on. `make check ONLY="steps screens:steps"` picks by hand, and `make check SINCE=main~3` compares with an older commit. GitHub does the same for every push. A test that I've changed runs too. Nothing ever decides to run all of them by itself: that's `make test` and `make walk`, or the button on GitHub, for the odd time it's worth it. A release doesn't test again. It checks that the build for that commit is green, and stops if it isn't.
+`make check` looks at which files have changed and runs the tests for those screens, and nothing else. The tests are in ten files, one for each area (`test_steps.cpp`, `test_effects.cpp` and so on), and each one lists itself, so adding a test is only writing it. The map is one short list in `tests/changed.py`: `step_view.cpp` belongs to STEPS, `tape_view.cpp` to RECORD, and so on. `make check ONLY="steps screens:steps"` picks by hand, and `make check SINCE=main~3` compares with an older commit. GitHub does the same for every push. A test that I've changed runs too. Nothing ever decides to run all of them by itself: that's `make test` and `make walk`, or the button on GitHub, for the odd time it's worth it. A release doesn't test again. It checks that the build for that commit is green, and stops if it isn't.
 
 The songs aren't made again either. A release has the projects as they're saved in `firmware/projects`, and the recordings and screens in these pages stay as they are until I run `make journey`. That only redoes a song whose script I've changed, or one I name: `make journey ONLY=blues`.
 
@@ -120,13 +124,15 @@ The slow part is a matrix of every knob and pad on every engine, so it's cut up 
 
 ### The source tree
 
-MAGPIE is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits 11 devices and 23 effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. The whole design is built; the table is in [`firmware/README.md`](../firmware/README.md#how-its-built).
+If you're here to change something, start with [Working on the code](23-the-code.md). It has a first session to follow, what to read in which order, and the rules.
+
+MAGPIE is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits a dozen engines and about thirty effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. The whole design is built; the table is in [`firmware/README.md`](../firmware/README.md#how-its-built).
 
 The parts that matter for the design:
 
 - **`tools/gen_params.py`** turns every page in `docs/data/magpie-map.json` into typed parameters (unit, range, default), so the firmware boots into exactly the defaults this spec shows and can't drift from it.
 - **`src/hal/`** talks to the panel (rawmidi), the screen (`/dev/fb0`) and the audio device (ALSA through kernel ioctls, no libasound).
-- **`src/engine/`** is the lanes, budget, mixer, clock, scenes, modulators and macros. **`src/dsp/`** is every source and effect. **`src/ui/`** is every view.
+- **`src/engine/`** is what plays: tracks, steps, scenes, modulators and the mix. **`src/dsp/`** is every source and effect. **`src/ui/`** is every screen, and what each button, knob and pad does. In all three, there's a file for each job. The table in [`firmware/README.md`](../firmware/README.md#how-its-built) says which.
 - **`src/modules/`** reads the `.syn`, `.efx` and `.drm` files on the card, so a new synth, effect or drum needs none of the rest of this ([Your own synths, effects and drums](13-modules.md)).
 - **`make sim`** runs a scripted session through every view and writes the screens as PNGs and the audio as a WAV, so the design can be checked without a unit.
 
@@ -154,7 +160,7 @@ All of these are built, and it runs on a real unit.
 | **M2 · The lane** | GRAINS, RESONATOR, DRIVE, ECHO; reorder and bypass; the budget and a measured DSP meter | built |
 | **M3 · Views** | 128 scenes with the fader morph, Mix with routing, Perform, Mod | built |
 | **M4 · Instruments** | STRIKE, LATTICE, APX, Keys, Step | built |
-| **M5 · The rest** | 23 inserts, WAVETABLE, SWARM, STRETCH, HELP, projects, main recording, TEMP, copy and paste, undo | built |
+| **M5 · The rest** | 25 inserts, WAVETABLE, SWARM, STRETCH, HELP, projects, main recording, TEMP, copy and paste, undo | built |
 | **M6 · Stock parity** | The interaction redesign on the stock grammar, EMPTY tracks, external MIDI (notes, pressure, CCs, MIDI LEARN, program change, clock in and out, thru), MIDI CONFIG, INPUT CONFIG, METRONOME, COUNT-IN, CONTINUE, RECALL, FLEX BEAT, 16 LEVELS TYPE, CHOP NOTE ON, REC QUANTIZE, TIME CORRECT, WARP, takeover, the MENU and pad-free paths | built |
 | **M7 · Hands and songs** | TOUCH (force, hold and pressure on STRIKE and the synths), TAPE, scenes that hold steps and tapes, SONG with bars and an end, scenes and song saved with the project, undo for takes, MTC and position-locked sync | built |
 | **M8 · Sections** | Engines, effects, modulators and samples per scene, 2ND (a second sound that comes in on a hold or a lean), pressure in steps, takes as long as they're played, 8-bar patterns | built |

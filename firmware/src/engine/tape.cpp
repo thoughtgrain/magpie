@@ -20,16 +20,16 @@ void tape_read(const dsp::Sample& s, double beats, double at, float& l, float& r
   l = cubic(s.l); r = cubic(s.r);
 }
 
-int bars_for(double pattern_beats) {
+int bars_for(double pattern_beats, double bar) {
   for (int bars : {1, 2, 4, 8}) {
-    const double times = bars * 4.0 / std::max(0.01, pattern_beats);
+    const double times = bars * bar / std::max(0.01, pattern_beats);
     if (times > 0.999 && std::fabs(times - std::round(times)) < 1e-6) return bars;
   }
   return 8;
 }
 
-int bars_for_file(double seconds, float bpm) {
-  const double bars = seconds * static_cast<double>(bpm) / 240.0;
+int bars_for_file(double seconds, float bpm, double bar) {
+  const double bars = seconds * static_cast<double>(bpm) / (60.0 * bar);
   return std::clamp(1 << std::max(0, static_cast<int>(std::lround(std::log2(std::max(0.5, bars))))), 1, 64);
 }
 
@@ -43,26 +43,26 @@ double Engine::press_beats(int t, double* end) const {
   const auto at = [](int64_t b) { return static_cast<size_t>(b % kHeardBlocks); };
   const double now = h.blocks > oldest ? h.beat[at(h.blocks - 1)] + h.span[at(h.blocks - 1)] : beat_ - top_;
   if (end) *end = now;
-  if (press_bars > 0) return press_bars * 4.0;
+  if (press_bars > 0) return press_bars * bar();
   const auto& pat = tr.pattern;
   bool steps = tr.gen.v[0] != kGenOff;
   for (const auto& row : pat.rows) for (const auto& s : row) steps |= s.on;
-  if (steps) return 4.0 * bars_for(static_cast<double>(pat.length) * pat.step_beats());
+  if (steps) return bar() * bars_for(static_cast<double>(pat.length) * pat.step_beats(), bar());
   // by hand: from the bar the first note fell in to the bar the last did
   double first = h.note_first, last = h.note_last;
   if (first < 0) {  // engines that play without notes (STREAM, LOOPER, slices): by ear
     int64_t a = oldest, b = h.blocks - 1;
     while (a < b && h.peak[at(a)] < 0.01f) ++a;
     while (b > a && h.peak[at(b)] < 0.01f) --b;
-    if (a >= b) return tr.tape.empty() ? 8.0 : std::min(tr.tape.beats, 32.0);
+    if (a >= b) return tr.tape.empty() ? 2 * bar() : std::min(tr.tape.beats, 8 * bar());
     first = h.beat[at(a)]; last = h.beat[at(b)];
   }
-  const double from = std::floor((first + 0.5) / 4.0) * 4.0;  // a note just ahead of the bar belongs to it
-  const double played = std::max(1.0, std::ceil((last - from - 0.5) / 4.0));  // and one let go just after it doesn't start another
+  const double from = std::floor((first + 0.5) / bar()) * bar();  // a note just ahead of the bar belongs to it
+  const double played = std::max(1.0, std::ceil((last - from - 0.5) / bar()));  // and one let go just after it doesn't start another
   int bars = 1;
   while (bars < 8 && bars < played) bars *= 2;
-  if (end && now > from + bars * 4.0 && last < from + bars * 4.0 + 0.5) *end = from + bars * 4.0;  // the rest since then isn't part of it
-  return bars * 4.0;
+  if (end && now > from + bars * bar() && last < from + bars * bar() + 0.5) *end = from + bars * bar();  // the rest since then isn't part of it
+  return bars * bar();
 }
 
 bool Engine::press_take(int t, Pressing& p) {
@@ -141,6 +141,9 @@ bool Engine::press_make(Pressing& p) {
 void Engine::press_done(Pressing& p) {
   auto& tr = track(p.t);
   auto* src = tr.source();
+  if (tr.under.size() >= kUnder) tr.under.erase(tr.under.begin());
+  tr.under.push_back({p.made, tr.tape.audio, tr.tape.beats, std::move(tr.lift)});
+  tr.lift = Lift{};
   tr.lift.pattern = std::make_shared<Pattern>(tr.pattern);
   tr.lift.gen_mode = tr.gen.v[0];
   tr.lift.engine = src ? std::string(src->id()) : "";
@@ -179,7 +182,11 @@ bool Engine::lift(int t, bool* steps_back) {
   auto& tr = track(t);
   if (steps_back) *steps_back = false;
   if (tr.tape.empty()) return false;
-  tr.tape.audio.swap(tr.tape.was); std::swap(tr.tape.beats, tr.tape.was_beats);
+  Under below;
+  for (size_t i = tr.under.size(); i-- > 0;)
+    if (tr.under[i].top == tr.tape.audio) { below = std::move(tr.under[i]); tr.under.erase(tr.under.begin() + static_cast<std::ptrdiff_t>(i)); break; }
+  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats;
+  tr.tape.audio = below.audio; tr.tape.beats = below.beats;
   tr.tape.fade = kTapeFade;
   tr.tape.layers = tr.tape.empty() ? 0 : std::max(1, tr.tape.layers - 1);
   auto* src = tr.source();
@@ -188,15 +195,19 @@ bool Engine::lift(int t, bool* steps_back) {
     for (const auto& row : tr.pattern.rows) for (const auto& s : row) busy |= s.on;
     if (!busy) { tr.pattern = *tr.lift.pattern; tr.gen.v[0] = tr.lift.gen_mode; if (steps_back) *steps_back = true; }
   }
-  tr.lift = Lift{};
+  tr.lift = std::move(below.lift);
   return true;
 }
 
 void Engine::load_tape(int t, dsp::SamplePtr s, int bars) {
   auto& tr = track(t);
+  if (!tr.tape.empty()) {
+    if (tr.under.size() >= kUnder) tr.under.erase(tr.under.begin());
+    tr.under.push_back({s, tr.tape.audio, tr.tape.beats, std::move(tr.lift)});
+  }
   tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats;
   tr.tape.audio = std::move(s);
-  tr.tape.beats = bars * 4.0;
+  tr.tape.beats = bars * bar();
   tr.tape.layers = 1; tr.tape.on = true; tr.tape.level = 1.0f;
   tr.tape.fade = kTapeFade;
   tr.lift = Lift{};

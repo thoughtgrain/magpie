@@ -28,13 +28,19 @@ intro = ROOT / "releases" / f"{tag}.md"
 whole = (intro.read_text().strip() + "\n\n" if intro.exists() else "") + found[1].strip()
 body = re.sub(r"\]\(docs/([\w-]+)\.md(#[\w-]+)?\)", lambda m: f"]({SITE}/spec/{m[1]}/{m[2] or ''})", whole)
 digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+more_path = zip_path.with_name(f"magpie-{tag[1:]}-songs-and-sounds.zip")
+if not more_path.exists():
+    sys.exit(f"{more_path.name} isn't beside {zip_path.name}: make package makes both")
+size = lambda p: f"{p.stat().st_size / 1e6:.0f} MB" if p.stat().st_size >= 1e6 else f"{p.stat().st_size / 1e3:.0f} KB"
 print(f"""{body}
 
 ## Install it
 
-1. Download **{zip_path.name}** below and unzip it.
+1. Download **{zip_path.name}** ({size(zip_path)}) below and unzip it. It's all MAGPIE needs.
 2. Back up your card, then copy what's inside to the top of it.
 3. Follow `MAGPIE-README.txt`, which has the steps for firmware 1.4, 1.3.0.12 and SampleBoot.
+
+**Want something to play with?** **{more_path.name}** ({size(more_path)}) has three whole songs, drum loops, blips and wavetables. Its `SONGS-AND-SOUNDS.txt` says where they go.
 
 **Updating?** Replace `autorun.sh` and the `autorun` folder. Don't replace your `MAGPIE` folder, or your projects go with it: copy what you want from the new one into it.
 
@@ -42,4 +48,5 @@ Unofficial, and at your own risk: it can void your warranty. MAGPIE runs from th
 
 [Try it in your browser]({SITE}/play/) · [Docs]({SITE}/spec/) · [Report a problem]({REPO}/issues)
 
-SHA-256 of the zip: `{digest}`""")
+SHA-256 of `{zip_path.name}`: `{digest}`  
+SHA-256 of `{more_path.name}`: `{hashlib.sha256(more_path.read_bytes()).hexdigest()}`""")

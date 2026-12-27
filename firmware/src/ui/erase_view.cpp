@@ -1,10 +1,12 @@
 // ERASE: hold it and press the thing that should go. SHIFT + - brings any of it back.
 //
-//   PAD BANK, SAMPLE   the track: its sound, steps, effects, mix and tape
+//   PAD BANK           the track: its sound, steps, effects, mix and tape
+//   SAMPLE             its sound, with the effects
 //   SEQ                its steps
 //   KNOB FX            its effects, out of the chain
 //   MUTE               its mix, back to normal
 //   SAMPLE RECORD      its tape
+//   SEQ RECORD         what I played that SHIFT + SEQ RECORD would keep
 //   a pad on SOUND     every step that plays that drum or note; in STEPS, that step
 //   a knob             that setting, back to where it started
 #include "core/params.hpp"
@@ -13,11 +15,12 @@
 
 namespace magpie {
 
-void App::keep_track(const char* what) {  // engine lock held
-  auto& tr = e_.track(t_);
+void App::keep_track(const char* what, int t) {  // engine lock held
+  if (t < 0) t = t_;
+  auto& tr = e_.track(t);
   Edit u;
-  u.t = t_;
-  u.sound = std::make_shared<engine::SceneSound>(e_.sound_of(t_));
+  u.t = t;
+  u.sound = std::make_shared<engine::SceneSound>(e_.sound_of(t));
   u.sends = tr.mix.send;
   u.pattern = std::make_shared<engine::Pattern>(tr.pattern);
   u.gen = std::make_shared<engine::Gen>(tr.gen);
@@ -55,7 +58,7 @@ void App::clear_track() {
   for (int& n : held_notes_) if (n != -9999) { e_.note_off(t_, n); n = -9999; }
   if (!tr.tape.empty()) { e_.clear_tape(t_); undo_.back().tape = true; }
   e_.restore(with_fresh_effects(e_.sound_of(t_), true));
-  tr.pattern = engine::Pattern{};
+  tr.pattern = e_.fresh_pattern();
   tr.gen = engine::Gen{};
   tr.scale = -1;
   const bool playing = tr.mix.playing;
@@ -65,6 +68,50 @@ void App::clear_track() {
   last_key_note_ = engine::kNoNote; last_key_text_.clear();
   for (auto& k : knob_) k = Pickup{};
   say("TRACK " + std::to_string(t_ + 1) + " IS CLEAR · SHIFT + − BRINGS IT BACK", 2200);
+}
+
+// ERASE + SAMPLE: only what SAMPLE shows. The steps, the mix and the tape wait for the next sound.
+void App::clear_sound() {
+  auto g = e_.lock();
+  auto& tr = e_.track(t_);
+  auto* s = tr.source();
+  if (s && s->recording()) { say("STOP THE TAKE FIRST"); return; }
+  if (!s || s->id() == "empty") { say("TRACK " + std::to_string(t_ + 1) + " HAS NO SOUND · PAD BANK CLEARS THE REST", 1600); return; }
+  let_go_of_step();
+  keep_track("CLEAR SOUND");
+  for (int& n : held_notes_) if (n != -9999) { e_.note_off(t_, n); n = -9999; }
+  for (size_t p = 0; p < tr.lane.size(); ++p) tr.pattern.replaced_pos(static_cast<int>(p));  // steps' own values were for that sound
+  e_.restore(with_fresh_effects(e_.sound_of(t_), true));
+  pos_ = 0; hand_n_ = 0; chop_ = levels_ = false; panel_ = Panel::None;
+  tr.arp.on = false; tr.arp.clear();
+  last_key_note_ = engine::kNoNote; last_key_text_.clear();
+  for (auto& k : knob_) k = Pickup{};
+  say("TRACK " + std::to_string(t_ + 1) + "'S SOUND IS GONE, ITS STEPS STAY · SHIFT + − UNDOES", 2200);
+}
+
+void App::erase_scene(int s) {  // engine lock held
+  const std::string name = "SCENE " + std::to_string(s + 1);
+  if (locked_[static_cast<size_t>(s)]) { say("SCENE IS LOCKED"); return; }
+  if (!e_.scene_stored(s)) { say(name + " IS EMPTY", 900); return; }
+  Edit u;
+  u.t = t_; u.scene_i = s; u.what = "ERASE";
+  u.scene = std::make_shared<engine::Scene>(std::move(e_.scene(s)));
+  undo_.push_back(std::move(u));
+  if (undo_.size() > 64) undo_.erase(undo_.begin());
+  redo_.clear();
+  edit_target_ = nullptr;
+  e_.clear_scene(s);
+  say("CLEARED " + name + " · SHIFT + − BRINGS IT BACK", 1500);
+}
+
+void App::keep_song(const char* what) {  // engine lock held
+  Edit u;
+  u.t = t_; u.what = what;
+  u.song = std::make_shared<std::vector<engine::SongPart>>(e_.song);
+  undo_.push_back(std::move(u));
+  if (undo_.size() > 64) undo_.erase(undo_.begin());
+  redo_.clear();
+  edit_target_ = nullptr;
 }
 
 void App::clear_effects() {
@@ -138,7 +185,7 @@ std::string App::erase_text() const {
     case View::Scene: here = "PAD: THAT SCENE"; break;
     default: here = "PRESS WHAT SHOULD GO"; break;
   }
-  return here + " · SEQ: ALL STEPS · KNOB FX: EFFECTS · PAD BANK: THE WHOLE TRACK";
+  return here + " · SAMPLE: THE SOUND · SEQ: ALL STEPS · KNOB FX: EFFECTS · PAD BANK: THE WHOLE TRACK";
 }
 
 }  // namespace magpie

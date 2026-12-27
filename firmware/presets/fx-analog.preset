@@ -1,0 +1,79 @@
+# ANALOG
+from ANALOG
+
+name THREE KNOBS
+set TIME 1/8
+set FDBK 40
+set DRIVE 20
+set MOD 0
+set WET 30
+
+name DARK DUB
+set TIME 3/16
+set FDBK 68
+set DRIVE 45
+set TONE -35
+set MOD 15
+set RATE 0.3
+set WET 36
+
+name SLAP
+set TIME 1/32
+set FDBK 12
+set DRIVE 30
+set TONE 20
+set MOD 0
+set WET 34
+
+name CHORUS ECHO
+set TIME 1/8
+set FDBK 38
+set DRIVE 15
+set MOD 60
+set RATE 0.8
+set SPREAD WIDE
+set WET 34
+
+name SIDE TO SIDE
+set TIME 1/8
+set FDBK 55
+set DRIVE 25
+set TONE 10
+set MOD 20
+set SPREAD PING
+set WET 32
+
+name LONG AND DIM
+set TIME 1/4
+set FDBK 60
+set DRIVE 30
+set TONE -10
+set MOD 30
+set RATE 0.2
+set SPREAD WIDE
+set WET 32
+
+name SEASICK
+set TIME 3/16
+set FDBK 50
+set DRIVE 30
+set MOD 100
+set RATE 2.5
+set WET 38
+
+name PUSHED HARD
+set TIME 1/8
+set FDBK 60
+set DRIVE 90
+set TONE 15
+set MOD 10
+set WET 34
+
+name RUNS AWAY
+set TIME 3/16
+set FDBK 96
+set DRIVE 60
+set TONE -20
+set MOD 20
+set RATE 0.4
+set WET 28

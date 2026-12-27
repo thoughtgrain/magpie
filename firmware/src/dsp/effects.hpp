@@ -1,7 +1,8 @@
 // Effects: the four core stages and the insert library. Effects process in place.
-// The 23 inserts share seven implementations by family; each reads only the
+// The 25 inserts share seven implementations by family; each reads only the
 // parameters its map page has.
 #pragma once
+#include <cstring>
 #include <array>
 
 #include "dsp/device.hpp"
@@ -52,7 +53,7 @@ class Drive final : public Device {
   void visual(Visual& v) const override;
 
  private:
-  int drive_, compress_, crush_, tilt_, noise_, ndecay_, ntone_, wet_;
+  int drive_, compress_, crush_, tilt_, noise_, ndecay_, ntone_, wet_, match_;
   Follower env_, trans_;
   OnePole low_l_, low_r_, nlp_;
   float noise_env_ = 0, hold_l_ = 0, hold_r_ = 0, crush_ph_ = 0;
@@ -76,6 +77,47 @@ class Echo final : public Device {
   bool freeze_ = false;
 };
 
+// ANALOG's chain of buckets, for one side. A real one squeezes the sound on the way in and opens it
+// up again on the way out, so its own hiss stays under the music: one follower for each.
+struct Bucket {
+  Follower in, out;
+  Svf dark[2];
+};
+
+// Two springs of different lengths, at half the sample rate: they have nothing to say above 5 kHz. Each of the
+// 60 stages holds low notes back less than high ones, so a click comes out as a chirp, and more so every
+// time it goes round. The stages run in four groups at once, a sample apart, which is eight sums side by
+// side: a sixth of the work of one after another.
+struct Springs {
+  static constexpr size_t kDeep = 15, kWide = 8;  // four groups for each spring
+  typedef float Four __attribute__((vector_size(16)));
+  struct Eight {  // two of the chip's own fours
+    Four lo, hi;
+    friend Eight operator*(float a, const Eight& b) { return {a * b.lo, a * b.hi}; }
+    friend Eight operator+(const Eight& a, const Eight& b) { return {a.lo + b.lo, a.hi + b.hi}; }
+    friend Eight operator-(const Eight& a, const Eight& b) { return {a.lo - b.lo, a.hi - b.hi}; }
+  };
+  std::array<std::array<Eight, kDeep>, 2> held{};  // two samples back, for each stage
+  std::array<float, kWide> x{};
+  std::array<Delay, 2> line;
+  std::array<OnePole, 2> damp;
+  std::array<Wander, 2> sway;
+  std::array<float, 2> back{};
+  size_t at = 0;
+  void tick(float in, float a, const float* samples, const float* gain, Rng& rng) {
+    for (size_t k = 0; k < 2; ++k) x[k * 4] = softclip(in - back[k] * gain[k]);
+    Eight v;
+    std::memcpy(&v, x.data(), sizeof v);
+    for (auto& w : held[at ^= 1]) { const Eight n = v - a * w; v = a * n + w; w = n; }
+    std::memcpy(x.data(), &v, sizeof v);
+    for (size_t k = 0; k < 2; ++k) {
+      line[k].push(damp[k].lp(x[k * 4 + 3]));
+      back[k] = line[k].read(samples[k] + 1.5f * sway[k].tick(rng));
+    }
+    for (size_t i = kWide - 1; i > 0; --i) x[i] = x[i - 1];  // each group hands on to the next
+  }
+};
+
 // Insert families.
 class InsertFx final : public Device {
  public:
@@ -94,6 +136,8 @@ class InsertFx final : public Device {
   void dirt(float* l, float* r, int n);
   void delay(float* l, float* r, int n, const Ctx& c);
   void reverb(float* l, float* r, int n);
+  void analog(float* l, float* r, int n, const Ctx& c);
+  void spring(float* l, float* r, int n);
   std::array<Svf, 8> svf_{};
   float key_ = 60;  // KEYTRK: the note the filter is following
   std::array<Delay, 2> dl_{};
@@ -102,6 +146,8 @@ class InsertFx final : public Device {
   std::array<float, 24> ap_{};  // phaser allpass states, 12 per channel
   Follower fol_, fol2_;
   Fdn fdn_;
+  std::array<Bucket, 2> buckets_{};
+  std::unique_ptr<Springs> springs_;  // only SPRING has them
   Rng rng_{55};
   double phase_ = 0;
   // For the picture: peak in and out over the last ~0.75 s (4 periods per slot),

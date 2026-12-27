@@ -92,3 +92,31 @@ name MICRO LOOP
 set LENGTH 1/32
 set XFADE 10
 set TAPE 5
+
+name SIXTEEN BARS
+set LENGTH 16/1
+set SPEED 1
+set TAPE 60
+set SOS 0
+
+name TWO BARS, LAYERED
+set LENGTH 2/1
+set SPEED 1
+set SOS -6
+
+name FOUR BARS, LAYERED
+set LENGTH 4/1
+set SPEED 1
+set SOS -6
+
+name SLOW BED, LAYERED
+set LENGTH 4/1
+set SPEED 0.5
+set SOS -6
+set XFADE 30
+
+name SOFT EDGES
+set LENGTH 2/1
+set SPEED 1
+set SOS -20
+set XFADE 60

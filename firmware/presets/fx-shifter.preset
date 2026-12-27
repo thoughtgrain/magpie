@@ -28,3 +28,16 @@ set SHIFT 3
 set RATE 1/2
 set DEPTH 60
 set WET 60
+
+name FIFTH OVER
+set SHIFT 7
+set WET 35
+
+name HALF STEP HAZE
+set SHIFT 1
+set SPREAD 100
+set WET 30
+
+name LOW GROWL
+set SHIFT -12
+set WET 40

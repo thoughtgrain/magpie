@@ -9,6 +9,7 @@ namespace magpie::params {
 
 // Settings a device can have: five pages of six on the screen.
 inline constexpr int kMaxParams = 30;
+inline constexpr int kLaterPage = 80;      // slots from here are a file's knobs after its LATER line: a page of their own
 inline constexpr int kEqPage = 90;         // slots from here are the EQ page: LOW, MID, HIGH, LOW CUT, MID HZ, HIGH CUT
 inline constexpr int kEnvelopePage = 100;  // slots from here on are the ENVELOPE page: ENVELOPE, ATTACK, DECAY, SUSTAIN, RELEASE and one more
 

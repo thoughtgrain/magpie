@@ -1,0 +1,47 @@
+# REEDS: a Wurlitzer, from soft to growling.
+from REEDS.SYN
+
+name WURLITZER
+is KEYS
+set BITE 50
+set VOICE 50
+set RING 100
+set KNOCK 50
+set TREM 0
+set SPEED 5.5
+
+name WURLI TREMOLO
+is KEYS
+set BITE 48
+set VOICE 50
+set RING 105
+set KNOCK 45
+set TREM 55
+set SPEED 5.6
+
+name WURLI GROWL
+is KEYS
+set BITE 90
+set VOICE 42
+set RING 95
+set KNOCK 65
+set TREM 0
+set SPEED 5.5
+
+name SOFT REEDS
+is KEYS
+set BITE 22
+set VOICE 66
+set RING 115
+set KNOCK 25
+set TREM 20
+set SPEED 5
+
+name SHORT REEDS
+is KEYS
+set BITE 60
+set VOICE 45
+set RING 28
+set KNOCK 80
+set TREM 0
+set SPEED 5.5

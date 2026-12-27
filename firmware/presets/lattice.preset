@@ -169,7 +169,7 @@ touch HOLD 0
 touch PRESS 40
 touch INTO VIBRTO
 
-name SOFT PAD
+name SINE PAD
 is PAD
 set APX 0
 set DRIFT 2
@@ -185,6 +185,164 @@ set RELEASE 1600
 set LEVEL -3.5
 touch HOLD 0
 touch PRESS 0
+
+name DX BASS
+is BASS
+set APX 0
+set DRIFT 2
+set ENVELOPE ADSR
+set MODEL FM
+set TIMBRE 1
+set COLOR 58
+set MORPH 25
+set DETUNE 2
+set VELOCITY 80
+set ATTACK 0
+set DECAY 420
+set SUSTAIN 25
+set RELEASE 90
+set LEVEL -4.5
+touch HIT 80
+touch HOLD 0
+touch PRESS 0
+
+name BALLAD KEYS
+is KEYS
+set APX 0
+set DRIFT 2
+set ENVELOPE ADSR
+set MODEL FM
+set TIMBRE 7
+set COLOR 13
+set MORPH 5
+set DETUNE 9
+set VELOCITY 85
+set ATTACK 2
+set DECAY 2600
+set SUSTAIN 15
+set RELEASE 600
+set LEVEL -7
+touch HIT 80
+touch HOLD 0
+touch PRESS 0
+
+name FM CLAV
+is KEYS
+set APX 0
+set DRIFT 2
+set ENVELOPE ADSR
+set MODEL FM
+set TIMBRE 3
+set COLOR 52
+set MORPH 30
+set DETUNE 2
+set VELOCITY 80
+set ATTACK 0
+set DECAY 340
+set SUSTAIN 5
+set RELEASE 60
+set LEVEL -4
+touch HIT 70
+touch HOLD 0
+touch PRESS 0
+
+name GLOCKENSPIEL
+is MALLET
+set APX 0
+set DRIFT 2
+set ENVELOPE ADSR
+set MODEL FM
+set TIMBRE 5
+set COLOR 16
+set MORPH 0
+set DETUNE 0
+set VELOCITY 70
+set ATTACK 0
+set DECAY 1200
+set SUSTAIN 0
+set RELEASE 900
+set LEVEL -6.5
+touch HOLD 0
+touch PRESS 0
+
+name PIZZICATO
+is PLUCK
+set APX 0
+set DRIFT 2
+set ENVELOPE ADSR
+set MODEL PLUCK
+set COLOR 14
+set MORPH 5
+set DETUNE 6
+set VELOCITY 85
+set ATTACK 0
+set DECAY 220
+set SUSTAIN 0
+set RELEASE 140
+set LEVEL 6
+touch HOLD 0
+touch PRESS 0
+
+name FM BRASS
+is LEAD
+set APX 0
+set DRIFT 2
+set ENVELOPE ADSR
+set MODEL FM
+set TIMBRE 1
+set COLOR 66
+set MORPH 8
+set DETUNE 12
+set VELOCITY 70
+set ATTACK 110
+set DECAY 900
+set SUSTAIN 95
+set RELEASE 160
+set LEVEL -7
+touch HIT 60
+touch HOLD 0
+touch PRESS 70
+touch INTO BRIGHT
+
+name REED ORGAN
+is KEYS
+set APX 0
+set DRIFT 2
+set ENVELOPE ADSR
+set MODEL FM
+set TIMBRE 2
+set COLOR 34
+set MORPH 60
+set DETUNE 7
+set VELOCITY 20
+set ATTACK 40
+set DECAY 600
+set SUSTAIN 100
+set RELEASE 150
+set LEVEL -7
+touch HOLD 0
+touch PRESS 40
+touch INTO VIBRTO
+
+name WIDE PAD
+is PAD
+set APX 0
+set DRIFT 2
+set ENVELOPE ADSR
+set MODEL KEYS
+set TIMBRE 2
+set COLOR 22
+set MORPH 45
+set DETUNE 26
+set VELOCITY 40
+set ATTACK 700
+set DECAY 2500
+set SUSTAIN 85
+set RELEASE 2200
+set LEVEL -6.5
+touch HOLD 20
+touch PRESS 40
+touch INTO BRIGHT
 
 # And the ones that show what this engine is good at.
 name KALIMBA
@@ -249,7 +407,7 @@ touch HOLD 0
 touch PRESS 40
 touch INTO VIBRTO
 
-name WARM PAD
+name HAZE PAD
 is PAD
 set MODEL SOFT
 set COLOR 38
@@ -347,7 +505,7 @@ touch INTO OCTAVE
 touch HOLD 60
 touch PRESS 60
 
-name HARP
+name SMALL HARP
 is PLUCK
 set MODEL PLUCK
 set COLOR 48
@@ -410,23 +568,6 @@ touch HIT 80
 touch HOLD 0
 touch PRESS 40
 touch INTO VIBRTO
-
-name ORGAN HUM
-is KEYS
-set MODEL SOFT
-set COLOR 22
-set MORPH 0
-set ATTACK 25
-set DECAY 6000
-set RELEASE 180
-set APX 0
-set DETUNE 5
-set DRIFT 6
-set VELOCITY 0
-set LEVEL -7
-touch INTO VIBRTO
-touch HOLD 0
-touch PRESS 70
 
 name BENT STRINGS
 is PAD

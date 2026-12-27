@@ -2,14 +2,16 @@
 from DRIVE
 
 name WARMTH
-set DRIVE 18
+set DRIVE 14
 set COMPRESS 15
 set WET 100
+set MATCH 100
 
 name GLUE
 set DRIVE 12
 set COMPRESS 50
 set WET 100
+set MATCH 70
 
 name DRUM CRUNCH
 set DRIVE 45
@@ -53,4 +55,19 @@ name RUBBLE
 set DRIVE 90
 set COMPRESS 60
 set CRUSH 55
+set WET 85
+
+name PARALLEL SMASH
+set DRIVE 45
+set COMPRESS 70
+set WET 40
+
+name LOUDER, NOT DIRTY
+set DRIVE 6
+set COMPRESS 45
+set WET 100
+
+name GUITAR AMP
+set DRIVE 60
+set COMPRESS 25
 set WET 85
