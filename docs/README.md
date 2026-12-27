@@ -25,7 +25,7 @@ MAGPIE is firmware for the Akai MPC Sample: four tracks of drums, synths and sam
 20. [A jazz blues, and the band it needed](20-blue-magpie.md): a third song, with an organ, a bass, a shaker and a brush written on the way
 21. [Tutorial: write a drum](21-tutorial-drum.md): a wooden block, one line at a time
 22. [Under the hood](22-under-the-hood.md): how the clever parts work, for when you want to know
-23. [Finding your way around the code](23-the-code.md): a map for changing MAGPIE itself: which file does what, the rules, and how to test it
+23. [Working on the code](23-the-code.md): for changing MAGPIE itself. A first session to follow, what to read and in what order, how to make a change, and where things are
 
 And the [sources](sources.md).
 

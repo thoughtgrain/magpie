@@ -80,11 +80,11 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 
 ## How it's built
 
-For finding your way around it, start with [the map](../docs/23-the-code.md).
+**New to the code? Start with [Working on the code](../docs/23-the-code.md).** It walks you through a first change, and says what to read and in what order. This table is for looking things up.
 
 | Path | Job |
 | --- | --- |
-| `src/main.cpp` | Two threads: audio (SCHED_FIFO, off core 0, 128-frame periods) and UI (the panel and a 20 fps screen) |
+| `src/main.cpp` | Starts everything on the unit. Two threads that matter, audio (SCHED_FIFO, off core 0, 128-frame periods) and UI (what the panel sends, and a 20 fps screen), and smaller ones for the panel, the screen and MIDI |
 | `src/hal/surface.*` | The control surface over rawmidi: pads with poly aftertouch, 24 buttons, K1–K3, MAIN VOLUME, FADER, ENCODER, button lights, pad colours |
 | `src/hal/audio.*` | ALSA through kernel ioctls (no libasound): 44.1 kHz, S32_LE, stereo, in and out |
 | `src/hal/display.*` | The 320 × 240 canvas, `/dev/fb0` output, dirty rectangles, PNG for the simulator |
