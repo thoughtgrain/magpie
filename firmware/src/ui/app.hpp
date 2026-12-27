@@ -197,6 +197,10 @@ class App {
   struct Gang { int64_t at = -10000; int t = -1, row = -1, which = -1; float from = 0; std::array<float, engine::kSteps> was{}; } gang_;
   int write_skip_ = 0;                         // SEQ RECORD, stopped: steps left empty after each. 4: RANDOM, 5: TO SUIT
   int next_step(int idx, int len);
+  // The pattern a step later or earlier, going round. ONE STEP: only that one, changing places with what's there.
+  // On drums it's the drum I'm on; EVERYTHING: the whole track.
+  void move_steps(int by, bool everything = false);
+  int64_t moved_at_ = -10000;
   static constexpr int kSkips = 6;
   void swap_sound(int t);                      // PAD BANK + pads 5-8
   struct Tuned { dsp::Device* d = nullptr; int param = -1, voice = -1; float was = 0, now = 0; } tuned_;  // 16 LEVELS, TUNE on a drum or a piece

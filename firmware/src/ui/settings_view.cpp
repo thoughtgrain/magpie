@@ -36,7 +36,7 @@ const std::vector<MenuGroup>& menu() {
       {"SOUND", "THIS TRACK'S", {{"PRESETS", "S+B3", 114}, {"TOUCH", "SOUND, B2", 108}, {"SECOND SOUND", "SOUND, B2x2", 112}, {"THE OTHER SOUND: A, B", "BANK+PAD 5-8", 143}, {"LEAN: PRESSURE", "SOUND, B2x3", 113},
           {"ENVELOPE", "SOUND, B2x4", 117}, {"EQ: THIS SOUND", "SOUND, B2x5", 127}, {"SCALE", "16 LEVELS,K2", 126}, {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119},
           {"SOUND TO ALL SCENES", "SEQ,S+B2", 111}, {"SOUND TO FILE", "", 131}, {"CLEAR TRACK", "ERASE+BANK", 124}}},
-      {"STEPS", "THE PATTERN", {{"STEP EDIT", "S+SEQ", 123}, {"TIME CORRECT", "S+PAD 14", 14}, {"PATTERN ×2", "S+PAD 3", 3}, {"PATTERN ÷2", "S+PAD 2", 2},
+      {"STEPS", "THE PATTERN", {{"STEP EDIT", "S+SEQ", 123}, {"MOVE STEPS LATER", "S+ENCODER", 144}, {"MOVE STEPS EARLIER", "S+ENCODER", 145}, {"TIME CORRECT", "S+PAD 14", 14}, {"PATTERN ×2", "S+PAD 3", 3}, {"PATTERN ÷2", "S+PAD 2", 2},
           {"DOUBLE SPEED", "S+PAD 7", 7}, {"HALF SPEED", "S+PAD 6", 6}, {"SLICES TO STEPS", "", 137}, {"CLEAR STEPS", "ERASE+SEQ", 125}}},
       {"PLAYING", "PADS, FADER", {{"CONTINUE", "S+PLAY", 106}, {"FLEX BEAT", "S+PAD FX", 104}, {"FADER JOB, HERE", "S+PAD 9", 9}, {"FULL LEVEL", "S+PAD 1", 1}, {"UNMUTE ALL", "S+MUTE", 107}}},
       {"SAMPLES AND TAPE", "RECORDING", {{"RECALL", "S+SMP REC", 105}, {"RESAMPLE", "S+PAD 11", 11}, {"TRIM", "S+PAD 13", 13}, {"WARP", "S+PAD 15", 15},
@@ -237,6 +237,7 @@ void App::menu_do(int code) {
     case 141: open_settings(Page::Record); break;
     case 142: open_settings(Page::Fader); break;
     case 143: swap_sound(t_); break;
+    case 144: case 145: { auto g = e_.lock(); move_steps(code == 144 ? 1 : -1, true); break; }
     case 140: ask_new(); break;
     case 122: if (view_ != View::Scene) set_view(View::Scene); break;
     case 123: open_steps(true); break;

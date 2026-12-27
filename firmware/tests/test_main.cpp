@@ -4925,6 +4925,24 @@ void test_playing_more() {
     r.send(tap(Button::B1));
     r.send({0x99, surface::kPadNotes[3], 100}); r.send(down(Button::Shift)); turn(r, 0, 76, 127); r.send(up(Button::Shift)); r.send({0x89, surface::kPadNotes[3], 0}); CHECK(chance(3) == 100 && chance(6) == 50);  // held: only it
   }
+  {  // SHIFT + ENCODER: the steps earlier or later, going round, with their own values
+    Rig r; { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); auto& p = r.e.track(0).pattern; p = engine::Pattern{}; p.length = 16; p.rows[0][0].on = p.rows[0][14].on = true; p.rows[0][14].note = 5; p.rows[0][14].vel = 0.3f; p.set_lock(14, 0, 1, -1, 0.9f); p.rows[0][20].on = true; }
+    r.send(tap(Button::Seq)); r.send(sh(cw)); r.send(sh(cw)); r.send(sh(cw));
+    const auto row = [&](int) -> engine::Pattern& { return r.e.track(0).pattern; };
+    { auto g = r.e.lock(); auto& p = row(0); CHECK(p.rows[0][3].on && p.rows[0][1].on && p.rows[0][1].note == 5 && std::fabs(p.rows[0][1].vel - 0.3f) < 1e-4f && !p.rows[0][0].on && !p.rows[0][14].on && p.rows[0][20].on); const auto* lk = p.find_lock(1, 0, 1, -1); CHECK(lk && std::fabs(lk->value - 0.9f) < 1e-4f && !p.find_lock(14, 0, 1, -1)); }
+    r.send(sh(tap(Button::Minus))); { auto g = r.e.lock(); auto& p = row(0); CHECK(p.rows[0][0].on && p.rows[0][14].on && !p.rows[0][3].on && p.find_lock(14, 0, 1, -1)); }  // one thing to undo
+    r.send(sh(ccw)); { auto g = r.e.lock(); auto& p = row(0); CHECK(p.rows[0][15].on && p.rows[0][13].on); }
+    r.send(sh(tap(Button::Seq))); for (int k = 0; k < 20; ++k) r.send(ccw); for (int k = 0; k < 13; ++k) r.send(cw); CHECK(r.app.model().view == "STEP 14"); r.send(sh(ccw));
+    { auto g = r.e.lock(); auto& p = row(0); CHECK(p.rows[0][12].on && !p.rows[0][13].on && p.rows[0][15].on && p.find_lock(12, 0, 1, -1)); } CHECK(r.app.model().view == "STEP 13");  // ONE STEP: only it
+  }
+  {  // drums: the one I'm on, with its own values; from the MENU, all of them
+    Rig r; const int tn = params::param_index(*params::find("strike"), "TUNE"); { auto g = r.e.lock(); r.e.replace(0, 0, "strike"); auto& p = r.e.track(0).pattern; p = engine::Pattern{}; p.length = 16; p.rows[0][0].on = p.rows[1][4].on = true; p.set_lock(0, 0, tn, 0, 0.2f); p.set_lock(0, 0, tn, 1, 0.7f); }
+    r.send(pad(1)); r.send(tap(Button::Seq)); r.send(sh(cw));
+    { auto g = r.e.lock(); auto& p = r.e.track(0).pattern; CHECK(p.rows[0][1].on && p.rows[1][4].on && p.find_lock(1, 0, tn, 0) && p.find_lock(0, 0, tn, 1)); }
+    r.t += 3000; r.app.tick(r.t); r.send(sh(tap(Button::EncoderPush)));
+    for (const char* want : {"STEPS", "MOVE STEPS LATER"}) { for (int k = 0; k < 20; ++k) { const auto m = r.app.model(); if (m.items[static_cast<size_t>(m.index)] == want) break; r.send(cw); } r.send(tap(Button::EncoderPush)); }
+    { auto g = r.e.lock(); auto& p = r.e.track(0).pattern; CHECK(p.rows[0][2].on && p.rows[1][5].on && p.find_lock(1, 0, tn, 1)); }
+  }
   {  // steps left empty between, and drums that find their places
     Rig r; { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); r.e.track(0).pattern = engine::Pattern{}; r.e.track(0).pattern.length = 16; }
     r.send(tap(Button::Seq)); r.send(tap(Button::SeqRecord)); r.send(sh(cw)); CHECK(r.app.overlay() == "SKIPS 1 STEP");

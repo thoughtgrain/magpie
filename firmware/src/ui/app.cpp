@@ -1015,6 +1015,7 @@ void App::encoder(int delta) {
     say(kSay[write_skip_], 1000);
     return;
   }
+  if (shift() && view_ == View::Step && !gen_page_ && step_sequenced()) { move_steps(delta); return; }
   if (shift()) { say("SHIFT + K1-K3: THE BOTTOM ROW", 900); return; }  // SHIFT is held to reach the bottom row: brushing the ENCODER then must not take me anywhere
   if (bank_held(now_)) {  // PAD BANK held: the track, or in SCENES the bank
     const int dir = delta > 0 ? 1 : -1;

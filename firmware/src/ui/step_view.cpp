@@ -264,6 +264,37 @@ void App::write_down() {  // engine lock held
   if (midi_.speak) say("STEP " + std::to_string(idx + 1) + ": " + what + (len > 1 ? " · " + std::to_string(len) + " STEPS" : "") + " · NEXT IS " + std::to_string(step_sel_ + 1), 1200);
 }
 
+void App::move_steps(int by, bool everything) {  // engine lock held
+  auto& tr = e_.track(t_);
+  if (!step_sequenced()) { say("NO STEPS ON THIS TRACK", 1200); return; }
+  const int len = tr.pattern.length;
+  if (len < 2 || by == 0) return;
+  const bool strike = tr.source()->id() == "strike", drum = strike && !everything, one = !everything && view_ == View::Step && (step_edit_ || held_step_ >= 0);
+  const int from = held_step_ >= 0 ? held_step_ : std::clamp(step_sel_, 0, len - 1), to = ((from + by) % len + len) % len, d = strike_row_;
+  auto next = std::make_unique<engine::Pattern>(tr.pattern);
+  const auto goes = [&](int s) { return one ? (s == from ? to : s == to ? from : s) : ((s + by) % len + len) % len; };
+  for (int r = 0; r < static_cast<int>(next->rows.size()); ++r) {
+    if ((drum || (one && strike)) && r != d) continue;
+    for (int s = 0; s < len; ++s) next->rows[static_cast<size_t>(r)][static_cast<size_t>(goes(s))] = tr.pattern.rows[static_cast<size_t>(r)][static_cast<size_t>(s)];
+  }
+  // A step's own values go with it. A drum takes only its own along.
+  const auto mine = [&](const engine::Lock& l) { return l.pos >= 0 && (!drum || (l.pos == 0 && l.voice == d)); };
+  for (int s = 0; s < len; ++s) for (auto& l : next->locks[static_cast<size_t>(s)]) if (mine(l)) l = engine::Lock{};
+  for (int s = 0; s < len; ++s)
+    for (const auto& l : tr.pattern.locks[static_cast<size_t>(s)])
+      if (mine(l) && !next->set_lock(goes(s), l.pos, l.param, l.voice, l.value)) { say("NO ROOM THERE FOR ITS OWN VALUES", 1200); return; }
+  if (now_ - moved_at_ > 1500) keep_steps("MOVE");  // a run of clicks is one thing to undo
+  moved_at_ = now_;
+  tr.pattern.rows = next->rows;
+  tr.pattern.locks = next->locks;
+  if (one) { step_sel_ = to; if (held_step_ >= 0) { held_step_ = to; held_edited_ = true; } step_page_ = to / engine::kPageSteps; }
+  wrote_ = -1;
+  for (auto& k : knob_) k = Pickup{};
+  e_.release_locks(t_);
+  const std::string way = by > 0 ? " LATER" : " EARLIER";
+  say(one ? "STEP " + std::to_string(from + 1) + " IS STEP " + std::to_string(to + 1) + " NOW" : drum ? std::string(params::kStrikeVoices[d].name) + ": A STEP" + way + " · THE MENU MOVES EVERY DRUM" : "THE PATTERN: A STEP" + way, 1000);
+}
+
 // Where the next thing I play goes: straight after, or with some steps left empty between.
 int App::next_step(int idx, int len) {
   const auto& tr = e_.track(t_);
