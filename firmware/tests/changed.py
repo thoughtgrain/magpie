@@ -32,7 +32,7 @@ MAP = [  # the first that fits, most particular first
     ("firmware/src/engine/", "sequencer engine_audio engine_lanes scene_sounds song same_scene tape"),
     ("firmware/src/dsp/scales", "scales"), ("firmware/src/dsp/tuning", "tuning apx scales"), ("firmware/src/dsp/", "engine_audio devices_stable touch envelopes apx"),
     ("firmware/src/modules/", "modules organ file_drums"), ("firmware/src/core/", "params"), ("firmware/gen/", "params default_project"),
-    ("firmware/tests/test_main.cpp", "TESTS"), ("firmware/tests/", ""), ("firmware/web/", ""), ("firmware/sim/", ""), ("firmware/packaging/", ""),
+    ("firmware/tests/test_", "TESTS"), ("firmware/tests/rig.hpp", "app"), ("firmware/tests/main.cpp", "app"), ("firmware/tests/", ""), ("firmware/web/", ""), ("firmware/sim/", ""), ("firmware/packaging/", ""),
     ("firmware/Makefile", ""), ("firmware/", "app"),
 ]
 WALK = ("firmware/src/ui/", "firmware/src/hal/surface")
@@ -40,9 +40,8 @@ WALK = ("firmware/src/ui/", "firmware/src/hal/surface")
 
 def edited(diff: str) -> list[str]:
     """The tests that were themselves changed, from the functions the diff is in."""
-    text = (Path(__file__).parent / "test_main.cpp").read_text()
-    names = {f: n for n, f in re.findall(r'\{"(\w+)", (test_\w+)\}', text)}
-    return [names[f] for f in dict.fromkeys(re.findall(r"^(?:@@.*@@ |\+)(?:static )?void (test_\w+)\(", diff, re.M)) if f in names]
+    names = {n for f in Path(__file__).parent.glob("test_*.cpp") for n in re.findall(r"^TEST\((\w+)\)", f.read_text(), re.M)}
+    return [n for n in dict.fromkeys(re.findall(r"^(?:@@.*@@ |\+)TEST\((\w+)\)", diff, re.M)) if n in names]
 
 
 def main() -> int:
@@ -56,7 +55,7 @@ def main() -> int:
     if args and args[0] == "--since":
         root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
         run = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, text=True, check=True).stdout.split("\n")
-        diff = "\n".join(run("diff", "-U0", args[1], "--", "firmware/tests/test_main.cpp"))
+        diff = "\n".join(run("diff", "-U0", args[1], "--", "firmware/tests"))
         args = run("diff", "--name-only", args[1]) + run("ls-files", "--others", "--exclude-standard")
     want: list[str] = []
     for path in filter(None, args):

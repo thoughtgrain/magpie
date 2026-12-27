@@ -17,10 +17,11 @@ SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/au
              src/ui/app.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/values_view.cpp src/ui/erase_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/ui/settings_view.cpp src/ui/tape_view.cpp src/ui/second_view.cpp src/ui/lean_view.cpp src/ui/preset_view.cpp src/ui/main_view.cpp src/ui/splash.cpp src/ui/envelope_view.cpp src/ui/measure.cpp src/ui/speak.cpp src/ui/keep_view.cpp src/ui/bounce_view.cpp src/ui/export_view.cpp src/ui/song_view.cpp src/ui/name_view.cpp src/ui/racks_view.cpp src/ui/copy_view.cpp src/ui/pattern_view.cpp src/ui/hands.cpp src/ui/here_view.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp src/dsp/slicers.cpp \
              src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/arp.cpp src/engine/gen.cpp src/engine/gen_print.cpp src/engine/files.cpp src/engine/disk.cpp \
              src/engine/midi_router.cpp src/engine/tape.cpp src/engine/bounce.cpp src/engine/export.cpp src/engine/racks.cpp src/hal/midi_ports.cpp src/modules/compile.cpp src/modules/run.cpp src/modules/library.cpp
-HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc)
+HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc) $(wildcard tests/*.hpp)
 WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g1 -fsanitize=address,undefined -fno-omit-frame-pointer
+TESTS     := tests/main.cpp $(wildcard tests/test_*.cpp)  # one for each area; tests/rig.hpp is what they share
 
 .PHONY: test check ready walk sim guide journey touch tour device package fonts params clean web web-check
 
@@ -29,7 +30,7 @@ build/host/dbg/%.o: %.cpp $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) $(HOST_DBG) -c $< -o $@
 
-build/host/magpie-tests: $(SRC:%.cpp=build/host/dbg/%.o) build/host/dbg/tests/test_main.o
+build/host/magpie-tests: $(SRC:%.cpp=build/host/dbg/%.o) $(TESTS:%.cpp=build/host/dbg/%.o)
 	$(CXX) $(HOST_DBG) $^ -o $@ -lpthread
 
 build/host/opt/%.o: %.cpp $(HDRS)
