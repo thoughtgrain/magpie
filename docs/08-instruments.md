@@ -16,7 +16,6 @@ An instrument is what makes a track's sound. This page is about the eight that a
 | [**SHUFFLE**](#shuffle-the-loop-rearranged) | A loop that rearranges itself and stays in time | Breaks that never repeat, or do |
 | [**MOSAIC**](#mosaic-sorted-by-ear) | The pieces of a sample, sorted by how they sound | Textures out of any recording |
 | [**CRUMBS**](#crumbs-grains) | A piece of a sample, played as a stream of tiny grains | Slowing, freezing and smearing a hit |
-
 | [**TINES, REEDS, PIANO**](#tines-reeds-and-piano) | A Rhodes, a Wurlitzer and a grand | Chords |
 
 They all go through the track's effects. Each has 20 to 32 presets, and SHIFT and B3 lists them. If none is the instrument you want, you can [write one](13-modules.md).
