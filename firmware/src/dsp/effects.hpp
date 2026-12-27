@@ -52,7 +52,7 @@ class Drive final : public Device {
   void visual(Visual& v) const override;
 
  private:
-  int drive_, compress_, crush_, tilt_, noise_, ndecay_, ntone_, wet_;
+  int drive_, compress_, crush_, tilt_, noise_, ndecay_, ntone_, wet_, match_;
   Follower env_, trans_;
   OnePole low_l_, low_r_, nlp_;
   float noise_env_ = 0, hold_l_ = 0, hold_r_ = 0, crush_ph_ = 0;

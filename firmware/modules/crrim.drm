@@ -1,0 +1,11 @@
+# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR RIM
+about  A dry rim shot, all of it over in a moment
+
+set    DECAY 14
+set    TONE  50
+set    SNAP  40
+
+knock  = sine(1522 * tune) + sine(1036 * tune) * 0.2 + sine(2700 * tune) * tone / 400
+edge   = highpass(noise(), 2500) * 0.001 ^ (age / 0.003) * snap / 100
+out    = (knock * 0.001 ^ (age / decay) + edge * 0.4) * limit(age / 0.0003, 0, 1) * 0.8

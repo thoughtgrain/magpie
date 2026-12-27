@@ -1,0 +1,9 @@
+# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR CLV
+about  Two sticks
+
+set    DECAY 50
+set    TONE  50
+set    SNAP  30
+
+out    = (sine(2573 * tune) + sine(5146 * tune) * tone / 400) * 0.001 ^ (age / decay) * limit(age / 0.0004, 0, 1) * 0.65

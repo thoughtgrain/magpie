@@ -213,7 +213,7 @@ Dual-band distortion with compression, crushing and noise.
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | DRIVE `35` | COMPRESS `20` | CRUSH `0` | TILT `MID` | NOISE `0` | N.DECAY `40` |
-| 2 | N.TONE `50` | WET `100` |  |  |  |  |
+| 2 | N.TONE `50` | WET `100` | MATCH `0` |  |  |  |
 
 **Action pads:** △ — · □ — · ⬡ — · ○ —
 

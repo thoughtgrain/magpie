@@ -219,7 +219,7 @@ DEVICES = [
      "visual": "curve",
      "pages": [page([("DRIVE", "35", .35), ("COMPRESS", "20", .2), ("CRUSH", "0", 0), ("TILT", "MID", .5)],
                     [("NOISE", "0", 0), ("N.DECAY", "40", .4), ("N.TONE", "50", .5), ("WET", "100", 1)]),
-               page()],
+               page([("MATCH", "0", 0)])],
      "actions": ["—", "—", "—", "—"]},
     # ---------------- ECHO
     {"id": "echo", "slot": "echo", "name": "ECHO", "kind": "core",

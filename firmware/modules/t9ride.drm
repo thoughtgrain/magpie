@@ -1,0 +1,13 @@
+# Made from scratch, and measured against a 909. The 909 KIT uses it.
+name   99 RID
+about  The ride cymbal of a 909
+
+set    DECAY 1050
+set    TONE  50
+set    SNAP  50
+
+dust   = highpass(noise(), 3200 + tone * 20)
+notes  = sine(3770 * tune) + sine(6300 * tune) + sine(7187 * tune) + sine(9384 * tune) + sine(9812 * tune) * 0.8 + sine(13185 * tune) * 0.6
+ping   = 0.25 * 0.001 ^ (age / 0.12) * snap / 50
+fall   = 0.001 ^ (age / (decay * 1.25)) * (1 - 0.8 * limit((age - decay * 0.72) / (decay * 0.3), 0, 1))
+out    = (dust * 0.35 + notes * 0.12) * (fall * 0.75 + ping) * limit(age / 0.0006, 0, 1)

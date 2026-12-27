@@ -1,0 +1,16 @@
+# From a rhythm box of 1978, made again from scratch and measured against one. The CR-78 presets on STRIKE use it.
+name   CR GRO
+about  The guiro: a slow scrape down and a quick one back
+
+set    DECAY 350
+set    TONE  50
+set    SNAP  50
+
+# Seven tenths of it is the slow one, a rasp every 40 ms. Then the fast one, whose rasps run together
+slow   = age < decay * 0.71
+turn   = ramp(if(slow, 18 + snap * 0.14, 118))
+rough  = ramp(if(slow, 75, 118))
+rasp   = if(slow, 0.02 ^ turn * (0.55 + 0.45 * 0.05 ^ rough), 0.35 + 0.65 * 0.1 ^ turn)
+wood   = bandpass(noise(), (4800 + tone * 20) * tune, 62)
+gate   = limit(age / 0.003, 0, 1) * limit((decay - age) / 0.01, 0, 1)
+out    = wood * rasp * gate * if(slow, 1, 0.62) * 2.6

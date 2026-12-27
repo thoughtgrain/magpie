@@ -1,0 +1,11 @@
+# Made from scratch, and measured against an 808. The 808 KIT uses it.
+name   88 BEL
+about  The cowbell of an 808
+
+set    DECAY 900
+set    TONE  50
+set    SNAP  50
+
+two    = square(558 * tune) * 0.35 + square(823 * tune)
+fall   = 0.001 ^ (age / 0.075) * (0.55 + snap / 100) + 0.14 * 0.001 ^ (age / decay)
+out    = bandpass(two, (840 + tone * 3) * tune, 34) * fall * limit(age / 0.0004, 0, 1) * 0.85
