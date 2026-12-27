@@ -76,7 +76,7 @@ FORCE is how much a softer hit is a duller one. At 0, every hit is as bright as 
 ## Step 5: keep high notes clean
 
 ```syn
-quick  = limit(hz / 9000, 0.008, 1) ^ bent
+quick  = limit(pitch / 9000, 0.008, 1) ^ bent
 ```
 
 A digital instrument can't play anything above 22,050 Hz. Ask it to, and the sound folds back down as a harsh tone that has nothing to do with the note. That's called **aliasing**. High notes get there soonest, so this gives them less bend to begin with. A low bass can go all the way.
@@ -90,9 +90,17 @@ A digital instrument can't play anything above 22,050 Hz. Ask it to, and the sou
 | **PULSE** | The whole wave at once, then wait | Clavs, electric pianos |
 | **RESO** | Several times over, fading out across each wave | Ringing sweeps |
 
-RESO is the clever one. `ramp` goes round up to 25 times inside one note, and each time through is quieter than the last. To your ear that's a filter with its resonance turned up, and there's still no filter in it. `lift` moves RESO up so that every wave begins and ends at nothing. Without it there's a jump where two waves meet, and a jump is a click, hundreds of times a second.
+RESO is the clever one. `ramp` goes round up to 25 times inside one note, and each time through is quieter than the last. To your ear that's a filter with its resonance turned up, and there's still no filter in it. `size_a` does the fading, and every wave ends at the bottom of its curve. Without that there's a jump where two waves meet, and a jump is a click, hundreds of times a second.
 
-`pick(wave, saw_a, sq_a, pul_a, a * rings)` chooses between them.
+They all work the same way with different numbers: straight to a knee, then straight to the end. So the file only works it out once, and `pick` chooses the numbers:
+
+| Line | What it is |
+| --- | --- |
+| `at_a` | How far along this wave you are. SQUARE goes round twice, once for each half |
+| `knee_a` | Where the first straight part stops |
+| `up_a` | How far through the sine it is by then |
+| `end_a` | How far through it is at the end. DOUBLE reads the sine twice, so it's 2 |
+| `size_a` | How loud this part of the wave is. Only the RESOs use it |
 
 ## Step 7: two of them
 
@@ -100,15 +108,43 @@ One wave on its own is a bit still. So the file does it all twice and adds them 
 
 `highpass(..., 15)` at the end takes out anything too low to hear. A lopsided wave can sit off-centre, and that wastes loudness.
 
-## Step 8: draw it
+## Step 8: the page after
+
+Turn past OCTAVE and there's one more page. Everything on it starts switched off:
+
+| Control | What it does |
+| --- | --- |
+| **THEN** | A second shape that takes turns with the first, one wave each. The pair takes twice as long to come round, so you also hear a note an octave down |
+| **WAVE 2** | Gives the second voice a shape of its own. It has four more than WAVE: DOUBLE (two sines), SAWPLS (half a sine, then a pulse), and RESO2 and RESO3, which fade differently |
+| **MOD** | RING multiplies the two voices where they'd normally be added. RING1 to RING3 put the second one that many octaves up first. NOISE makes the second voice jump between two pitches at random |
+| **BOUNCE** | Opens the bend again in time with the song, a bit less each time. SWEEP is how long it keeps going |
+| **ZAP** | Starts the note up to 36 semitones high and drops it into place |
+
+**Why ring modulation sounds like metal.** Multiply two waves and you hear neither of them. You get their sum and their difference, and those don't usually line up as overtones of one note. OTHER decides what you get: whole octaves stay sweet, and 1, 6 or 10 semitones clang. BLEND goes from the first voice alone to all ring.
+
+**The bounce** is three lines:
+
+```syn
+turns  = since / one_is
+into   = turns - floor(turns)
+opens  = if(turns < 1, 1, min(into / 0.12, 1)) * (1 - into) ^ 2
+```
+
+`one_is` is how long one bounce lasts, worked out from `beat`. `into` goes from 0 to 1 over each one. The `min(into / 0.12, 1)` opens it over a moment, because a bend that jumps can click.
+
+These knobs come after a line that says `later` in the file. [The reference](13-modules.md) says what that's for.
+
+A CZ made its eight waves with sums too, so these can be checked against [a description of its sound chip](https://github.com/mamedev/mame/blob/master/src/devices/sound/upd933.cpp). With the same amount of bend, each overtone here is within 0.3 dB of what the chip makes, and that's from the chip rounding to whole numbers.
+
+## Step 9: draw it
 
 The landscape on the screen is one line at the end of the file, and it's optional:
 
 ```syn
-picture stack one * (1 - lift / 2) across a  through moving 1 to 0  height -1.05 to 1.05
+picture stack one across a  through moving 1 to 0  height -1.05 to 1.05
 ```
 
-It reads like a sentence. Draw `one`, the first wave, **across** `a`, which is one trip along it. Then do it again and again, going **through** `moving` from 1, where the note starts, to 0, where it ends up. Each time is a ridge further back. (`1 - lift / 2` only brings RESO down to the same size as the rest.)
+It reads like a sentence. Draw `one`, the first wave, **across** `a`, which is one trip along it. Then do it again and again, going **through** `moving` from 1, where the note starts, to 0, where it ends up. Each time is a ridge further back.
 
 `moving` is the line from step 3 that says how far the note has settled. So the lit ridge is where the note is *now*, and as you hold one it moves back through the landscape.
 
@@ -139,54 +175,90 @@ knob   OTHER  -12 to 12   start 0    semitones
 knob   BLEND  0 to 100    start 40   %
 knob   OCTAVE -2 to 2     start 0    whole
 
+# The odd half of a CZ. All of it starts switched off, and has a page of its own
+later
+choice THEN   OFF, SAW, SQUARE, PULSE, DOUBLE, SAWPLS
+choice WAVE 2 SAME, SAW, SQUARE, PULSE, RESO, DOUBLE, SAWPLS, RESO2, RESO3
+choice MOD    OFF, RING, RING1, RING2, RING3, NOISE
+choice BOUNCE OFF, 1/4, 1/8, 1/8T, 1/16, 1/16T
+knob   ZAP    0 to 36     start 0    semitones
+
 # How bent it is: up over RISE, down over SWEEP, and never below STAYS
 ms     = age * 1000
-moving = if(ms < rise, ms / rise, 0.05 ^ ((ms - rise) / sweep))
+since  = max(ms - rise, 0)
+falls  = 0.05 ^ (since / sweep)
+
+# BOUNCE: down and up again in time with the song, a bit less each time
+one_is = pick(bounce, 1, 1, 0.5, 0.333333, 0.25, 0.166667) * beat * 1000
+turns  = since / one_is
+into   = turns - floor(turns)
+opens  = if(turns < 1, 1, min(into / 0.12, 1)) * (1 - into) ^ 2
+wow    = opens * falls ^ 0.25
+
+moving = if(ms < rise, ms / rise, if(bounce > 0, wow, falls))
 amount = mix(stays, 100, moving * 100) / 100
 power  = mix(100, hit * 100, force) / 100
 bent   = limit(bend / 100 * amount * power + press * lean / 100, 0, 1)
 
-# How fast the note goes, with OCTAVE
-hz     = note * 2 ^ octave
+# How fast the note goes, with OCTAVE. ZAP starts it high, and it falls in a moment
+pitch  = note * 2 ^ octave
+drop   = max(1 - ms / 160, 0)
+hz     = pitch * semitones(zap * drop * drop)
+far    = 2 ^ if(mod > 1 and mod < 5, mod - 1, 0)
 
 # How much of the wave the quick part gets. 1 is a plain sine, and tiny is bright.
 # High notes stop sooner, so they stay clean.
-quick  = limit(hz / 9000, 0.008, 1) ^ bent
-corner = quick / 2
-rings  = 1 + bent * limit(6000 / hz, 1, 24)
+quick  = limit(pitch / 9000, 0.008, 1) ^ bent
+rings  = 1 + bent * limit(6000 / pitch, 1, 24)
+swap   = then - if(then > 3, 0, 1)
 
-# RESO begins each wave from nothing, so there's no jump where they meet
-lift   = if(wave == 3, 1, 0)
+# The first wave. Every shape is the same journey: straight to a knee, then straight to the end.
+# KNEE is when it gets there and UP is how far through the sine it is by then. SIZE fades the RESOs out.
+a2     = ramp(hz / 2) * 2
+a      = a2 - floor(a2)
+is_a   = if(then > 0, if(a2 >= 1, swap, wave), wave)
+at_a   = pick(is_a, a, a * 2 - floor(a * 2), a, a, a, max(a * 2 - 1, 0), a, a)
+knee_a = pick(is_a, quick / 2, quick, quick, 1, quick / 2, quick, 1, 1)
+up_a   = pick(is_a, 0.5, 1, 1, rings, 1, 1, rings, rings)
+end_a  = pick(is_a, 1, 1, 1, rings, 2, 1, rings, rings)
+read_a = if(at_a < knee_a, at_a * up_a / knee_a, up_a + (at_a - knee_a) * (end_a - up_a) / (1.00001 - knee_a))
+read_a = if(is_a == 1, (floor(a * 2) + read_a) / 2, if(is_a == 5, min(a, 0.5) + read_a / 2, read_a))
+size_a = pick(is_a, 1, 1, 1, 1 - a, 1, 1, 1 - abs(a * 2 - 1), min(2 - a * 2, 1))
+one    = (1 - sin(2 * pi * read_a + pi / 2)) * size_a - 1
 
-# The first wave
-a      = ramp(hz)
-half_a = floor(a * 2)
-saw_a  = if(a < corner, a * 0.5 / corner, 0.5 + (a - corner) * 0.5 / (1 - corner))
-sq_a   = (half_a + min((a * 2 - half_a) / quick, 1)) / 2
-pul_a  = min(a / quick, 1)
-bent_a = pick(wave, saw_a, sq_a, pul_a, a * rings)
-one    = (lift - sin(2 * pi * bent_a + pi / 2)) * if(wave == 3, 1 - a, 1)
+# The second, a little out of tune or some way off
+quik_b = limit(pitch * far / 9000, 0.008, 1) ^ bent
+# (NOISE jumps it up 32 semitones and back at random, 5,000 times a second, as the chip in a CZ did)
+jumps  = if(mod == 5, if(hold(noise(), 5000) > 0, 6.3496, 1), 1)
+b2     = ramp(hz * far * jumps * semitones(other + detune / 100) / 2) * 2
+b      = b2 - floor(b2)
+main_b = if(wave_2 > 0, wave_2 - 1, wave)
+is_b   = if(then > 0, if(b2 >= 1, swap, main_b), main_b)
+at_b   = pick(is_b, b, b * 2 - floor(b * 2), b, b, b, max(b * 2 - 1, 0), b, b)
+knee_b = pick(is_b, quik_b / 2, quik_b, quik_b, 1, quik_b / 2, quik_b, 1, 1)
+up_b   = pick(is_b, 0.5, 1, 1, rings, 1, 1, rings, rings)
+end_b  = pick(is_b, 1, 1, 1, rings, 2, 1, rings, rings)
+read_b = if(at_b < knee_b, at_b * up_b / knee_b, up_b + (at_b - knee_b) * (end_b - up_b) / (1.00001 - knee_b))
+read_b = if(is_b == 1, (floor(b * 2) + read_b) / 2, if(is_b == 5, min(b, 0.5) + read_b / 2, read_b))
+size_b = pick(is_b, 1, 1, 1, 1 - b, 1, 1, 1 - abs(b * 2 - 1), min(2 - b * 2, 1))
+two    = (1 - sin(2 * pi * read_b + pi / 2)) * size_b - 1
 
-# The second, a little out of tune or some way off, through the same bend
-b      = ramp(hz * semitones(other + detune / 100))
-half_b = floor(b * 2)
-saw_b  = if(b < corner, b * 0.5 / corner, 0.5 + (b - corner) * 0.5 / (1 - corner))
-sq_b   = (half_b + min((b * 2 - half_b) / quick, 1)) / 2
-pul_b  = min(b / quick, 1)
-bent_b = pick(wave, saw_b, sq_b, pul_b, b * rings)
-two    = (lift - sin(2 * pi * bent_b + pi / 2)) * if(wave == 3, 1 - b, 1)
+# RING multiplies them. What comes out is their sum and their difference, and neither of them
+loud   = blend / 100
+ring   = one * (1 - loud) + one * two * loud * 1.5
+both   = if(mod > 0 and mod < 5, ring, one + two * loud)
 
 # On the screen: one wave after another, from the start of the note at the front to where it settles
-picture stack one * (1 - lift / 2) across a  through moving 1 to 0  height -1.05 to 1.05
+picture stack one across a  through moving 1 to 0  height -1.05 to 1.05
 
-out    = highpass(one + two * blend / 100, 15) * 0.5
+out    = highpass(both, 15) * 0.5
 ```
 
 MAGPIE adds the rest by itself: ENVELOPE, EQ, TUNING, ROOT and LEVEL.
 
 ## Presets
 
-There are 22, sorted with every other sound, so they turn up under BASSES, PADS and the rest.
+There are 38, sorted with every other sound, so they turn up under BASSES, PADS and the rest.
 
 ![PHASE BEND's presets, with CZ BASS picked](img/own-phase-presets.png)
 
@@ -194,11 +266,12 @@ There are 22, sorted with every other sound, so they turn up under BASSES, PADS 
 
 | Kind | |
 | --- | --- |
-| Basses | CZ BASS, ROUND BASS, SQUARE BASS, SLAP BASS, RESO BASS |
-| Leads | SOFT BRASS, SYNC LEAD, SQUARE LEAD, FIFTHS, WHISTLE |
-| Pads | WARM STRINGS, GLASS PAD, SLOW SWEEP, HOLLOW CHOIR |
-| Keys | CZ PIANO, ELECTRIC KEYS, CLAV, ORGAN |
-| Plucks and mallets | HARP, SMALL PLUCK, CHIME, WOOD BARS |
+| Basses | CZ BASS, ROUND BASS, SQUARE BASS, SLAP BASS, RESO BASS, ACID LINE, SUB AND CLICK, WOW BASS, RING SLAP, ODD COUPLE |
+| Leads | SOFT BRASS, SYNC LEAD, SQUARE LEAD, FIFTHS, WHISTLE, SOFT SINE LEAD, QUACK |
+| Pads | WARM STRINGS, GLASS PAD, SLOW SWEEP, HOLLOW CHOIR, RESO SWEEP PAD, OCTAVE STRINGS, SLOW WAA |
+| Keys | CZ PIANO, ELECTRIC KEYS, CLAV, ORGAN, TOY PIANO, BRASS STAB, RING CLAV |
+| Plucks and mallets | HARP, SMALL PLUCK, CHIME, WOOD BARS, CLOCK BELL, RING BELL |
+| Textures | NIGHT WIND |
 
 ## Make it yours
 
@@ -206,6 +279,6 @@ The file is also on the card, in `MAGPIE/modules/phasebend.syn`. If you change t
 
 Three things to try:
 
-- **Bend a sample.** Add `sample BODY`, and use `read(body, bent_a)` where the sine is. Short, single-wave samples work best.
-- **A fifth wave.** Write your own line for how the finger moves, from 0 to 1, and add it to `choice` and `pick`.
+- **Bend a sample.** Add `sample BODY`, and use `read(body, read_a)` where the sine is. Short, single-wave samples work best.
+- **Another wave.** Give it a name in `choice`, and a number in each `pick`: where the knee is, how far through the sine it is by then, and so on.
 - **Wobble the bend.** `+ sine(5) * 0.1` inside `bent`.

@@ -59,6 +59,7 @@ Each line is one of these:
 | `voices 6` | How many notes at once, 1 to 8 (synths; 6 if you leave it out) |
 | `knob TONE 100 to 8000 start 1200 hz` | A knob: lowest, highest, where it starts, and its unit |
 | `choice SHAPE SOFT, HARD, WILD start HARD` | A knob that picks from a list. Its value is 0, 1, 2... Names can be 6 letters. Leave out `start` and it begins on the first |
+| `later` | The knobs after this line go on a page of their own, after the rest. Use it to add knobs to a file people already have songs with: a song remembers a file's settings by their order, and these are kept at the end, so old songs still load right. One to a file |
 | `sample BODY` | A place for a sound from the card, with a name of its own. As many as you like ([how](#samples)) |
 | `picture ...` | What to draw on its screen. Leave it out and you get the sound, live ([how](#its-picture)) |
 | `anything = a sum` | Works something out and gives it a name |
