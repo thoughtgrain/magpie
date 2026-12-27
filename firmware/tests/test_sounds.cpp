@@ -570,6 +570,52 @@ TEST(kinds) {
   }
 }
 
+// PHASE BEND's odd half: what a CZ does that a plain sweep doesn't. Its knobs came after people had saved songs with it.
+TEST(phase_bend) {
+  auto& lib = magpie::modules::Library::get();
+  const auto play = [](dsp::Device& d, double secs, float bpm = 120) {
+    std::vector<float> out, l(dsp::kBlock), r(dsp::kBlock); dsp::Ctx c; c.bpm = bpm;
+    for (int k = 0; k < static_cast<int>(secs * dsp::kSr / dsp::kBlock); ++k) { std::fill(l.begin(), l.end(), 0.0f); r = l; d.process(l.data(), r.data(), dsp::kBlock, c); out.insert(out.end(), l.begin(), l.end()); }
+    return out;
+  };
+  const auto set = [](dsp::Device& d, const char* label, float real) { const auto& sp = d.spec(); const int i = params::param_index(sp, label); CHECK(i >= 0); d.set(i, params::to_norm(sp.params[i], real)); };
+  const auto tone = [](const std::vector<float>& x, float hz, size_t from, size_t n) { double a = 0, b = 0; for (size_t i = 0; i < n; ++i) { const double w = 6.283185307 * static_cast<double>(hz) * static_cast<double>(i) / 44100.0, h = 0.5 - 0.5 * std::cos(6.283185307 * static_cast<double>(i) / static_cast<double>(n)); a += static_cast<double>(x[from + i]) * h * std::cos(w); b += static_cast<double>(x[from + i]) * h * std::sin(w); } return std::hypot(a, b) / static_cast<double>(n); };
+
+  {  // what LATER is for: everything an old song saved is where it was, and what it never heard of is off
+    const auto d = lib.make("phasebend.syn"); const auto& sp = d->spec();
+    CHECK(params::param_index(sp, "OCTAVE") == 10 && params::param_index(sp, "LEVEL") == 13 && params::param_index(sp, "ATTACK") == 14 && params::param_index(sp, "EQ LOW") == 19);
+    CHECK(params::param_index(sp, "THEN") == 25 && sp.count == params::kMaxParams);
+    for (const char* k : {"THEN", "WAVE 2", "MOD", "BOUNCE", "ZAP"}) { const int i = params::param_index(sp, k); CHECK(params::default_norm(sp.params[i]) == 0 && sp.params[i].slot >= params::kLaterPage); }
+    Rig r; { auto g = r.e.lock(); r.e.replace(0, 0, "phasebend.syn"); } r.app.start();  // on a page of their own
+    bool seen = false; for (int k = 0; k < 6 && !seen; ++k) { const auto m = r.app.model(); seen = m.rows[0][0].label == "THEN" && m.rows[1][1].label == "ZAP"; if (!seen) r.send(tap(Button::B1)); } CHECK(seen);
+  }
+  for (const char* k : {"THEN", "WAVE 2", "MOD", "BOUNCE"}) {  // every choice sounds, and none is too loud
+    const auto n = params::find("phasebend.syn")->params[params::param_index(*params::find("phasebend.syn"), k)].count;
+    for (int v = 0; v < n; ++v) for (int note : {-24, 0, 24}) { const auto d = lib.make("phasebend.syn"); set(*d, k, static_cast<float>(v)); set(*d, "BLEND", 100); d->note_on(note, 1); const auto x = play(*d, 0.5); float pk = 0; for (float y : x) pk = std::max(pk, std::fabs(y)); CHECK(pk > 0.05f && pk < 1.0f); }
+  }
+  {  // RING: two plain tones go in, 131 Hz and a fifth above, and their sum and difference come out instead
+    const auto d = lib.make("phasebend.syn"); set(*d, "BEND", 0); set(*d, "BLEND", 100); set(*d, "OTHER", 7); set(*d, "DETUNE", 0);
+    const float one = 130.8128f, two = one * std::exp2(7.0f / 12.0f);
+    d->note_on(0, 1); const auto plain = play(*d, 1.2); d->kill(); set(*d, "MOD", 1); d->note_on(0, 1); const auto ring = play(*d, 1.2);
+    CHECK(tone(plain, one, 8820, 35280) > 20 * tone(plain, two - one, 8820, 35280));
+    CHECK(tone(ring, two - one, 8820, 35280) > 20 * tone(ring, one, 8820, 35280) && tone(ring, two + one, 8820, 35280) > 20 * tone(ring, two, 8820, 35280));
+  }
+  {  // BOUNCE: at 120 an eighth is a quarter of a second. It has closed just before each one, and opened just after
+    const auto d = lib.make("phasebend.syn"); set(*d, "BOUNCE", 2); set(*d, "STAYS", 0); set(*d, "BLEND", 0); set(*d, "SWEEP", 3000); set(*d, "BEND", 90); d->note_on(12, 1);
+    const auto x = play(*d, 1.2); const auto bright = [&](double at) { double hi = 0; for (int h = 5; h < 12; ++h) hi += tone(x, 261.6256f * static_cast<float>(h), static_cast<size_t>(at * 44100), 1764); return hi; };
+    for (int k = 1; k < 4; ++k) CHECK(bright(0.25 * k + 0.025) > 4 * bright(0.25 * k - 0.05));
+  }
+  {  // what isn't chosen isn't worked out, and what is comes out as if nothing else were there
+    const std::vector<std::string> only = {"out = saw(note)", "out = square(note, 30)", "a = ramp(note)\nout = sin(a * 6.28)"};
+    for (size_t k = 0; k < only.size(); ++k) {
+      CHECK(lib.add("some.syn", "choice W one, two, three\na = ramp(note)\nout = pick(w, saw(note), square(note, 30), sin(a * 6.28))").module && lib.add("just.syn", only[k]).module);
+      const auto a = lib.make("some.syn"), b = lib.make("just.syn"); a->set(0, static_cast<float>(k) / 2); a->note_on(0, 1); b->note_on(0, 1);
+      const auto x = play(*a, 0.3), y = play(*b, 0.3); float far = 0; for (size_t i = 0; i < x.size(); ++i) far = std::max(far, std::fabs(x[i] - y[i])); CHECK(far < 1e-4f);
+    }
+  }
+  { const auto& e = lib.add("bad.syn", "knob A 0 to 1\nlater\nknob B 0 to 1\nlater\nout = a + b"); CHECK(!e.module && e.problem.line == 4); }
+}
+
 // Synths and effects from files: what they can say, what they sound like, and every mistake
 // answered with the line it's on.
 TEST(modules) {

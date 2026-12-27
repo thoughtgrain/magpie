@@ -4350,6 +4350,180 @@ set SUSTAIN 0
 set RELEASE 1600
 set LEVEL -2.5
 
+# The odd half of a CZ: a brightness that bounces, two shapes taking turns, and ring modulation
+)PRESET"
+  R"PRESET(name WOW BASS
+is BASS
+set WAVE SAW
+set BEND 92
+set SWEEP 1100
+set STAYS 5
+set FORCE 30
+set LEAN 40
+set RISE 0
+set DETUNE 5
+set OTHER 0
+set BLEND 35
+set OCTAVE -1
+set BOUNCE 1/8
+set ATTACK 0
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 90
+set LEVEL 0
+
+)PRESET"
+  R"PRESET(name RING SLAP
+is BASS
+set WAVE SQUARE
+set BEND 82
+set SWEEP 160
+set STAYS 14
+set FORCE 55
+set LEAN 40
+set RISE 0
+set DETUNE 50
+set OTHER 10
+set BLEND 50
+set OCTAVE -1
+set THEN DOUBLE
+set MOD RING3
+set ZAP 12
+set ATTACK 0
+set DECAY 280
+set SUSTAIN 50
+set RELEASE 70
+set LEVEL 3
+
+)PRESET"
+  R"PRESET(name ODD COUPLE
+is BASS
+set WAVE SAW
+set BEND 86
+set SWEEP 600
+set STAYS 22
+set FORCE 40
+set LEAN 40
+set RISE 0
+set DETUNE 9
+set OTHER 0
+set BLEND 45
+set OCTAVE -1
+set THEN PULSE
+set ATTACK 0
+set DECAY 700
+set SUSTAIN 70
+set RELEASE 90
+set LEVEL 0
+
+)PRESET"
+  R"PRESET(name RING CLAV
+is KEYS
+set WAVE PULSE
+set BEND 94
+set SWEEP 240
+set STAYS 25
+set FORCE 60
+set LEAN 40
+set RISE 0
+set DETUNE 6
+set OTHER 7
+set BLEND 45
+set OCTAVE 0
+set THEN SAW
+set MOD RING1
+set ATTACK 0
+set DECAY 260
+set SUSTAIN 30
+set RELEASE 50
+set LEVEL 5
+
+)PRESET"
+  R"PRESET(name QUACK
+is LEAD
+set WAVE RESO
+set BEND 70
+set SWEEP 700
+set STAYS 4
+set FORCE 40
+set LEAN 40
+set RISE 0
+set DETUNE 6
+set OTHER 0
+set BLEND 60
+set OCTAVE 0
+set WAVE 2 RESO2
+set BOUNCE 1/16
+set ATTACK 0
+set DECAY 900
+set SUSTAIN 80
+set RELEASE 90
+set LEVEL 1
+
+)PRESET"
+  R"PRESET(name SLOW WAA
+is PAD
+set WAVE SAW
+set BEND 78
+set SWEEP 6000
+set STAYS 12
+set FORCE 40
+set LEAN 40
+set RISE 0
+set DETUNE 11
+set OTHER 0
+set BLEND 70
+set OCTAVE 0
+set THEN SAWPLS
+set BOUNCE 1/4
+set ATTACK 60
+set DECAY 2000
+set SUSTAIN 100
+set RELEASE 900
+set LEVEL -1
+
+)PRESET"
+  R"PRESET(name RING BELL
+is MALLET
+set WAVE SAW
+set BEND 45
+set SWEEP 1500
+set STAYS 5
+set FORCE 55
+set LEAN 40
+set RISE 0
+set DETUNE 50
+set OTHER 4
+set BLEND 80
+set OCTAVE 0
+set MOD RING1
+set ATTACK 0
+set DECAY 1800
+set SUSTAIN 0
+set RELEASE 1500
+set LEVEL 3
+
+)PRESET"
+  R"PRESET(name NIGHT WIND
+is TEXTURE
+set WAVE RESO
+set BEND 60
+set SWEEP 4000
+set STAYS 30
+set FORCE 40
+set LEAN 40
+set RISE 900
+set DETUNE 6
+set OTHER 0
+set BLEND 100
+set OCTAVE 0
+set MOD NOISE
+set ATTACK 700
+set DECAY 2000
+set SUSTAIN 100
+set RELEASE 1500
+set LEVEL 0
+
 )PRESET",
   R"PRESET(# PIANO: from a concert grand to a bar at closing time.
 from PIANO.SYN
@@ -10182,47 +10356,83 @@ knob   OTHER  -12 to 12   start 0    semitones
 knob   BLEND  0 to 100    start 40   %
 knob   OCTAVE -2 to 2     start 0    whole
 
+# The odd half of a CZ. All of it starts switched off, and has a page of its own
+later
+choice THEN   OFF, SAW, SQUARE, PULSE, DOUBLE, SAWPLS
+choice WAVE 2 SAME, SAW, SQUARE, PULSE, RESO, DOUBLE, SAWPLS, RESO2, RESO3
+choice MOD    OFF, RING, RING1, RING2, RING3, NOISE
+choice BOUNCE OFF, 1/4, 1/8, 1/8T, 1/16, 1/16T
+knob   ZAP    0 to 36     start 0    semitones
+
 # How bent it is: up over RISE, down over SWEEP, and never below STAYS
 ms     = age * 1000
-moving = if(ms < rise, ms / rise, 0.05 ^ ((ms - rise) / sweep))
+since  = max(ms - rise, 0)
+falls  = 0.05 ^ (since / sweep)
+
+# BOUNCE: down and up again in time with the song, a bit less each time
+one_is = pick(bounce, 1, 1, 0.5, 0.333333, 0.25, 0.166667) * beat * 1000
+turns  = since / one_is
+into   = turns - floor(turns)
+opens  = if(turns < 1, 1, min(into / 0.12, 1)) * (1 - into) ^ 2
+wow    = opens * falls ^ 0.25
+
+moving = if(ms < rise, ms / rise, if(bounce > 0, wow, falls))
 amount = mix(stays, 100, moving * 100) / 100
 power  = mix(100, hit * 100, force) / 100
 bent   = limit(bend / 100 * amount * power + press * lean / 100, 0, 1)
 
-# How fast the note goes, with OCTAVE
-hz     = note * 2 ^ octave
+# How fast the note goes, with OCTAVE. ZAP starts it high, and it falls in a moment
+pitch  = note * 2 ^ octave
+drop   = max(1 - ms / 160, 0)
+hz     = pitch * semitones(zap * drop * drop)
+far    = 2 ^ if(mod > 1 and mod < 5, mod - 1, 0)
 
 # How much of the wave the quick part gets. 1 is a plain sine, and tiny is bright.
 # High notes stop sooner, so they stay clean.
-quick  = limit(hz / 9000, 0.008, 1) ^ bent
-corner = quick / 2
-rings  = 1 + bent * limit(6000 / hz, 1, 24)
+quick  = limit(pitch / 9000, 0.008, 1) ^ bent
+rings  = 1 + bent * limit(6000 / pitch, 1, 24)
+swap   = then - if(then > 3, 0, 1)
 
-# RESO begins each wave from nothing, so there's no jump where they meet
-lift   = if(wave == 3, 1, 0)
+# The first wave. Every shape is the same journey: straight to a knee, then straight to the end.
+# KNEE is when it gets there and UP is how far through the sine it is by then. SIZE fades the RESOs out.
+a2     = ramp(hz / 2) * 2
+a      = a2 - floor(a2)
+is_a   = if(then > 0, if(a2 >= 1, swap, wave), wave)
+at_a   = pick(is_a, a, a * 2 - floor(a * 2), a, a, a, max(a * 2 - 1, 0), a, a)
+knee_a = pick(is_a, quick / 2, quick, quick, 1, quick / 2, quick, 1, 1)
+up_a   = pick(is_a, 0.5, 1, 1, rings, 1, 1, rings, rings)
+end_a  = pick(is_a, 1, 1, 1, rings, 2, 1, rings, rings)
+read_a = if(at_a < knee_a, at_a * up_a / knee_a, up_a + (at_a - knee_a) * (end_a - up_a) / (1.00001 - knee_a))
+read_a = if(is_a == 1, (floor(a * 2) + read_a) / 2, if(is_a == 5, min(a, 0.5) + read_a / 2, read_a))
+size_a = pick(is_a, 1, 1, 1, 1 - a, 1, 1, 1 - abs(a * 2 - 1), min(2 - a * 2, 1))
+one    = (1 - sin(2 * pi * read_a + pi / 2)) * size_a - 1
 
-# The first wave
-a      = ramp(hz)
-half_a = floor(a * 2)
-saw_a  = if(a < corner, a * 0.5 / corner, 0.5 + (a - corner) * 0.5 / (1 - corner))
-sq_a   = (half_a + min((a * 2 - half_a) / quick, 1)) / 2
-pul_a  = min(a / quick, 1)
-bent_a = pick(wave, saw_a, sq_a, pul_a, a * rings)
-one    = (lift - sin(2 * pi * bent_a + pi / 2)) * if(wave == 3, 1 - a, 1)
+# The second, a little out of tune or some way off
+quik_b = limit(pitch * far / 9000, 0.008, 1) ^ bent
+# (NOISE jumps it up 32 semitones and back at random, 5,000 times a second, as the chip in a CZ did)
+jumps  = if(mod == 5, if(hold(noise(), 5000) > 0, 6.3496, 1), 1)
+b2     = ramp(hz * far * jumps * semitones(other + detune / 100) / 2) * 2
+b      = b2 - floor(b2)
+main_b = if(wave_2 > 0, wave_2 - 1, wave)
+is_b   = if(then > 0, if(b2 >= 1, swap, main_b), main_b)
+at_b   = pick(is_b, b, b * 2 - floor(b * 2), b, b, b, max(b * 2 - 1, 0), b, b)
+knee_b = pick(is_b, quik_b / 2, quik_b, quik_b, 1, quik_b / 2, quik_b, 1, 1)
+up_b   = pick(is_b, 0.5, 1, 1, rings, 1, 1, rings, rings)
+end_b  = pick(is_b, 1, 1, 1, rings, 2, 1, rings, rings)
+read_b = if(at_b < knee_b, at_b * up_b / knee_b, up_b + (at_b - knee_b) * (end_b - up_b) / (1.00001 - knee_b))
+read_b = if(is_b == 1, (floor(b * 2) + read_b) / 2, if(is_b == 5, min(b, 0.5) + read_b / 2, read_b))
+size_b = pick(is_b, 1, 1, 1, 1 - b, 1, 1, 1 - abs(b * 2 - 1), min(2 - b * 2, 1))
+two    = (1 - sin(2 * pi * read_b + pi / 2)) * size_b - 1
 
-# The second, a little out of tune or some way off, through the same bend
-b      = ramp(hz * semitones(other + detune / 100))
-half_b = floor(b * 2)
-saw_b  = if(b < corner, b * 0.5 / corner, 0.5 + (b - corner) * 0.5 / (1 - corner))
-sq_b   = (half_b + min((b * 2 - half_b) / quick, 1)) / 2
-pul_b  = min(b / quick, 1)
-bent_b = pick(wave, saw_b, sq_b, pul_b, b * rings)
-two    = (lift - sin(2 * pi * bent_b + pi / 2)) * if(wave == 3, 1 - b, 1)
+# RING multiplies them. What comes out is their sum and their difference, and neither of them
+loud   = blend / 100
+ring   = one * (1 - loud) + one * two * loud * 1.5
+both   = if(mod > 0 and mod < 5, ring, one + two * loud)
 
 # On the screen: one wave after another, from the start of the note at the front to where it settles
-picture stack one * (1 - lift / 2) across a  through moving 1 to 0  height -1.05 to 1.05
+picture stack one across a  through moving 1 to 0  height -1.05 to 1.05
 
-out    = highpass(one + two * blend / 100, 15) * 0.5
+out    = highpass(both, 15) * 0.5
 )MODULE"},
   {"tonewheel.syn", R"MODULE(# An organ with spinning wheels: nine plain tones a key, and a bar to pull out for each.
 # How it's built: docs, chapter 20.

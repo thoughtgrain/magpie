@@ -11,7 +11,7 @@ from pathlib import Path
 
 STEPS = "steps screens:steps gen gen_print gen_engines first_time"
 MAP = [  # the first that fits, most particular first
-    ("firmware/modules/", "modules organ file_drums gen_engines presets kinds"),
+    ("firmware/modules/", "modules phase_bend organ file_drums gen_engines presets kinds"),
     ("firmware/src/ui/song_view", "song same_scene twelve_bars"), ("firmware/src/ui/racks_view", "effects_rework"), ("firmware/src/ui/name_view", "presets"), ("firmware/src/ui/copy_view", "shortcuts"), ("firmware/src/ui/pattern_view", "shortcuts playing_more"), ("firmware/src/ui/hands", "shortcuts"), ("firmware/src/engine/engine", "engine_audio engine_lanes sequencer click meter cores"),
     ("firmware/src/engine/racks", "effects_rework"),
     ("firmware/src/ui/step_view", STEPS), ("firmware/src/ui/values_view", STEPS), ("firmware/src/ui/gen_view", STEPS),
@@ -37,7 +37,7 @@ MAP = [  # the first that fits, most particular first
     ("firmware/src/engine/scene_sounds", "scene_sounds same_scene tails_and_saving"), ("firmware/src/engine/scenes", "scene_sounds song same_scene meter"),
     ("firmware/src/engine/", "sequencer engine_audio engine_lanes scene_sounds song same_scene tape cores"),
     ("firmware/src/dsp/scales", "scales"), ("firmware/src/dsp/tuning", "tuning apx scales"), ("firmware/src/dsp/", "engine_audio devices_stable touch envelopes apx"),
-    ("firmware/src/modules/", "modules organ file_drums"), ("firmware/src/core/", "params"), ("firmware/gen/", "params default_project"),
+    ("firmware/src/modules/", "modules phase_bend organ file_drums"), ("firmware/src/core/", "params"), ("firmware/gen/", "params default_project"),
     ("firmware/tests/test_", "TESTS"), ("firmware/tests/rig.hpp", "app"), ("firmware/tests/main.cpp", "app"), ("firmware/tests/", ""), ("firmware/web/", ""), ("firmware/sim/", ""), ("firmware/packaging/", ""),
     ("firmware/Makefile", ""), ("firmware/", "app"),
 ]

@@ -75,28 +75,75 @@ struct Machine {
     for (auto& s : slot) s.fill(0);
     for (const auto& [i, v] : m.constants) slot[static_cast<size_t>(i)].fill(v);
     // What only depends on the note, how hard it was hit and the knobs is the same all through a period. Those sums are done once.
-    std::vector<char> still(slot.size(), 0);
+    still.assign(slot.size(), 0);
     auto is = [&](int s) { if (s >= 0) still[static_cast<size_t>(s)] = 1; };
     for (const auto& [i, v] : m.constants) is(i);
     for (int k : m.knob_slot) is(k);
     for (int k : {m.given.note, m.given.hit, m.given.held, m.given.tune, m.given.decay, m.given.tone, m.given.snap, m.given.tempo, m.given.beat}) is(k);
-    for (const auto& n : m.nodes) {
-      const bool sum = n.op <= Op::Pick && std::all_of(n.in.begin(), n.in.end(), [&](int i) { return still[static_cast<size_t>(i)]; });
-      if (n.steady || sum) is(n.out);
-      once.push_back(!n.steady && sum);
-    }
+    for (const auto& n : m.nodes) if (n.steady) is(n.out);
+    // What has to be right at the end: the sound, and whatever a picture is drawn from.
+    kept.assign(slot.size(), 0);
+    auto keep = [&](int s) { if (s >= 0 && s < static_cast<int>(kept.size())) kept[static_cast<size_t>(s)] = 1; };
+    for (int s : {m.out, m.left, m.right}) keep(s);
+    for (int s : m.shape) keep(s);
+    for (const auto& p : m.pictures) { keep(p.value); keep(p.up); keep(p.through); for (const auto& n : p.nodes) for (int s : n.in) keep(s); }
+    now = still; need = kept;
+    skip.assign(m.nodes.size(), 0);
   }
-  std::vector<char> once;  // for each node
+  std::vector<char> still, kept;      // for each slot
+  std::vector<char> now, need, skip;  // worked out again every period: made here, so the sound's thread never asks for memory
+
+  // Of a node's inputs, the one an IF or a PICK is going to take, once it's known which. -1: it could be any.
+  int taken(const Node& n) const {
+    if ((n.op != Op::If && n.op != Op::Pick) || !now[static_cast<size_t>(n.in[0])]) return -1;
+    const float x = slot[static_cast<size_t>(n.in[0])][0];
+    return n.op == Op::If ? (x != 0 ? 1 : 2) : 1 + std::clamp(static_cast<int>(std::lround(std::clamp(x, 0.0f, 100.0f))), 0, static_cast<int>(n.in.size()) - 2);
+  }
+  // Safe to leave out while nothing listens to it: a sum, or a wave that can start again any time.
+  static bool idle(const Node& n) {
+    return n.op <= Op::Mix || n.op == Op::Sine || n.op == Op::Wheel || n.op == Op::Saw || n.op == Op::Square || n.op == Op::Triangle || n.op == Op::Noise;
+  }
   void give(int s, float v) { if (s >= 0) slot[static_cast<size_t>(s)].fill(v); }
 
   // The parts that hold still, once a period.
   void settle(int) { for (const auto& n : m.nodes) if (n.steady) { run(n, nullptr, 0, 1, true); slot[static_cast<size_t>(n.out)].fill(slot[static_cast<size_t>(n.out)][0]); } }
+  // A period of everything else. First what holds still, which also says what each choice is set to. Then back from the
+  // sound to what it's made of: the shapes that weren't chosen don't have to be worked out at all.
   void play(Memory& mem, int n, bool held) {
-    for (size_t k = 0; k < m.nodes.size(); ++k) if (const auto& x = m.nodes[k]; once[k]) { run(x, &mem, 0, 1, held); auto& o = slot[static_cast<size_t>(x.out)]; std::fill(o.begin() + 1, o.begin() + n, o[0]); }
-    if (!loops) { for (size_t k = 0; k < m.nodes.size(); ++k) if (!m.nodes[k].steady && !once[k]) run(m.nodes[k], &mem, 0, n, held); return; }
+    now = still;
+    for (size_t k = 0; k < m.nodes.size(); ++k) {
+      const auto& x = m.nodes[k];
+      skip[k] = x.steady;
+      if (x.steady || x.op > Op::Mix) continue;
+      const int t = taken(x);
+      if (t >= 0 ? !now[static_cast<size_t>(x.in[static_cast<size_t>(t)])] : !std::all_of(x.in.begin(), x.in.end(), [&](int i) { return now[static_cast<size_t>(i)] != 0; })) continue;
+      run(x, &mem, 0, 1, held);
+      auto& o = slot[static_cast<size_t>(x.out)];
+      std::fill(o.begin() + 1, o.end(), o[0]);
+      now[static_cast<size_t>(x.out)] = 1;
+      skip[k] = 1;
+    }
+    if (!loops) {
+      need = kept;
+      for (size_t k = m.nodes.size(); k-- > 0;) {
+        if (skip[k]) continue;
+        const auto& x = m.nodes[k];
+        if (!need[static_cast<size_t>(x.out)] && idle(x)) { skip[k] = 1; continue; }
+        const int t = taken(x);
+        if (t >= 0) need[static_cast<size_t>(x.in[static_cast<size_t>(t)])] = 1;
+        else for (int i : x.in) need[static_cast<size_t>(i)] = 1;
+      }
+      for (size_t k = 0; k < m.nodes.size(); ++k) {
+        if (skip[k]) continue;
+        const auto& x = m.nodes[k];
+        if (const int t = taken(x); t >= 0) { const auto& from = slot[static_cast<size_t>(x.in[static_cast<size_t>(t)])]; std::copy_n(from.begin(), n, slot[static_cast<size_t>(x.out)].begin()); }
+        else run(x, &mem, 0, n, held);
+      }
+      return;
+    }
     for (int i = 0; i < n; ++i) {
       for (size_t k = 0; k < m.loops.size(); ++k) slot[static_cast<size_t>(m.loops[k].read)][static_cast<size_t>(i)] = mem.was[k];
-      for (size_t k = 0; k < m.nodes.size(); ++k) if (!m.nodes[k].steady && !once[k]) run(m.nodes[k], &mem, i, i + 1, held);
+      for (size_t k = 0; k < m.nodes.size(); ++k) if (!skip[k]) run(m.nodes[k], &mem, i, i + 1, held);
       for (size_t k = 0; k < m.loops.size(); ++k) { const float v = slot[static_cast<size_t>(m.loops[k].write)][static_cast<size_t>(i)]; mem.was[k] = std::isfinite(v) ? std::clamp(v, -100000.0f, 100000.0f) : 0.0f; }
     }
   }
@@ -139,7 +186,7 @@ struct Machine {
       case Op::Semitones: each([&](int i) { return dsp::quick_exp2(std::min(std::max(a[i], -120.0f), 120.0f) / 12.0f); }); break;
       case Op::Decibels: each([&](int i) { return dsp::quick_exp2(std::min(std::max(a[i], -120.0f), 40.0f) * 0.16609640f); }); break;
       case Op::Mix: each([&](int i) { return dsp::lerp(a[i], b[i], std::clamp(c[i] * 0.01f, 0.0f, 1.0f)); }); break;
-      case Op::Pick: each([&](int i) { return in(1 + static_cast<size_t>(std::clamp(static_cast<int>(std::lround(std::clamp(a[i], 0.0f, 100.0f))), 0, static_cast<int>(n.in.size()) - 2)))[i]; }); break;
+      case Op::Pick: each([&](int i) { return in(1 + static_cast<size_t>(std::clamp(static_cast<int>(std::clamp(a[i], 0.0f, 100.0f) + 0.5f), 0, static_cast<int>(n.in.size()) - 2)))[i]; }); break;
       case Op::Sine: each([&](int i) { const float y = s->a; turn(*s, a[i]); return y; }); each([&](int i) { return dsp::quick_sin(o[i]); }); break;
       case Op::Wheel: each([&](int i) {  // it was turning before the note began, so two notes that need the same one are in step
         if (!s->set) {
@@ -355,7 +402,7 @@ class Base : public dsp::Device {
   size_t at_ = 0;
   double time_ = 0;
   void begin(int n, const dsp::Ctx& c) {
-    for (size_t k = 0; k < m_.knob_slot.size(); ++k) vm_.give(m_.knob_slot[k], v(static_cast<int>(k)));
+    for (size_t k = 0; k < m_.knob_slot.size(); ++k) vm_.give(m_.knob_slot[k], v(m_.own(static_cast<int>(k))));
     vm_.give(m_.given.tempo, c.bpm);
     vm_.give(m_.given.beat, 60.0f / c.bpm);
     if (m_.given.time >= 0) for (int i = 0; i < n; ++i) vm_.slot[static_cast<size_t>(m_.given.time)][static_cast<size_t>(i)] = static_cast<float>(time_ + static_cast<double>(i) / static_cast<double>(kSr));
@@ -465,7 +512,7 @@ class ModuleSynth final : public Base {
     if (playing_) { Base::rest(to); return; }
     if (!first_) { first_ = std::make_unique<Memory>(); first_->init(m_, 5); }
     first_->note();
-    for (size_t k = 0; k < m_.knob_slot.size(); ++k) to.give(m_.knob_slot[k], v(static_cast<int>(k)));
+    for (size_t k = 0; k < m_.knob_slot.size(); ++k) to.give(m_.knob_slot[k], v(m_.own(static_cast<int>(k))));
     const float root = 48.0f + (m_.root >= 0 ? static_cast<float>(vi(m_.root)) : 0.0f);
     to.give(m_.given.note, dsp::tuning(tuning()).hz(0, root));
     to.give(m_.given.hit, 1); to.give(m_.given.held, 1); to.give(m_.given.press, 0); to.give(m_.given.age, 0); to.give(m_.given.keys, 1);

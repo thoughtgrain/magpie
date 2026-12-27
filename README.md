@@ -17,6 +17,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 **New**
 
 - **[Three pianos](docs/08-instruments.md#tines-reeds-and-piano):** TINES is a Rhodes, REEDS is a Wurlitzer and PIANO is a grand. 21 presets between them, from FELT PIANO to HONKY-TONK. None of it is samples.
+- **[More of a CZ in PHASE BEND](docs/17-phase-bend.md#step-8-the-page-after):** ring modulation, noise, two waves that take turns, all eight shapes, and a bend that bounces in time with the song. Eight presets show it off, starting with WOW BASS.
 - **[CR-78 and 606 kits](docs/08-instruments.md#the-classic-kits):** and the 808 and 909 are closer to the real ones now.
 - **ANALOG and SPRING:** a delay that darkens and bends like an old pedal, and the spring from a guitar amp. [Ten chains](docs/04-navigation.md#effects--knob-fx) put them to work, from DUB STATION to HAUNTED HALL.
 - **[A menu for the screen you're on](docs/04-navigation.md#this-screens-menu):** tap SHIFT. It has the jobs that are hardest to reach from there.

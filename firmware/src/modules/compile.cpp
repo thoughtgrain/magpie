@@ -71,7 +71,7 @@ class Compiler {
       if (first == "name") { if (rest.empty()) return fail("NAME NEEDS A NAME AFTER IT"); name_ = upper(rest).substr(0, 12); return true; }
       if (first == "by") { m_.author = rest; return true; }
       if (first == "about") { m_.about = rest; return true; }
-      if (m_.drum && (first == "voices" || first == "knob" || first == "choice" || first == "sample" || first == "picture"))
+      if (m_.drum && (first == "voices" || first == "knob" || first == "choice" || first == "sample" || first == "picture" || first == "later"))
         return fail(first == "voices" ? "A DRUM IS ONE VOICE: LEAVE VOICES OUT" : first == "sample" ? "A DRUM CAN BE A SAMPLE ON ITS OWN: SAMPLE SELECT" : first == "picture" ? "A DRUM HAS STRIKE'S PICTURE" : "A DRUM'S KNOBS ARE TUNE, DECAY, TONE AND SNAP: USE THEM BY NAME");
       if (m_.drum && first == "set") {  // where its knobs begin
         const auto& st = *params::find("strike");
@@ -91,6 +91,11 @@ class Compiler {
         if (m_.voices < 1 || m_.voices > 8) return fail("VOICES GOES FROM 1 TO 8");
         return true;
       }
+      if (first == "later" && rest.empty()) {  // knobs added to a file people have already made projects with
+        if (m_.later >= 0) return fail("ONE LATER IS THE MOST THERE CAN BE");
+        m_.later = static_cast<int>(m_.params.size());
+        return true;
+      }
       if (first == "knob") return knob(rest);
       if (first == "choice") return choice(rest);
       if (first == "sample") return sample(rest);
@@ -100,7 +105,7 @@ class Compiler {
         pictures_.push_back({number, lower(rest)});
         return true;
       }
-      return fail("I EXPECTED SOMETHING LIKE: OUT = ..." + suggest(first, {"name", "by", "about", "voices", "knob", "choice", "sample", "picture"}));
+      return fail("I EXPECTED SOMETHING LIKE: OUT = ..." + suggest(first, {"name", "by", "about", "voices", "knob", "choice", "sample", "picture", "later"}));
     }
     const std::string to = lower(trim(s.substr(0, eq)));
     if (!is_name(to)) return fail("A NAME CAN ONLY HAVE LETTERS, NUMBERS AND _");
@@ -636,8 +641,10 @@ class Compiler {
 
   static float weight(const Node& n) {
     if (n.steady) return 0.05f;
-    switch (n.op) {
-      case Op::Sine: case Op::Wheel: case Op::SinOf: case Op::Pow: case Op::Semitones: case Op::Decibels: return 5;
+    switch (n.op) {  // from timing each of the built-in files: a sum is far less work than a sine
+      case Op::If: case Op::Pick: return 0.3f;  // most are a choice made once, and what isn't chosen isn't worked out
+      case Op::Add: case Op::Sub: case Op::Mul: case Op::Neg: case Op::Less: case Op::More: case Op::Same: case Op::And: case Op::Or: case Op::Not: case Op::Floor: case Op::Min: case Op::Max: case Op::Abs: return 0.4f;
+      case Op::Sine: case Op::Wheel: case Op::SinOf: case Op::Pow: case Op::Semitones: case Op::Decibels: return 7.4f;
       case Op::Saw: case Op::Square: case Op::Triangle: case Op::Envelope: return 3;
       case Op::Play: return 5;
       case Op::Lowpass: case Op::Highpass: case Op::Bandpass: return 6;
@@ -653,6 +660,8 @@ class Compiler {
   void spec() {
     auto has = [&](const char* l) { for (const auto& p : m_.params) if (std::string_view(p.label) == l) return true; return false; };
     auto add = [&](params::ParamSpec p) { p.slot = static_cast<int>(m_.params.size()); m_.params.push_back(p); return static_cast<int>(m_.params.size()) - 1; };
+    std::vector<params::ParamSpec> later;
+    if (m_.later >= 0) { later.assign(m_.params.begin() + m_.later, m_.params.end()); m_.params.resize(static_cast<size_t>(m_.later)); }
     if (m_.drum) {  // STRIKE has the knobs
     } else if (m_.synth) {
       const auto& l = *params::find("lattice");
@@ -675,13 +684,14 @@ class Compiler {
         m_.params[static_cast<size_t>(m_.envelope)].slot = params::kEnvelopePage;
         for (auto& p : m_.params) for (int k = 0; k < 4; ++k) if (std::string_view(p.label) == kEnvelope[k]) p.slot = params::kEnvelopePage + 1 + k;
       }
-      if (!has("EQ LOW") && m_.params.size() + 6 <= static_cast<size_t>(params::kMaxParams)) {
+      if (!has("EQ LOW") && m_.params.size() + later.size() + 6 <= static_cast<size_t>(params::kMaxParams)) {
         const int from = params::param_index(l, "EQ LOW");
         for (int k = 0; k < 6; ++k) m_.params[static_cast<size_t>(add(l.params[from + k]))].slot = l.params[from + k].slot;
       }
     } else if (!has("MIX")) {
       m_.mix = add({"MIX", params::Unit::Pct, 0, 100, 100, nullptr, 0, 0});
     }
+    for (auto& p : later) { p.slot = params::kLaterPage + p.slot - m_.later; m_.params.push_back(p); }
     float w = 6;
     for (const auto& n : m_.nodes) w += weight(n);
     if (!m_.loops.empty()) w *= 2;             // a sample at a time

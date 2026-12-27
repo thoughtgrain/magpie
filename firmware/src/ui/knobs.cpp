@@ -22,7 +22,7 @@ std::vector<int> App::plist(const dsp::Device* d) const {
   std::sort(by_slot.begin(), by_slot.end());
   std::vector<int> out;
   for (auto& p : by_slot) {
-    if (p.first == params::kEnvelopePage || p.first == params::kEqPage) while (out.size() % kPerPage) out.push_back(-1);  // EQ and ENVELOPE start on a fresh one
+    if (p.first == params::kEnvelopePage || p.first == params::kEqPage || p.first == params::kLaterPage) while (out.size() % kPerPage) out.push_back(-1);  // EQ and ENVELOPE start on a fresh one
     out.push_back(p.second);
   }
   return out;

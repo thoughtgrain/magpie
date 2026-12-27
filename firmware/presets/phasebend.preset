@@ -570,3 +570,169 @@ set DECAY 2200
 set SUSTAIN 0
 set RELEASE 1600
 set LEVEL -2.5
+
+# The odd half of a CZ: a brightness that bounces, two shapes taking turns, and ring modulation
+name WOW BASS
+is BASS
+set WAVE SAW
+set BEND 92
+set SWEEP 1100
+set STAYS 5
+set FORCE 30
+set LEAN 40
+set RISE 0
+set DETUNE 5
+set OTHER 0
+set BLEND 35
+set OCTAVE -1
+set BOUNCE 1/8
+set ATTACK 0
+set DECAY 900
+set SUSTAIN 85
+set RELEASE 90
+set LEVEL 0
+
+name RING SLAP
+is BASS
+set WAVE SQUARE
+set BEND 82
+set SWEEP 160
+set STAYS 14
+set FORCE 55
+set LEAN 40
+set RISE 0
+set DETUNE 50
+set OTHER 10
+set BLEND 50
+set OCTAVE -1
+set THEN DOUBLE
+set MOD RING3
+set ZAP 12
+set ATTACK 0
+set DECAY 280
+set SUSTAIN 50
+set RELEASE 70
+set LEVEL 3
+
+name ODD COUPLE
+is BASS
+set WAVE SAW
+set BEND 86
+set SWEEP 600
+set STAYS 22
+set FORCE 40
+set LEAN 40
+set RISE 0
+set DETUNE 9
+set OTHER 0
+set BLEND 45
+set OCTAVE -1
+set THEN PULSE
+set ATTACK 0
+set DECAY 700
+set SUSTAIN 70
+set RELEASE 90
+set LEVEL 0
+
+name RING CLAV
+is KEYS
+set WAVE PULSE
+set BEND 94
+set SWEEP 240
+set STAYS 25
+set FORCE 60
+set LEAN 40
+set RISE 0
+set DETUNE 6
+set OTHER 7
+set BLEND 45
+set OCTAVE 0
+set THEN SAW
+set MOD RING1
+set ATTACK 0
+set DECAY 260
+set SUSTAIN 30
+set RELEASE 50
+set LEVEL 5
+
+name QUACK
+is LEAD
+set WAVE RESO
+set BEND 70
+set SWEEP 700
+set STAYS 4
+set FORCE 40
+set LEAN 40
+set RISE 0
+set DETUNE 6
+set OTHER 0
+set BLEND 60
+set OCTAVE 0
+set WAVE 2 RESO2
+set BOUNCE 1/16
+set ATTACK 0
+set DECAY 900
+set SUSTAIN 80
+set RELEASE 90
+set LEVEL 1
+
+name SLOW WAA
+is PAD
+set WAVE SAW
+set BEND 78
+set SWEEP 6000
+set STAYS 12
+set FORCE 40
+set LEAN 40
+set RISE 0
+set DETUNE 11
+set OTHER 0
+set BLEND 70
+set OCTAVE 0
+set THEN SAWPLS
+set BOUNCE 1/4
+set ATTACK 60
+set DECAY 2000
+set SUSTAIN 100
+set RELEASE 900
+set LEVEL -1
+
+name RING BELL
+is MALLET
+set WAVE SAW
+set BEND 45
+set SWEEP 1500
+set STAYS 5
+set FORCE 55
+set LEAN 40
+set RISE 0
+set DETUNE 50
+set OTHER 4
+set BLEND 80
+set OCTAVE 0
+set MOD RING1
+set ATTACK 0
+set DECAY 1800
+set SUSTAIN 0
+set RELEASE 1500
+set LEVEL 3
+
+name NIGHT WIND
+is TEXTURE
+set WAVE RESO
+set BEND 60
+set SWEEP 4000
+set STAYS 30
+set FORCE 40
+set LEAN 40
+set RISE 900
+set DETUNE 6
+set OTHER 0
+set BLEND 100
+set OCTAVE 0
+set MOD NOISE
+set ATTACK 700
+set DECAY 2000
+set SUSTAIN 100
+set RELEASE 1500
+set LEVEL 0
