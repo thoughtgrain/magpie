@@ -1,13 +1,12 @@
 # 23 · Working on the code
 
-This is for you if you'd like to change MAGPIE itself, and you've just opened a folder with 70 `.cpp` files in it. It's about how to approach it: what to do first, what to read and in what order, the few ideas everything else hangs on, and how to make a change without breaking someone's song.
+MAGPIE is 70 C++ files, and you only need to understand a few of them to change something. This page helps you find the right ones.
 
-You'll be fine if you've written some code in any language. You don't need to know C++ well, and you don't need to know anything about audio.
+Start with [your first session](#your-first-session). In about an hour you'll change what the screen says, follow a button press through the code, and write a test. After that, come back for [the rules](#the-rules-and-why), [recipes](#recipes) for common changes, and [where things are](#look-it-up-where-things-are).
 
-**You might not need this page.** A new synth, drum or effect can be [a text file](13-modules.md), with nothing to build. Come here when you want to change what a button does, what a screen shows, how steps play, or something a text file can't do.
+If you've written code in any language, you know enough to begin. You don't need much C++, you don't need to know about audio, and you don't need an MPC Sample, because all of it runs in your browser.
 
-- **New here?** Go through [your first session](#your-first-session). It's about an hour, and you'll have changed something, followed it through the code and broken it on purpose.
-- **Been here before?** [The rules](#the-rules-and-why), [recipes](#recipes) and [where things are](#look-it-up-where-things-are) are the parts to come back to.
+**Only want a new sound?** A synth, drum or effect can be [a text file](13-modules.md), with nothing to build, so you can skip this page.
 
 ## How to approach it
 
@@ -18,7 +17,7 @@ It's about 27,000 lines, and **nobody should read it from the top.** That includ
 3. **Follow it one step up and one step down.** Who calls this? What does it call? Then stop.
 4. **Change it a little, and look.** You learn more from a wrong change than from reading.
 
-Two things make this easier than the size suggests. Each file has one job, and most of the bigger ones say what it is in the first few lines. And you can run all of it on your own computer: you don't need an MPC Sample to work on MAGPIE.
+Two things make this easier than the size suggests. Each file has one job, and most of the bigger ones say what it is in the first few lines. And you can run all of it on your own computer, so trying something out only takes a couple of minutes.
 
 What you'll find odd is the style. Lines are long, and there's a lot on them. Comments don't say what a line does. They say why it's there, often because of something that went wrong. When you see a strange `if` with a comment beside it, read the comment before you tidy the `if`.
 
