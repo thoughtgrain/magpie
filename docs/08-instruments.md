@@ -87,8 +87,6 @@ Five of the kits are old drum machines: **808 KIT, 909 KIT, 606 KIT, CR-78 KIT**
 - **606 KIT** is thin and quick, with hats that hiss.
 - **CR-78 KIT** is the soft one, from one of the first drum machines you could program. **CR-78 PERC** is the rest of it: bongos, claves, cowbell, guiro and tambourine.
 
-[The real instruments](24-the-real-ones.md) has where each machine came from, and the records it's on.
-
 Several of their drums are [files](13-modules.md#one-drum), so you can use them in any kit: they're at the end of a drum's MODEL list, after its own.
 
 ### Your own samples
@@ -219,7 +217,7 @@ The pads, steps and HOLD work as they do on [LATTICE](#lattice-microtonal-synth)
 
 ## TINES, REEDS and PIANO
 
-Three keyboards. They're [files](13-modules.md), so they're in the list marked FILE, and in KEYS among the sounds. Nothing in them is a recording. Each one works out what the real thing does, and was measured against one until they agreed. For the history of all three, see [The real instruments](24-the-real-ones.md#the-rhodes).
+Three keyboards. They're [files](13-modules.md), so they're in the list marked FILE, and in KEYS among the sounds. Nothing in them is a recording. Each one works out what the real thing does, and was measured against one until they agreed.
 
 **TINES is a Rhodes.** Each key swings a thin steel rod, a tine, in front of a pickup. Play softly and it's nearly a pure tone. Play hard and the tine swings too far for the pickup to follow, and that's the bark. BARK is how far they swing, VOICE is where the pickup sits, BELL is the chime at the front, and TREM is the slow wobble in loudness a suitcase model has.
 
