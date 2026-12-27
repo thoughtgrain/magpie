@@ -37,3 +37,21 @@ set DECAY 1.4
 set DAMP 30
 set WIDTH 20
 set WET 40
+
+name CUPBOARD
+set SIZE 8
+set DECAY 0.25
+set DAMP 60
+set WET 30
+
+name REHEARSAL
+set SIZE 45
+set DECAY 0.9
+set DAMP 45
+set WET 25
+
+name GARAGE
+set SIZE 60
+set DECAY 1.4
+set DAMP 20
+set WET 28

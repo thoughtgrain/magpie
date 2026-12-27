@@ -41,3 +41,22 @@ set DECAY 6.0
 set DAMP 15
 set METAL 95
 set WET 40
+
+name GATED FEEL
+set SIZE 35
+set DECAY 0.5
+set PRE DLY 10
+set WET 35
+
+name LONG AND SMOOTH
+set SIZE 90
+set DECAY 5
+set DAMP 45
+set MOD 30
+set WET 25
+
+name KEYS
+set SIZE 55
+set DECAY 1.8
+set DAMP 35
+set WET 20

@@ -4834,6 +4834,16 @@ void test_new_project() {
     CHECK(dashes.empty());
     { auto g = q.e.lock(); for (int k = 0; k < 4; ++k) CHECK(q.e.track(0).pattern.rows[0][static_cast<size_t>(k)].on); }
   }
+  {  // and on drums: a new drum going down doesn't blank the numbers of the step before it
+    Rig q; { auto g = q.e.lock(); q.e.replace(0, 0, "strike"); q.e.track(0).pattern = engine::Pattern{}; }
+    q.send(tap(Button::Seq)); q.send(tap(Button::SeqRecord)); if (q.app.model().rows[0][1].label != "VEL") q.send(tap(Button::B1));
+    CHECK(q.app.model().rows[0][1].label == "VEL"); q.send(pad(1));
+    for (int d : {3, 5, 2}) {
+      const auto was = q.app.model().rows[0][1].value; CHECK(was != "—");
+      q.send({0x99, surface::kPadNotes[static_cast<size_t>(d - 1)], 60}); CHECK(q.app.model().rows[0][1].value == was);
+      q.send({0x89, surface::kPadNotes[static_cast<size_t>(d - 1)], 0}); CHECK(q.app.model().rows[0][1].value == "47" && q.app.model().rows[0][0].value == params::kStrikeVoices[d - 1].name);
+    }
+  }
   {  // SHIFT + KNOB FX is for effects, wherever the cursor was
     Rig q; { auto g = q.e.lock(); q.e.replace(0, 0, "lattice"); }
     q.send(sh(Button::KnobFx));

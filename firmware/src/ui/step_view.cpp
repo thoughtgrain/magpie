@@ -93,7 +93,14 @@ std::string App::step_text(int s) const {
 engine::Step& App::sel_step() {
   auto& pat = e_.track(t_).pattern;
   step_sel_ = std::clamp(step_sel_, 0, engine::kSteps - 1);
-  return pat.rows[static_cast<size_t>(step_row())][static_cast<size_t>(shown_step())];
+  const int s = shown_step();  // may let go of the one just written
+  return pat.rows[static_cast<size_t>(shown_row())][static_cast<size_t>(s)];
+}
+
+// Its drum too: a pad picks the next drum as it goes down, and the step is only written as it comes up. In between, the
+// numbers were that drum's on a step it isn't on: dashes, with every press.
+int App::shown_row() {
+  return wrote_ >= 0 && shown_step() == wrote_ && writing() && !e_.playing() && e_.track(t_).source()->id() == "strike" ? wrote_row_ : step_row();
 }
 
 int App::shown_step() {
@@ -239,7 +246,7 @@ void App::write_down() {  // engine lock held
   write_hits_.fill(0); write_press_.clear();
   step_sel_ = (idx + len) % pat.length;
   step_page_ = step_sel_ / engine::kPageSteps;
-  wrote_ = idx; wrote_t_ = t_;
+  wrote_ = idx; wrote_t_ = t_; wrote_row_ = step_row();
   // The title says which step is next, and the grid shows this one. A message each time would cover the bars and blink.
   if (midi_.speak) say("STEP " + std::to_string(idx + 1) + ": " + what + (len > 1 ? " · " + std::to_string(len) + " STEPS" : "") + " · NEXT IS " + std::to_string(step_sel_ + 1), 1200);
 }
@@ -439,7 +446,7 @@ void App::step_knob(int col, float pos01, float delta) {
   if (!st.on && !(step_more_ && slot(col) >= 3) && !(strike && !step_more_ && slot(col) == 0)) say("STEP " + std::to_string(shown_step() + 1) + " IS EMPTY · TAP IT TO ADD A NOTE", 1200);
   switch ((step_more_ ? 2 : 0) * 3 + slot(col)) {
     case 0: {  // NOTE
-      if (strike) { strike_row_ = std::clamp(static_cast<int>(pos01 * 7.99f), 0, 7); static_cast<dsp::Strike*>(src)->select(strike_row_); break; }
+      if (strike) { wrote_ = -1; strike_row_ = std::clamp(static_cast<int>(pos01 * 7.99f), 0, 7); static_cast<dsp::Strike*>(src)->select(strike_row_); break; }
       if (src->id() == "stretch") { say("STRETCH: STEPS RETRIGGER IT"); break; }
       const int old = st.note;
       st.note = src->tuning() >= 0 ? static_cast<int>(std::lround(pos01 * 48.0f)) - 12 : 36 + static_cast<int>(std::lround(pos01 * 48.0f));
@@ -479,7 +486,7 @@ void App::step_encoder(int delta) {
   if (!step_sequenced()) { say("NO STEPS ON THIS TRACK", 900); return; }
   if (borrowed(now_)) {  // SAMPLE held: the drum, or the note a step will write
     taps_[static_cast<size_t>(Button::Sample)].at = now_ - 12;
-    if (auto* st = dynamic_cast<dsp::Strike*>(tr.source())) { strike_row_ = ((strike_row_ + delta) % 8 + 8) % 8; st->select(strike_row_); }
+    if (auto* st = dynamic_cast<dsp::Strike*>(tr.source())) { wrote_ = -1; strike_row_ = ((strike_row_ + delta) % 8 + 8) % 8; st->select(strike_row_); }
     else {
       const std::string of = std::to_string(t_) + std::string(tr.source()->id());
       if (hand_n_ == 0 || hand_of_ != of) { hand_of_ = of; hand_n_ = 1; hand_[0] = tr.source()->id() == "sampler" ? 60 : 0; }
@@ -795,9 +802,10 @@ void App::step_model(screen::Model& m) {
     }
   }
   m.grid_col_sel = step_sel_ / engine::kPageSteps == step_page_ ? step_sel_ % engine::kPageSteps : -1;
-  const auto& st = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(shown)];
+  const int of = shown_row();
+  const auto& st = pat.rows[static_cast<size_t>(of)][static_cast<size_t>(shown)];
   std::string note;
-  if (strike) note = params::kStrikeVoices[strike_row_].name;
+  if (strike) note = params::kStrikeVoices[of].name;
   else if (src->id() == "stretch") note = "TRIG";
   else note = note_name(st.note);
   if (step_vals_) {

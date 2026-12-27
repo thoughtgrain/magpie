@@ -40,3 +40,21 @@ set FDBK 75
 set POLARITY -
 set DAMP 50
 set WET 50
+
+name BOTTLE
+set FREQ 400
+set FDBK 55
+set DAMP 40
+set WET 35
+
+name WIRE FENCE
+set FREQ 1300
+set FDBK 80
+set DAMP 5
+set WET 30
+
+name DEEP TUBE
+set FREQ 90
+set FDBK 72
+set DAMP 45
+set WET 45

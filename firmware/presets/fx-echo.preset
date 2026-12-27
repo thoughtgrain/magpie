@@ -65,3 +65,22 @@ set REVERB 35
 set SIZE 45
 set DECAY 60
 set TONE 45
+
+name EIGHTHS
+set TIME 1/8
+set DELAY 32
+set FEEDBACK 35
+set REVERB 5
+
+name ECHO IN A HALL
+set TIME 1/4
+set DELAY 28
+set FEEDBACK 45
+set REVERB 30
+set SIZE 75
+
+name DARK TAPS
+set TIME 1/16
+set DELAY 30
+set FEEDBACK 50
+set TONE -60

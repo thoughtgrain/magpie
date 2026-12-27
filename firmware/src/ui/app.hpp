@@ -186,7 +186,8 @@ class App {
   // The step NOTE and VALUES show and change. While I write step after step it stays the one just written: following the
   // cursor, the numbers blinked to dashes and back with every note.
   int shown_step();
-  int wrote_ = -1, wrote_t_ = -1;
+  int shown_row();
+  int wrote_ = -1, wrote_t_ = -1, wrote_row_ = 0;
   int lock_voice(const dsp::Device* d, int idx) const;
   void step_knob(int col, float pos01, float delta);
   void step_encoder(int delta);

@@ -41,3 +41,22 @@ set DEPTH 30
 set FDBK 55
 set TONE 40
 set WET 30
+
+name STRINGS SHIMMER
+set RATE 0.15
+set DEPTH 35
+set FDBK 20
+set SPREAD 100
+set WET 35
+
+name HOLLOW
+set RATE 0.05
+set DEPTH 40
+set FDBK 75
+set WET 45
+
+name DRUM SWIRL
+set RATE 0.3
+set DEPTH 55
+set FDBK 40
+set WET 35

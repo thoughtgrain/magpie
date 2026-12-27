@@ -321,6 +321,32 @@ set DAMP 80
 set MOD 50
 set WET 55
 
+)PRESET"
+  R"PRESET(name SLOW DAWN
+set SIZE 80
+set DECAY 9
+set SHIMMER 15
+set MOD 30
+set DAMP 35
+set WET 28
+
+)PRESET"
+  R"PRESET(name GLASS HALL
+set SIZE 60
+set DECAY 5
+set SHIMMER 55
+set DAMP 5
+set WET 25
+
+)PRESET"
+  R"PRESET(name BED UNDER A PAD
+set SIZE 100
+set DECAY 14
+set SHIMMER 0
+set MOD 25
+set DAMP 65
+set WET 35
+
 )PRESET",
   R"PRESET(# CHORUS
 from CHORUS
@@ -372,6 +398,32 @@ set FDBK 60
 set VOICES 2
 set WET 50
 
+)PRESET"
+  R"PRESET(name BASS WIDENER
+set RATE 0.4
+set DEPTH 20
+set DELAY 8
+set SPREAD 100
+set FDBK 0
+set WET 25
+
+)PRESET"
+  R"PRESET(name EIGHTIES KEYS
+set RATE 0.7
+set DEPTH 45
+set DELAY 10
+set SPREAD 100
+set VOICES 3
+set WET 50
+
+)PRESET"
+  R"PRESET(name SLOW DRIFT
+set RATE 0.1
+set DEPTH 60
+set DELAY 14
+set SPREAD 80
+set WET 40
+
 )PRESET",
   R"PRESET(# COMB
 from COMB
@@ -421,6 +473,27 @@ set FDBK 75
 set POLARITY -
 set DAMP 50
 set WET 50
+
+)PRESET"
+  R"PRESET(name BOTTLE
+set FREQ 400
+set FDBK 55
+set DAMP 40
+set WET 35
+
+)PRESET"
+  R"PRESET(name WIRE FENCE
+set FREQ 1300
+set FDBK 80
+set DAMP 5
+set WET 30
+
+)PRESET"
+  R"PRESET(name DEEP TUBE
+set FREQ 90
+set FDBK 72
+set DAMP 45
+set WET 45
 
 )PRESET",
   R"PRESET(# COMP
@@ -486,6 +559,30 @@ set RELEASE 320
 set MAKEUP 0
 set SIDECH TR1
 
+)PRESET"
+  R"PRESET(name GENTLE GLUE
+set THRESH -18
+set RATIO 2:1
+set ATTACK 30
+set RELEASE 150
+set MAKEUP 2
+
+)PRESET"
+  R"PRESET(name FAST AND HARD
+set THRESH -24
+set RATIO 8:1
+set ATTACK 2
+set RELEASE 60
+set MAKEUP 6
+
+)PRESET"
+  R"PRESET(name LET THE HIT IN
+set THRESH -20
+set RATIO 4:1
+set ATTACK 40
+set RELEASE 100
+set MAKEUP 3
+
 )PRESET",
   R"PRESET(# CRUSH
 from CRUSH
@@ -524,6 +621,24 @@ set DROPOUT 45
 set BITS 4
 set RATE 14000
 set WET 25
+
+)PRESET"
+  R"PRESET(name WARM SAMPLER
+set BITS 12
+set RATE 26000
+set WET 100
+
+)PRESET"
+  R"PRESET(name HANDHELD GAME
+set BITS 4
+set RATE 11000
+set WET 70
+
+)PRESET"
+  R"PRESET(name GRAINY TOP
+set BITS 9
+set RATE 18000
+set WET 40
 
 )PRESET",
   R"PRESET(# DELAY
@@ -587,6 +702,32 @@ set FDBK 88
 set LOW CUT 200
 set HI CUT 4000
 set WET 28
+
+)PRESET"
+  R"PRESET(name TRIPLETS
+set TIME 1/8T
+set FDBK 40
+set WET 28
+
+)PRESET"
+  R"PRESET(name SIXTEENTHS
+set TIME 1/16
+set FDBK 45
+set WET 25
+
+)PRESET"
+  R"PRESET(name HALF NOTES
+set TIME 1/2
+set FDBK 35
+set WET 28
+
+)PRESET"
+  R"PRESET(name DARK DOTTED
+set TIME 3/16
+set FDBK 50
+set TONE -50
+set HI CUT 3500
+set WET 32
 
 )PRESET",
   R"PRESET(# DRIVE: from a little warmth to rubble.
@@ -653,6 +794,24 @@ set WET 80
 set DRIVE 90
 set COMPRESS 60
 set CRUSH 55
+set WET 85
+
+)PRESET"
+  R"PRESET(name PARALLEL SMASH
+set DRIVE 45
+set COMPRESS 70
+set WET 40
+
+)PRESET"
+  R"PRESET(name LOUDER, NOT DIRTY
+set DRIVE 6
+set COMPRESS 45
+set WET 100
+
+)PRESET"
+  R"PRESET(name GUITAR AMP
+set DRIVE 60
+set COMPRESS 25
 set WET 85
 
 )PRESET",
@@ -817,6 +976,28 @@ set SIZE 45
 set DECAY 60
 set TONE 45
 
+)PRESET"
+  R"PRESET(name EIGHTHS
+set TIME 1/8
+set DELAY 32
+set FEEDBACK 35
+set REVERB 5
+
+)PRESET"
+  R"PRESET(name ECHO IN A HALL
+set TIME 1/4
+set DELAY 28
+set FEEDBACK 45
+set REVERB 30
+set SIZE 75
+
+)PRESET"
+  R"PRESET(name DARK TAPS
+set TIME 1/16
+set DELAY 30
+set FEEDBACK 50
+set TONE -60
+
 )PRESET",
   R"PRESET(# EQ
 from EQ
@@ -871,6 +1052,21 @@ set HI CUT 4000
 set MID +6
 set GAIN 4
 set MID FRQ 1500
+
+)PRESET"
+  R"PRESET(name LESS FIZZ
+set HIGH -4
+
+)PRESET"
+  R"PRESET(name WARM TILT
+set LOW 2.5
+set HIGH -2.5
+
+)PRESET"
+  R"PRESET(name AIR AND WEIGHT
+set LOW 3
+set MID -1.5
+set HIGH 3
 
 )PRESET",
   R"PRESET(# FILTER
@@ -927,6 +1123,28 @@ set TYPE NOTCH
 set CUTOFF 1000
 set RESO 30
 
+)PRESET"
+  R"PRESET(name SOFT TOP
+set TYPE LP
+set CUTOFF 5500
+set RESO 8
+
+)PRESET"
+  R"PRESET(name NO RUMBLE
+set TYPE HP
+set CUTOFF 110
+set RESO 5
+
+)PRESET"
+  R"PRESET(name WAH ON HITS
+set TYPE BP
+set CUTOFF 500
+set RESO 45
+set ENV AMT 60
+set ATTACK 8
+set DECAY 260
+set WET 85
+
 )PRESET",
   R"PRESET(# FLANGER
 from FLANGER
@@ -978,6 +1196,28 @@ set FDBK 55
 set TONE 40
 set WET 30
 
+)PRESET"
+  R"PRESET(name STRINGS SHIMMER
+set RATE 0.15
+set DEPTH 35
+set FDBK 20
+set SPREAD 100
+set WET 35
+
+)PRESET"
+  R"PRESET(name HOLLOW
+set RATE 0.05
+set DEPTH 40
+set FDBK 75
+set WET 45
+
+)PRESET"
+  R"PRESET(name DRUM SWIRL
+set RATE 0.3
+set DEPTH 55
+set FDBK 40
+set WET 35
+
 )PRESET",
   R"PRESET(# FOLD
 from FOLD
@@ -1024,6 +1264,28 @@ set FOLD 80
 set BIAS 30
 set DRIVE 10
 set WET 38
+
+)PRESET"
+  R"PRESET(name WARM FOLD
+set CUTOFF 6000
+set FOLD 12
+set DRIVE 0
+set WET 35
+
+)PRESET"
+  R"PRESET(name METAL BASS
+set CUTOFF 4000
+set FOLD 45
+set DRIVE 0
+set WET 28
+
+)PRESET"
+  R"PRESET(name SHARP LEAD
+set CUTOFF 12000
+set FOLD 35
+set DRIVE 0
+set TONE 20
+set WET 30
 
 )PRESET",
   R"PRESET(# GATE
@@ -1075,6 +1337,27 @@ set RATE 1/32
 set PATTERN P5
 set DUTY 40
 set SMOOTH 0
+
+)PRESET"
+  R"PRESET(name QUARTERS
+set RATE 1/4
+set DUTY 50
+set DEPTH 100
+set SMOOTH 10
+
+)PRESET"
+  R"PRESET(name HALF OPEN
+set RATE 1/8
+set DUTY 60
+set DEPTH 55
+set SMOOTH 25
+
+)PRESET"
+  R"PRESET(name FAST FLUTTER
+set RATE 1/32
+set DUTY 50
+set DEPTH 75
+set SMOOTH 15
 
 )PRESET",
   R"PRESET(# GRAINS: a cloud of small pieces of the sound. The gentle ones first.
@@ -1194,6 +1477,24 @@ set SPRAY 60
 set WET 75
 set FEEDBACK 35
 
+)PRESET"
+  R"PRESET(name GENTLE HALO
+set SIZE 70
+set SPRAY 25
+set WET 25
+
+)PRESET"
+  R"PRESET(name TINY PIECES
+set SIZE 12
+set SPRAY 40
+set WET 40
+
+)PRESET"
+  R"PRESET(name WIDE CLOUD
+set SIZE 90
+set SPRAY 80
+set WET 45
+
 )PRESET",
   R"PRESET(# LOWPASS
 from LOWPASS
@@ -1243,6 +1544,24 @@ set DRIVE 14
 set ENV AMT 30
 set ATTACK 1
 set DECAY 260
+
+)PRESET"
+  R"PRESET(name WARM KEYS
+set CUTOFF 3200
+set RESO 10
+set DRIVE 15
+
+)PRESET"
+  R"PRESET(name SUB ONLY
+set CUTOFF 260
+set RESO 5
+set DRIVE 0
+
+)PRESET"
+  R"PRESET(name BITING
+set CUTOFF 2200
+set RESO 45
+set DRIVE 6
 
 )PRESET",
   R"PRESET(# PARA EQ
@@ -1353,6 +1672,28 @@ set STAGES 6
 set CENTER 1200
 set WET 50
 
+)PRESET"
+  R"PRESET(name SLOW TIDE
+set RATE 0.08
+set DEPTH 70
+set STAGES 6
+set WET 45
+
+)PRESET"
+  R"PRESET(name FAST LESLIE-ISH
+set RATE 5.5
+set DEPTH 30
+set STAGES 4
+set WET 40
+
+)PRESET"
+  R"PRESET(name WIDE PAD
+set RATE 0.15
+set DEPTH 50
+set STAGES 8
+set SPREAD 100
+set WET 45
+
 )PRESET",
   R"PRESET(# PITCH
 from PITCH
@@ -1399,6 +1740,21 @@ set WET 45
 set TUNE -17
 set WINDOW 60
 set WET 100
+
+)PRESET"
+  R"PRESET(name OCTAVE UNDER, LOW
+set TUNE -12
+set WET 30
+
+)PRESET"
+  R"PRESET(name FOURTH BELOW
+set TUNE -5
+set WET 40
+
+)PRESET"
+  R"PRESET(name TWO OCTAVES UP
+set TUNE 24
+set WET 22
 
 )PRESET",
   R"PRESET(# PLATE
@@ -1450,6 +1806,28 @@ set DECAY 6.0
 set DAMP 15
 set METAL 95
 set WET 40
+
+)PRESET"
+  R"PRESET(name GATED FEEL
+set SIZE 35
+set DECAY 0.5
+set PRE DLY 10
+set WET 35
+
+)PRESET"
+  R"PRESET(name LONG AND SMOOTH
+set SIZE 90
+set DECAY 5
+set DAMP 45
+set MOD 30
+set WET 25
+
+)PRESET"
+  R"PRESET(name KEYS
+set SIZE 55
+set DECAY 1.8
+set DAMP 35
+set WET 20
 
 )PRESET",
   R"PRESET(# RESONATOR: sixteen tuned bands.
@@ -1530,6 +1908,26 @@ set NOISE 60
 set NOISE R 1/16
 set WET 75
 
+)PRESET"
+  R"PRESET(name SOFT CHORD
+set RESO 35
+set DECAY 45
+set WET 25
+
+)PRESET"
+  R"PRESET(name LOW HUM
+set RESO 50
+set DECAY 60
+set PITCH -12
+set WET 28
+
+)PRESET"
+  R"PRESET(name GLASS TOP
+set RESO 45
+set DECAY 40
+set PITCH 12
+set WET 25
+
 )PRESET",
   R"PRESET(# REVERB
 from REVERB
@@ -1579,6 +1977,27 @@ set DAMP 55
 set PRE DLY 80
 set WET 65
 
+)PRESET"
+  R"PRESET(name DRUM HALL
+set SIZE 40
+set DECAY 1.2
+set DAMP 40
+set WET 18
+
+)PRESET"
+  R"PRESET(name LONG AND DARK
+set SIZE 90
+set DECAY 9
+set DAMP 75
+set WET 30
+
+)PRESET"
+  R"PRESET(name AFTER A GAP
+set SIZE 65
+set DECAY 3
+set PRE DLY 120
+set WET 25
+
 )PRESET",
   R"PRESET(# ROOM
 from ROOM
@@ -1625,6 +2044,27 @@ set DECAY 1.4
 set DAMP 30
 set WIDTH 20
 set WET 40
+
+)PRESET"
+  R"PRESET(name CUPBOARD
+set SIZE 8
+set DECAY 0.25
+set DAMP 60
+set WET 30
+
+)PRESET"
+  R"PRESET(name REHEARSAL
+set SIZE 45
+set DECAY 0.9
+set DAMP 45
+set WET 25
+
+)PRESET"
+  R"PRESET(name GARAGE
+set SIZE 60
+set DECAY 1.4
+set DAMP 20
+set WET 28
 
 )PRESET",
   R"PRESET(# ROTARY: SPEED is the switch on the organ, and TAKES is how long the motors need to get there.
@@ -1755,6 +2195,24 @@ set DRIVE 65
 set SHAPE TANH
 set WET 30
 
+)PRESET"
+  R"PRESET(name SOFT EDGE
+set DRIVE 10
+set WET 60
+
+)PRESET"
+  R"PRESET(name BASS TEETH
+set DRIVE 35
+set LOW CUT 200
+set WET 45
+
+)PRESET"
+  R"PRESET(name CRUSHED TAPE
+set DRIVE 30
+set TONE -30
+set HI CUT 7000
+set WET 80
+
 )PRESET",
   R"PRESET(# SHIFTER
 from SHIFTER
@@ -1791,6 +2249,22 @@ set SHIFT 3
 set RATE 1/2
 set DEPTH 60
 set WET 60
+
+)PRESET"
+  R"PRESET(name FIFTH OVER
+set SHIFT 7
+set WET 35
+
+)PRESET"
+  R"PRESET(name HALF STEP HAZE
+set SHIFT 1
+set SPREAD 100
+set WET 30
+
+)PRESET"
+  R"PRESET(name LOW GROWL
+set SHIFT -12
+set WET 40
 
 )PRESET",
   R"PRESET(# TAPE DLY
@@ -1851,6 +2325,29 @@ set TONE -45
 set AGE 90
 set WET 42
 
+)PRESET"
+  R"PRESET(name EIGHTHS
+set TIME 1/8
+set FDBK 38
+set SAT 25
+set WET 28
+
+)PRESET"
+  R"PRESET(name DARK QUARTERS
+set TIME 1/4
+set FDBK 50
+set SAT 35
+set TONE -45
+set WET 30
+
+)PRESET"
+  R"PRESET(name BUILDS UP
+set TIME 3/16
+set FDBK 78
+set SAT 50
+set TONE -25
+set WET 30
+
 )PRESET",
   R"PRESET(# TRANSIENT
 from TRANSIENT
@@ -1886,6 +2383,21 @@ set ATTACK 80
 set SUSTAIN -35
 set SPEED 80
 set OUT -2
+
+)PRESET"
+  R"PRESET(name MORE STICK
+set ATTACK 45
+set SUSTAIN 0
+
+)PRESET"
+  R"PRESET(name DRY THE ROOM
+set ATTACK 0
+set SUSTAIN -45
+
+)PRESET"
+  R"PRESET(name LONGER TAILS
+set ATTACK -10
+set SUSTAIN 40
 
 )PRESET",
   R"PRESET(# WOW
@@ -1931,6 +2443,29 @@ set SAT 45
 set AGE 90
 set NOISE 22
 set TONE -20
+
+)PRESET"
+  R"PRESET(name GENTLE AGE
+set WOW 10
+set FLUTTER 5
+set SAT 15
+set AGE 20
+
+)PRESET"
+  R"PRESET(name WARPED LOFI
+set WOW 50
+set FLUTTER 20
+set SAT 25
+set AGE 55
+set NOISE 8
+
+)PRESET"
+  R"PRESET(name SUPER 8
+set WOW 25
+set FLUTTER 45
+set SAT 20
+set AGE 60
+set NOISE 12
 
 )PRESET",
   R"PRESET(# LATTICE: FM, soft, keys and plucks. APX is set on every one, because the engine starts with some.

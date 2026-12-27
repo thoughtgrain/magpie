@@ -41,3 +41,26 @@ set DELAY 3
 set FDBK 60
 set VOICES 2
 set WET 50
+
+name BASS WIDENER
+set RATE 0.4
+set DEPTH 20
+set DELAY 8
+set SPREAD 100
+set FDBK 0
+set WET 25
+
+name EIGHTIES KEYS
+set RATE 0.7
+set DEPTH 45
+set DELAY 10
+set SPREAD 100
+set VOICES 3
+set WET 50
+
+name SLOW DRIFT
+set RATE 0.1
+set DEPTH 60
+set DELAY 14
+set SPREAD 80
+set WET 40
