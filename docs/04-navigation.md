@@ -469,6 +469,8 @@ GEN writes patterns for you. Instead of placing steps, you set rules, and every 
 
 AND and MASK add nothing new. They use GEN's rhythm to thin yours out.
 
+[Listen: GEN writes a tune and its bass. PULSES goes up twice, so it gets busier](audio/ex-gen.mp3)
+
 **To keep what it wrote, PRINT it.** On GEN, hold SHIFT and press B3. What you're hearing becomes ordinary steps, and GEN switches off. GEN changes from round to round and a print keeps one, so make the pattern longer first if you want more of it. [What a print keeps](22-under-the-hood.md#printing-gen) has the detail.
 
 ### MIX · MUTE
