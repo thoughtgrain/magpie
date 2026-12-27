@@ -4919,7 +4919,7 @@ void test_playing_more() {
     r.send(pad(2)); r.send(tap(Button::EncoderPush)); { auto g = r.e.lock(); CHECK(!r.e.track(0).pattern.rows[0][1].on); }  // a push takes it away
     r.send(sh(tap(Button::Seq))); CHECK(r.app.model().view == "ALL STEPS");
     { auto g = r.e.lock(); auto& w = r.e.track(0).pattern.rows[0]; w[0].note = 0; w[3].note = 3; w[6].note = 7; r.e.track(0).scale = 0; } turn(r, 0, 60, 90); { auto g = r.e.lock(); CHECK(r.e.track(0).pattern.rows[0][3].note == 3); }  // NOTE is one step's
-    r.send(tap(Button::B1)); r.send(tap(Button::B1)); CHECK(r.app.model().rows[1][0].label == "TRANSPOSE"); r.send(down(Button::Shift)); turn(r, 0, 20, 100); r.send(up(Button::Shift));
+    r.send(tap(Button::B1)); r.send(tap(Button::B1)); CHECK(r.app.model().rows[1][0].label == "TUNE ALL"); r.send(down(Button::Shift)); turn(r, 0, 20, 100); r.send(up(Button::Shift));
     { auto g = r.e.lock(); const auto& w = r.e.track(0).pattern.rows[0]; CHECK(w[0].note > 10 && w[3].note - w[0].note == 3 && w[6].note - w[0].note == 7); }
     r.send(tap(Button::B1));
     r.send({0x99, surface::kPadNotes[3], 100}); r.send(down(Button::Shift)); turn(r, 0, 76, 127); r.send(up(Button::Shift)); r.send({0x89, surface::kPadNotes[3], 0}); CHECK(chance(3) == 100 && chance(6) == 50);  // held: only it
