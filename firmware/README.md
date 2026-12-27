@@ -91,11 +91,20 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 | `src/dsp/sources.*` | STREAM, LOOPER, SAMPLER, STRETCH, STRIKE, LATTICE, WAVETABLE, SWARM |
 | `src/dsp/core_fx.cpp`, `inserts.cpp` | GRAINS, RESONATOR, DRIVE, ECHO, and the 25 inserts in seven families |
 | `src/dsp/tuning.*` | The tuning tables, Scala .scl loading, and APX |
-| `src/engine/engine.*` | Lanes and the DSP budget, mixer and routing, the sequencer (128-step patterns, conditions, ratchets, chords, parameter locks, live recording), scenes and morph, modulators including SEQ, macros, TEMP with fade, main recording |
+| `src/engine/engine.*` | The engine itself: starting up, one period of sound from the four tracks, the mixer and the end of the chain. `inside.hpp` is what its own files share |
+| `src/engine/lanes.cpp` | A track's chain of effects, the DSP budget, the second sound |
+| `src/engine/pattern.cpp`, `sequencer.cpp` | The 128 steps and what's locked to them; notes, transport, conditions, ratchets, chords |
+| `src/engine/takes.cpp` | Live recording into steps, RECALL, recording the main output |
+| `src/engine/modulation.cpp` | Modulators including SEQ, macros, borrowed pad effects |
+| `src/engine/scenes.cpp`, `scene_sounds.cpp` | Scenes, morph, TEMP with fade and the song; what each scene keeps of a track's sound |
+| `src/engine/midi_out.cpp` | Notes and clock to the outside |
 | `src/engine/arp.*` | The arpeggiator: modes, octaves, chords, Euclidean rhythm with MUTATE, chance and LOOP |
 | `src/engine/disk.*` | STREAM's long files from the card: a reader thread, a lock-free ring, seamless loops |
 | `src/engine/files.*` | WAV in (any bit depth and rate) and out, projects as plain text |
-| `src/ui/app.cpp`, `views.cpp` | Every view, knob takeover, HELP, lists, undo, lights |
+| `src/ui/app.cpp` | Where everything from the panel arrives, and which screen and track you're on |
+| `src/ui/buttons.cpp`, `knobs.cpp`, `pads.cpp` | What each button, knob, the fader and each pad does |
+| `src/ui/lists.cpp`, `edits.cpp` | The lists you choose from; undo and the edits it takes back |
+| `src/ui/views.cpp` | What the screen and the lights show, and HELP |
 | `src/ui/step_view.cpp` | Step view: pages, the grid and ROWS, step settings, parameter locks, the SEQ modulator's steps |
 | `src/ui/arp_view.cpp` | The ARP page in Keys view |
 | `src/ui/pictures.cpp` | A picture per insert and sample engine, drawn from its real parameters |
