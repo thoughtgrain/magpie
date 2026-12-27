@@ -1,0 +1,56 @@
+# TINES: a Rhodes, from soft to dug in.
+from TINES.SYN
+
+name RHODES
+is KEYS
+set BARK 50
+set VOICE 50
+set RING 100
+set BELL 50
+set TREM 0
+set SPEED 5
+
+name SUITCASE
+is KEYS
+set BARK 45
+set VOICE 55
+set RING 110
+set BELL 40
+set TREM 45
+set SPEED 4.6
+
+name SOFT RHODES
+is KEYS
+set BARK 22
+set VOICE 68
+set RING 115
+set BELL 25
+set TREM 0
+set SPEED 5
+
+name RHODES BARK
+is KEYS
+set BARK 88
+set VOICE 38
+set RING 95
+set BELL 45
+set TREM 0
+set SPEED 5
+
+name GLASS TINES
+is KEYS
+set BARK 30
+set VOICE 22
+set RING 130
+set BELL 100
+set TREM 18
+set SPEED 3
+
+name SHORT TINES
+is KEYS
+set BARK 62
+set VOICE 48
+set RING 30
+set BELL 60
+set TREM 0
+set SPEED 5

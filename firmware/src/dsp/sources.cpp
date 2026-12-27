@@ -376,7 +376,7 @@ void Looper::process(float* l, float* r, int n, const Ctx& c) {
     // LENGTH in bars at this tempo, or FREE (the whole TAPE, closed by the next REC). Never longer than TAPE.
     const double cap = std::min(tape_seconds(), kMaxSeconds) * kSr;
     free_rec_ = free_length();
-    const double want = free_rec_ ? cap : static_cast<double>(params::div_beats(name_at(length_)) * c.samples_per_beat());
+    const double want = free_rec_ ? cap : static_cast<double>(params::div_beats(name_at(length_)) * (params::div_beats(name_at(length_)) >= 4 ? c.bar / 4 : 1) * c.samples_per_beat());  // 1/1 and up are bars
     capped_ = !free_rec_ && want > cap;
     loop_len_ = static_cast<size_t>(std::max(64.0, std::min(want, cap)));
     own(loop_len_);  // calloc: big tapes become real memory only as they're written

@@ -20,6 +20,7 @@ class Speaker {
   // extra: what the cursor is on when the screen shows it only as a picture ("STEP 5, ON").
   // since_input: ms since something was last touched. Returns what to say, or "".
   std::string next(const screen::Model& m, const std::string& extra, bool playing, int64_t now, int64_t since_input);
+  std::string pop_;  // the line of HERE last said
   void from_the_top() { where_.clear(); }  // describe the whole screen next time
   static std::string describe(const screen::Model& m, const std::string& extra);
 

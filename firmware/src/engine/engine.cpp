@@ -750,12 +750,12 @@ void Engine::resume() {
   sync_start(0xFB);
 }
 
-void Engine::play(int count_in_beats) {
+void Engine::play(double count_in_beats) {
   if (playing_) return;
   playing_ = true; beat_ = 0; top_ = 0;
   capture_forget();
   for (int t = 0; t < kTracks; ++t) { end_take(t); track(t).from = 0; track(t).skip.fill(-1); }
-  preroll_ = std::max(0, count_in_beats);
+  preroll_ = std::max(0.0, count_in_beats);
   trim_ = 1;
   settle();  // the clock jumps to the song's
   if (song_on && !song.empty()) song_start();
@@ -953,9 +953,9 @@ bool Engine::runs_on(int t) const {
 }
 
 void Engine::grow_take(Track& tr, int64_t k) {  // long enough to hold step k, in whole bars
-  const auto bar = static_cast<int64_t>(std::lround(4.0f / tr.pattern.step_beats()));
-  const int64_t need = (std::max<int64_t>(k, 0) / bar + 1) * bar;
-  if (need > kSteps) { tr.pattern.length = static_cast<int>(kSteps / bar * bar); tr.open = false; return; }  // full: it goes round from here
+  const auto per = static_cast<int64_t>(std::lround(bar() / static_cast<double>(tr.pattern.step_beats())));
+  const int64_t need = (std::max<int64_t>(k, 0) / per + 1) * per;
+  if (need > kSteps) { tr.pattern.length = static_cast<int>(kSteps / per * per); tr.open = false; return; }  // full: it goes round from here
   tr.pattern.length = std::max(tr.pattern.length, static_cast<int>(need));
 }
 
@@ -966,18 +966,18 @@ void Engine::end_take(int t) {
   tr.open = false;
   auto& pat = tr.pattern;
   if (!has_steps(tr)) { pat.length = tr.take_was; return; }
-  const int bar = static_cast<int>(std::lround(4.0f / pat.step_beats()));
-  const double played = std::max(1.0, std::ceil((tr.take_last - 0.5) / 4.0));  // let go just after the bar line doesn't make another bar
+  const int per = static_cast<int>(std::lround(bar() / static_cast<double>(pat.step_beats())));
+  const double played = std::max(1.0, std::ceil((tr.take_last - 0.5) / bar()));  // let go just after the bar line doesn't make another bar
   int bars = 1, last = 0;
   while (bars < played) bars *= 2;
   for (const auto& row : pat.rows) for (int s = 0; s < kSteps; ++s) if (row[static_cast<size_t>(s)].on) last = std::max(last, s);
-  while (bars * bar <= last) bars *= 2;
+  while (bars * per <= last) bars *= 2;
   // Over a form that isn't 4, 8 or 16 bars, a blues for one, the take is as long as the form
   double form = 0;
   for (int o = 0; o < kTracks; ++o) if (o != t && has_steps(tracks_[static_cast<size_t>(o)])) { const auto& p = tracks_[static_cast<size_t>(o)].pattern; form = std::max(form, static_cast<double>(p.length) * static_cast<double>(p.step_beats())); }
-  const double form_bars = form / 4;
-  if (form_bars < bars && form_bars > bars / 2 && form_bars >= played && form_bars * bar > last && std::fabs(form_bars - std::round(form_bars)) < 1e-6) bars = static_cast<int>(std::lround(form_bars));
-  pat.length = std::min(bars * bar, kSteps / bar * bar);
+  const double form_bars = form / bar();
+  if (form_bars < bars && form_bars > bars / 2 && form_bars >= played && form_bars * per > last && std::fabs(form_bars - std::round(form_bars)) < 1e-6) bars = static_cast<int>(std::lround(form_bars));
+  pat.length = std::min(bars * per, kSteps / per * per);
 }
 
 /* ---------------------------------------------------------------- capture */
@@ -989,7 +989,7 @@ void Engine::capture_note(int t, int note, float vel) {
   if (cap_.t != t) capture_forget();
   if (!cap_.notes.empty()) {  // two bars of nothing: this is another idea
     const auto& last = cap_.notes.back();
-    if (!capture_held() && beat_ - std::max(last.on, last.off) > 8) capture_forget();
+    if (!capture_held() && beat_ - std::max(last.on, last.off) > 2 * bar()) capture_forget();
   }
   if (cap_.notes.size() >= kCapNotes) {  // the oldest half goes
     const size_t gone = kCapNotes / 2;
@@ -1056,13 +1056,13 @@ void Engine::record_note(int t, int note, float vel) {
   if (!tr.open && runs_on(t)) {
     // It begins at the bar this note is in, or further back so that it lines up with the
     // longest loop already going: PLAY starts them all together.
-    double longest = tr.tape.empty() ? 4.0 : tr.tape.beats;
+    double longest = tr.tape.empty() ? bar() : tr.tape.beats;
     for (const auto& o : tracks_) {
       if (&o == &tr) continue;
       if (sequenced(o.source()) && (has_steps(o) || o.gen.on())) longest = std::max(longest, static_cast<double>(o.pattern.length * o.pattern.step_beats()));
       if (!o.tape.empty() && o.tape.on) longest = std::max(longest, o.tape.beats);
     }
-    longest = bars_for(longest) * 4.0;
+    longest = bars_for(longest, bar()) * bar();
     tr.from = top_ + std::floor((beat_ - top_ + 0.5) / longest) * longest;
     tr.take_was = pat.length;
     tr.open = true; tr.take_last = 0;
@@ -1466,14 +1466,14 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   }
   // A scene changes before the steps that land on its first beat are played, so they're its own.
   if (playing_ && cued_scene_ >= 0 && !(song_on && !song.empty())) {  // launch quantize: a bar, a beat, or at once
-    double q = launch_quantize == 0 ? 4.0 : 1.0;
+    double q = launch_quantize == 0 ? bar() : 1.0;
     if (launch_quantize == 2 || std::floor((beat_ + beats) / q) > std::floor(beat_ / q) || beat_ == 0) {
       const int to = cued_scene_;
       cued_scene_ = -1;
       change_scene(to, beat_ + beats);
     }
   }
-  if (song_on && !song.empty() && playing_ && !counting && song_left_ > 0 && beat_ > 0 && std::floor((beat_ + beats) / 4) > std::floor(beat_ / 4)) song_bar(beat_ + beats);
+  if (song_on && !song.empty() && playing_ && !counting && song_left_ > 0 && beat_ > 0 && std::floor((beat_ + beats) / bar()) > std::floor(beat_ / bar())) song_bar(beat_ + beats);
   if (playing_ && !counting) run_leans(beat_);
   {  // one clock for pending notes and the arp: the song's while playing, a free one when stopped
     const double from = playing_ && !counting ? beat_ : free_;
@@ -1498,7 +1498,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
 
   std::array<float, kBlock> ml{}, mr{};
   Turn u;
-  u.c.frames = n; u.c.bpm = bpm_; u.c.playing = playing_; u.c.beat = beat_;
+  u.c.frames = n; u.c.bpm = bpm_; u.c.playing = playing_; u.c.beat = beat_; u.c.bar = static_cast<float>(bar());
   u.in_l = in_l; u.in_r = in_r; u.beats = beats; u.n = n; u.counting = counting;
   u.c.in_l = in_l ? in_l : zeros_.data();
   u.c.in_r = in_r ? in_r : zeros_.data();
@@ -1619,13 +1619,29 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   // METRONOME: last of all, when everything about the music is finished. Nothing that records, measures, holds or
   // changes the music ever sees it, and where the two together would be over full it's the click that gives way.
   if (metronome && playing_) {
-    click_.run(click_from, 60.0 / static_cast<double>(bpm_) * kSr, metro_level, n);
+    click_.run(click_from, 60.0 / static_cast<double>(bpm_) * kSr, metro_level, kMeters[static_cast<size_t>(meter_)], n);
     for (int s = 0; s < n; ++s) {
       const float v = click_.out[static_cast<size_t>(s)];
       out_l[s] += std::clamp(v, -1.0f - out_l[s], 1.0f - out_l[s]);
       out_r[s] += std::clamp(v, -1.0f - out_r[s], 1.0f - out_r[s]);
     }
   } else click_.left = 0;
+  if (preview_.s || preview_.last_l != 0 || preview_.last_r != 0) {  // BROWSE, the same way
+    auto& p = preview_;
+    p.level += (preview_level - p.level) * 0.2f;
+    const size_t frames = p.s ? p.s->frames() : 0, fade = std::min<size_t>(static_cast<size_t>(dsp::kSr * 0.1f), frames / 4 + 1);
+    for (int s = 0; s < n; ++s) {
+      if (p.waiting && std::floor(click_from + static_cast<double>(s + 1) * beats / n) > std::floor(click_from + static_cast<double>(s) * beats / n)) p.waiting = false;
+      float l = p.last_l *= 0.97f, r = p.last_r *= 0.97f;
+      if (!p.waiting && p.at < frames) {
+        const float vol = p.level * std::min(1.0f, static_cast<float>(frames - p.at) / static_cast<float>(fade));
+        l += p.s->l[p.at] * vol; r += p.s->r[p.at] * vol; ++p.at;
+      }
+      if (std::fabs(p.last_l) + std::fabs(p.last_r) < 1e-4f) p.last_l = p.last_r = 0;
+      out_l[s] += std::clamp(l, -1.0f - out_l[s], 1.0f - out_l[s]);
+      out_r[s] += std::clamp(r, -1.0f - out_r[s], 1.0f - out_r[s]);
+    }
+  }
   float used = std::chrono::duration<float>(std::chrono::steady_clock::now() - t_start).count();
   float period = static_cast<float>(n) / kSr;
   if (used / period > slowest.share) {
@@ -1638,14 +1654,42 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
   tally.sum += static_cast<double>(share); ++tally.periods; tally.worst = std::max(tally.worst, share); tally.over += share > 1.0f;
 }
 
+dsp::SamplePtr Engine::preview(dsp::SamplePtr s) {
+  auto& p = preview_;
+  if (p.s && p.at > 0 && p.at < p.s->frames()) { p.last_l += p.s->l[p.at - 1] * p.level; p.last_r += p.s->r[p.at - 1] * p.level; }
+  std::swap(p.s, s);
+  p.at = 0;
+  p.level = preview_level;
+  p.waiting = p.s && playing_;
+  return s;
+}
+
+Pattern Engine::fresh_pattern() const { Pattern p; p.length = static_cast<int>(std::lround(bar() / static_cast<double>(p.step_beats()))); return p; }
+
+void Engine::set_meter(int m) {
+  m = std::clamp(m, 0, static_cast<int>(kMeters.size()) - 1);
+  if (m == meter_) return;
+  const double was = bar();
+  meter_ = m;
+  for (auto& tr : tracks_) {
+    auto& p = tr.pattern;
+    if (tr.open || has_steps(tr) || std::fabs(static_cast<double>(p.length) * static_cast<double>(p.step_beats()) - was) > 1e-6) continue;
+    p.length = std::clamp(static_cast<int>(std::lround(bar() / static_cast<double>(p.step_beats()))), 1, kSteps);
+  }
+  if (playing_) top_ = std::floor((beat_ + 1e-9) / bar()) * bar();
+}
+
 // A click on each beat, higher on the bar, into a buffer of its own.
-void Click::run(double beat, double samples_per_beat, float level, int n) {
+void Click::run(double beat, double samples_per_beat, float level, const Meter& meter, int n) {
+  const auto per = static_cast<int64_t>(std::lround(meter.beats / meter.click));
+  beat /= meter.click; samples_per_beat *= meter.click;
   for (int s = 0; s < n; ++s) {
     const double b0 = beat + static_cast<double>(s) / samples_per_beat, b1 = beat + static_cast<double>(s + 1) / samples_per_beat;
     if (std::floor(b1) > std::floor(b0) || (s == 0 && b0 == 0.0)) {
       const auto k = static_cast<int64_t>(std::floor(b1));
       left = kLength;
-      hz = ((k % 4) + 4) % 4 == 0 ? 1500.0f : 1000.0f;
+      const auto in = static_cast<int>(((k % per) + per) % per);
+      hz = in == 0 ? 1500.0f : in == meter.groups[1] || in == meter.groups[2] ? 1200.0f : 1000.0f;
       phase = 0;
     }
     float v = 0;
@@ -2141,7 +2185,7 @@ void Engine::change_scene(int i, double at) {
   if (move) {
     for (int t = 0; t < kTracks; ++t) end_take(t);
     keep_scene();
-    top_ = playing_ ? std::floor((at + 1e-9) / 4.0) * 4.0 : 0.0;
+    top_ = playing_ ? std::floor((at + 1e-9) / bar()) * bar() : 0.0;
     for (auto& tr : tracks_) {
       const bool busy = tr.source() && (tr.source()->recording() || tr.source()->unsettled());
       if (!busy) tr.home = -1;
@@ -2210,7 +2254,7 @@ void Engine::song_bar(double at) {  // a bar has gone by
   if (song_pos_ >= static_cast<int>(song.size())) { song_pos_ = 0; stop(); return; }  // the end
   song_left_ = song[static_cast<size_t>(song_pos_)].bars;
   song_scene(song[static_cast<size_t>(song_pos_)].scene, at);
-  top_ = std::floor((at + 1e-9) / 4.0) * 4.0;
+  top_ = std::floor((at + 1e-9) / bar()) * bar();
   for (auto& tr : tracks_) if (tr.from < top_) { tr.from = top_; tr.lock_k = -1; tr.heard.forget(); }  // the same scene twice still starts again
 }
 void Engine::song_jump(int part) {
@@ -2227,22 +2271,22 @@ void Engine::song_edit(int at, bool gone) {
 }
 float Engine::song_seconds(bool left) const {
   double beats = 0;
-  for (size_t i = 0; i < song.size(); ++i) if (!left || static_cast<int>(i) > song_pos_) beats += song[i].bars * 4.0;
-  if (left) beats += std::max(0.0, song_left_ * 4.0 - (beat_ - std::floor(beat_ / 4) * 4));
+  for (size_t i = 0; i < song.size(); ++i) if (!left || static_cast<int>(i) > song_pos_) beats += song[i].bars * bar();
+  if (left) beats += std::max(0.0, song_left_ * bar() - (beat_ - std::floor(beat_ / bar()) * bar()));
   return static_cast<float>(beats * 60.0 / static_cast<double>(bpm_));
 }
 void Engine::song_at(double beat) {  // told where to be by an outside clock: the part that's playing there
-  int bar = static_cast<int>(beat / 4), start = 0;
+  int now = static_cast<int>(beat / bar()), start = 0;
   for (size_t i = 0; i < song.size(); ++i) {
-    if (bar < song[i].bars || i + 1 == song.size()) {
+    if (now < song[i].bars || i + 1 == song.size()) {
       song_pos_ = static_cast<int>(i);
-      song_left_ = std::max(1, song[i].bars - bar);
-      song_scene(song[i].scene, start * 4.0);
-      top_ = start * 4.0;
+      song_left_ = std::max(1, song[i].bars - now);
+      song_scene(song[i].scene, start * bar());
+      top_ = start * bar();
       for (auto& tr : tracks_) tr.from = top_;
       return;
     }
-    bar -= song[i].bars; start += song[i].bars;
+    now -= song[i].bars; start += song[i].bars;
   }
 }
 

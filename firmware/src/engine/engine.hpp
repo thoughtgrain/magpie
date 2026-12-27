@@ -288,13 +288,27 @@ struct SceneSound {
 struct SongPart { int scene = 0, bars = 4; };
 inline constexpr int kSongMax = 64;
 
+// METER: how long a bar is, in quarter notes, and what the metronome counts in it. `groups` are where its beats
+// begin, in clicks: 6/8 is two lots of three, and 7/8 is counted 2 + 2 + 3.
+struct Meter { const char* name; double beats, click; std::array<int, 3> groups; };
+inline constexpr std::array<Meter, 5> kMeters{{{"4/4", 4, 1, {0, 0, 0}}, {"3/4", 3, 1, {0, 0, 0}}, {"5/4", 5, 1, {0, 0, 0}}, {"6/8", 3, 0.5, {0, 3, 0}}, {"7/8", 3.5, 0.5, {0, 2, 4}}}};
+
+// A sample from BROWSE, heard before it's loaded. Like the click it's added when the music is finished, so
+// it's never in a recording.
+struct Preview {
+  dsp::SamplePtr s;
+  size_t at = 0;
+  bool waiting = false;  // for the next beat
+  float level = 0.7f, last_l = 0, last_r = 0;  // where the one before stopped, to fade from
+};
+
 // The metronome. It has its own buffer and its own level, and it's added to what I hear after the music is finished.
 struct Click {
   static constexpr int kLength = static_cast<int>(dsp::kSr * 0.03f);
   std::array<float, dsp::kBlock> out{};
   int left = 0;
   float hz = 1000, phase = 0;
-  void run(double beat, double samples_per_beat, float level, int n);
+  void run(double beat, double samples_per_beat, float level, const Meter& meter, int n);
 };
 
 class Engine {
@@ -332,7 +346,7 @@ class Engine {
   void pressure(int t, int note, float p);
   void finger_up(int t, int note);  // the pad is up, though the sound plays on (slices): nothing leans on it now
 
-  void play(int count_in_beats = 0);  // count-in: the metronome counts that many beats first
+  void play(double count_in_beats = 0);  // count-in: the metronome counts that many beats first
   void resume();                      // CONTINUE: play from where it stopped
   void stop();
   double count_in_left() const { return preroll_; }
@@ -477,6 +491,14 @@ class Engine {
 
   // METRONOME (SHIFT + TAP TEMPO): a click on every beat while playing and during a count-in
   bool metronome = false;
+  int meter() const { return meter_; }
+  void set_meter(int m);                   // patterns with nothing in them become a bar of it
+  double bar() const { return kMeters[static_cast<size_t>(meter_)].beats; }
+  Pattern fresh_pattern() const;           // an empty bar
+  // BROWSE. What was playing comes back, to be freed somewhere other than the audio thread; nothing stops it.
+  dsp::SamplePtr preview(dsp::SamplePtr s);
+  bool previewing() const { return preview_.s && preview_.at < preview_.s->frames(); }
+  float preview_level = 0.7f;
   float metro_level = 0.5f;
   // INPUT CONFIG (SHIFT + SAMPLE): what the input is and how loud
   int input_mode = 0;          // 0 stereo, 1 left only, 2 right only, 3 left + right summed to mono
@@ -648,6 +670,8 @@ class Engine {
   bool by_hand_ = false;
   double preroll_ = 0;
   Click click_;
+  Preview preview_;
+  int meter_ = 0;
   std::vector<float> recall_l_, recall_r_;
   size_t recall_w_ = 0;
   bool recall_full_ = false;

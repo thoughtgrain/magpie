@@ -61,6 +61,7 @@ std::string item_text(const screen::Model& m) {
   std::string s = in_words(m.items[i]);
   if (i < m.notes.size() && !m.notes[i].empty()) s += ", " + in_words(m.notes[i]);
   if (i < m.flags.size() && (m.flags[i] & 2)) s += ", not enough D S P";
+  if (m.vis == screen::Model::Vis::List && i < m.flags.size() && (m.flags[i] & 4)) s += ", favorite";
   return s + ", " + std::to_string(i + 1) + " of " + std::to_string(m.items.size());
 }
 std::string page_text(const std::string& p) {
@@ -105,6 +106,16 @@ std::string Speaker::describe(const screen::Model& m, const std::string& extra) 
 std::string Speaker::next(const screen::Model& m, const std::string& extra, bool playing, int64_t now, int64_t since_input) {
   std::vector<std::string> cells;
   for (const auto& row : m.rows) for (const auto& c : row) cells.push_back(cell_text(c));
+  if (!m.pop.empty()) {  // HERE: the line, its shortcut, and how many there are
+    const auto i = static_cast<size_t>(std::clamp(m.pop_at, 0, static_cast<int>(m.pop.size()) - 1));
+    const std::string now_on = in_words(m.pop[i]) + (m.pop_notes[i].empty() ? "" : ", " + in_words(m.pop_notes[i])) + ", " + std::to_string(i + 1) + " of " + std::to_string(m.pop.size());
+    const bool fresh = pop_.empty();
+    if (now_on == pop_) return "";
+    pop_ = now_on;
+    waiting_.clear();
+    return (fresh ? "Menu. " : "") + now_on;
+  }
+  if (!pop_.empty()) { pop_.clear(); if (place(m) == where_) return "Menu closed"; }
   const std::string at = place(m), line = list_like(m) ? item_text(m) : m.vis == screen::Model::Vis::Help ? in_words((m.items.empty() ? "" : m.items.front()) + ". " + (m.items.size() > 1 ? m.items[1] : "")) : "";
   std::string say;
   bool wait = true;

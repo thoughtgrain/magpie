@@ -53,6 +53,7 @@ class App {
   void tick(int64_t now_ms);           // timers, note repeat, lights; call every frame
   screen::Model model();               // takes the engine lock
   void guard(bool on) { guard_ = on; }  // off for tests, which press things faster than hands can
+  void tap_shift(bool on) { tap_shift_ = on; }  // SHIFT AND ERASE: TAP
   void take_knobs(Takeover how) { take_knobs_ = how; }
   void note(const std::string& s) { say(s, 4000); }  // something to know from before the first screen
   void trace(bool on) { trace_ = on; }
@@ -249,6 +250,8 @@ class App {
   void swap_sound(int t);                      // PAD BANK + pads 5-8
   struct Tuned { dsp::Device* d = nullptr; int param = -1, voice = -1; float was = 0, now = 0; } tuned_;  // 16 LEVELS, TUNE on a drum or a piece
   void tune_hit(int semis, int note, float vel);
+  void filter_hit(int p, int note, float vel);
+  void level_hit(int param, int voice, float to, int note, float vel);  // what both do: move a setting, play, and keep it on the step
   void end_tuned();
   int wrote_ = -1, wrote_t_ = -1, wrote_row_ = 0;
   int lock_voice(const dsp::Device* d, int idx) const;
@@ -370,7 +373,7 @@ class App {
   std::vector<float> behind_key_;
   std::string behind_id_;
   const void* behind_of_ = nullptr;
-  struct LoopWas { const dsp::Device* d = nullptr; float speed = 0, level = 0; int pad = 0; };  // a loop before 16 LEVELS moved it
+  struct LoopWas { const dsp::Device* d = nullptr; float speed = 0, level = 0, cut = 0; int pad = 0; };  // a loop before 16 LEVELS moved it
   std::array<LoopWas, engine::kTracks> loop_was_{};
   void loop_level(int p);
   void end_loop_levels();
@@ -424,6 +427,34 @@ class App {
   void end_pads(bool keep);
   void run_pads();
   void hear_list();
+  // HERE: SHIFT tapped by itself, the jobs on this screen
+  struct HereItem { std::string label, how; std::function<void()> go; };
+  struct Here { bool on = false; int at = 0; std::vector<HereItem> items; } here_;
+  struct { bool down = false, open = false; int64_t at = 0, last = -100000; } shift_tap_;
+  void watch_shift(const surface::Event& ev, int64_t now);
+  void open_here(int64_t now);
+  bool here_button(surface::Button b);
+  void here_turn(int delta);
+  void here_model(screen::Model& m) const;
+  std::vector<HereItem> here_items();
+  // BROWSE: the file under the cursor plays, a moment after the list stops moving
+  void hear_file(int64_t now);
+  int64_t file_due_ = 0;
+  bool file_on_ = false;
+  float file_secs_ = 0;
+  // Lists of presets: B2 picks a kind, SHIFT and a push keeps a favorite (MAGPIE/favorites.txt)
+  void next_kind();
+  void fill_presets();
+  std::vector<std::string> kinds_here() const;
+  bool kinds_differ() const { return kinds_here().size() > 1; }
+  void star_preset();
+  bool starred(const modules::Preset& p) const { return stars_.count(p.engine + " " + p.name) > 0; }
+  void load_stars();
+  void save_stars();
+  std::vector<const modules::Preset*> of_kind(const std::string& kind) const;
+  std::set<std::string> stars_;
+  std::string kind_ = "ALL";
+  bool every_engine_ = false;  // the list is a kind from SOUNDS AND ENGINES, whatever plays it
   void land_on_effects();
   // MAIN (ui/main_view.cpp): the whole mix
   struct MainPreset { std::string name, says; dsp::MainTone tone; std::string file{}; };  // file: empty for the ones that came with it
@@ -697,7 +728,7 @@ class App {
   std::string learned_shown_;
   bool flex_page_ = false;       // PERFORM: SHIFT + PAD FX, Flex Beat on pads 1-8
   int flex_sel_ = engine::Engine::kFlexRepeat8;
-  int levels_type_ = 0;          // 16 LEVELS: 0 SCALE, 1 VELOCITY, 2 TUNE
+  int levels_type_ = 0;          // 16 LEVELS: 0 SCALE, 1 VELOCITY, 2 TUNE, 3 FILTER
   int load_to_ = 0;              // BROWSE loads into: 0 the engine, 1 the tape, 2 the disc (STREAM, from the card), 3 the second sound,
                                  // or one of the samples a file asks for: kSlot, the place in the chain in thousands, and which
   static constexpr int kSlot = 10000;

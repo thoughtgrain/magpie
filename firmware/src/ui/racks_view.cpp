@@ -10,6 +10,7 @@ namespace magpie {
 void App::hear_list() {  // engine lock held: the list moved
   if (list_.mode == ListState::Mode::Main) hear_main();
   else if (list_.mode == ListState::Mode::Pads) hear_pads();
+  else if (list_.mode == ListState::Mode::Browser) { file_due_ = now_ + 150; file_secs_ = 0; }
   else hear_preset();
 }
 

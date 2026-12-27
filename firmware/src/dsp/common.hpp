@@ -2,6 +2,7 @@
 // once constructed, so they're safe on the audio thread.
 #pragma once
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <vector>
@@ -30,6 +31,19 @@ inline void enable_flush_to_zero() {
 
 inline float clampf(float v, float lo, float hi) { return std::min(std::max(v, lo), hi); }
 inline float lerp(float a, float b, float t) { return a + (b - a) * t; }
+// Both within a hundred-thousandth (−100 dB) of the library's, and written so the compiler can do four or eight
+// at once: a file synth asks for thousands of these a period.
+inline float quick_floor(float x) { const float w = static_cast<float>(static_cast<int32_t>(x)); return w > x ? w - 1 : w; }  // for less than a thousand million
+inline float quick_exp2(float x) {
+  x = std::min(std::max(x, -126.0f), 126.0f);
+  const float whole = quick_floor(x), f = x - whole;
+  const float part = 1.0f + f * (0.69314718f + f * (0.24022650f + f * (0.05550411f + f * (0.00961813f + f * (0.00133336f + f * 0.00015471f)))));
+  return part * std::bit_cast<float>((static_cast<int32_t>(whole) + 127) << 23);
+}
+inline float quick_sin(float turns) {  // of a part of a turn: 0.25 is the top
+  const float t = turns - quick_floor(turns + 0.5f), h = std::fabs(t) > 0.25f ? std::copysign(0.5f, t) - t : t, s = h * h;
+  return h * (6.2831853f + s * (-41.341702f + s * (81.605249f + s * (-76.705860f + s * (42.058994f - s * 15.094643f)))));
+}
 inline float softclip(float x) {  // cheap tanh-like curve, exact at 0 and bounded at +-1
   x = clampf(x, -3.0f, 3.0f);
   return x * (27.0f + x * x) / (27.0f + 9.0f * x * x);

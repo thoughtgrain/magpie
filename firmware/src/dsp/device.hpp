@@ -102,6 +102,7 @@ struct Ctx {
   int frames = kBlock;
   float bpm = 120.0f;
   bool playing = false;
+  float bar = 4;                   // how many beats are in one: METER
   double beat = 0;                 // song position at the start of the period, in beats
   const float* in_l = nullptr;     // the audio input, for recording and monitoring
   const float* in_r = nullptr;

@@ -411,6 +411,11 @@ void lane_boxes(Canvas& c, const Model& m) {
   }
 }
 
+void star(Canvas& c, int x, int y, uint32_t ink) {  // a favorite
+  static constexpr const char* kStar[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..#####..", ".###.###.", ".#.....#."};
+  for (int r = 0; r < 9; ++r) for (int k = 0; k < 9; ++k) if (kStar[r][k] == '#') c.fill({x + k, y + r, 1, 1}, ink);
+}
+
 void list(Canvas& c, const Model& m) {
   const int rh = 16, rows = std::clamp((kParamsY - kVy) / rh, 1, 5);  // four with the chain above it: a fifth would be under the settings
   int n = static_cast<int>(m.items.size());
@@ -422,7 +427,9 @@ void list(Canvas& c, const Model& m) {
     bool on = i == m.index, off = f & 2;
     if (on) c.fill({kVx - 4, y, kVw + 8, rh}, P::kInk);
     std::string label = fit(m.items[static_cast<size_t>(i)], 28) + ((f & 1) ? " <" : "");
-    text::draw(c, kVx, y, label, on ? P::kBg : (off ? P::kDim : P::kInk), Font::Label);
+    const int dent = (f & 4) ? 13 : 0;
+    if (dent) star(c, kVx, y + 3, on ? P::kBg : P::kInk);
+    text::draw(c, kVx + dent, y, label, on ? P::kBg : (off ? P::kDim : P::kInk), Font::Label);
     if (i < static_cast<int>(m.notes.size())) {
       std::string note = fit(m.notes[static_cast<size_t>(i)], 10);
       text::draw(c, kVx + kVw - text::width(Font::Label, note), y, note, on ? P::kBg : P::kDim, Font::Label);
@@ -945,10 +952,36 @@ void large_list(Canvas& c, const Model& m) {
     const uint32_t ink = on ? P::kBg : no ? P::kDim : P::kInk;
     const std::string note = i < m.notes.size() ? m.notes[i] : "";
     const int nw = text::width(Font::Label, note), room = (display::kWidth - 24 - (nw ? nw + 8 : 0)) / text::cell_width(Font::Value);
-    text::draw(c, 12, y + 6, fit(m.items[i], room), ink, Font::Value);
+    const bool fav = i < m.flags.size() && (m.flags[i] & 4);
+    if (fav) star(c, 12, y + 12, ink);
+    text::draw(c, fav ? 27 : 12, y + 6, fit(m.items[i], fav ? room - 1 : room), ink, Font::Value);
     text::draw(c, display::kWidth - 12 - nw, y + 10, note, ink, Font::Label);
   }
 }
+// HERE. A frame, so it reads as something on top of the screen I was on and not another screen.
+void popup(Canvas& c, const Model& m) {
+  const bool big = m.large;
+  const int rh = big ? 30 : 17, n = static_cast<int>(m.pop.size()), rows = std::min(n, big ? 5 : 7), first = std::clamp(m.pop_at - rows / 2, 0, n - rows);
+  const int w = big ? display::kWidth - 8 : 268, h = rows * rh + 8, x = (display::kWidth - w) / 2, y = kVisualY + 6;
+  c.fill({x - 4, y - 4, w + 8, h + 8}, P::kBg);
+  rect_outline(c, {x, y, w, h}, P::kInk);
+  rect_outline(c, {x + 1, y + 1, w - 2, h - 2}, P::kInk);
+  for (int r = 0; r < rows; ++r) {
+    const auto i = static_cast<size_t>(first + r);
+    const bool on = first + r == m.pop_at;
+    const int ry = y + 4 + r * rh;
+    if (on) c.fill({x + 4, ry, w - 8, rh}, P::kInk);
+    const std::string how = big && !on ? "" : m.pop_notes[i];  // large: only the one I'm on has room for its shortcut
+    const int hw = text::width(Font::Label, how);
+    const Font f = big ? Font::Value : Font::Label;
+    text::draw(c, x + 10, ry + (big ? 3 : 0), fit(m.pop[i], (w - 24 - (hw ? hw + 8 : 0)) / text::cell_width(f)), on ? P::kBg : P::kInk, f);
+    text::draw(c, x + w - 10 - hw, ry + (big ? 7 : 0), how, on ? P::kBg : P::kDim, Font::Label);
+  }
+  // more above or below
+  if (first > 0) for (int k = 0; k < 4; ++k) c.fill({x + w / 2 - k, y - 2 + k - 1, 2 * k + 1, 1}, P::kInk);
+  if (first + rows < n) for (int k = 0; k < 4; ++k) c.fill({x + w / 2 - k, y + h + 2 - k, 2 * k + 1, 1}, P::kInk);
+}
+
 bool goes_large(const Model& m) {
   using V = Model::Vis;
   if (!m.large) return false;
@@ -966,6 +999,7 @@ void render(Canvas& c, const Model& m) {
   if (goes_large(m)) {}
   else if (m.vis == Model::Vis::Help) help(c, m);
   else params(c, m);
+  if (!m.pop.empty()) popup(c, m);
   if (m.progress >= 0 && m.overlay.empty()) {
     const Rect b{30, kVisualY + 18, display::kWidth - 60, 48};
     const std::string pc = std::to_string(static_cast<int>(m.progress * 100)) + "%";

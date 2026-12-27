@@ -74,16 +74,29 @@ struct Machine {
   explicit Machine(const Module& mod) : m(mod), slot(static_cast<size_t>(mod.slots)), loops(!mod.loops.empty()) {
     for (auto& s : slot) s.fill(0);
     for (const auto& [i, v] : m.constants) slot[static_cast<size_t>(i)].fill(v);
+    // What only depends on the note, how hard it was hit and the knobs is the same all through a period. Those sums are done once.
+    std::vector<char> still(slot.size(), 0);
+    auto is = [&](int s) { if (s >= 0) still[static_cast<size_t>(s)] = 1; };
+    for (const auto& [i, v] : m.constants) is(i);
+    for (int k : m.knob_slot) is(k);
+    for (int k : {m.given.note, m.given.hit, m.given.held, m.given.tune, m.given.decay, m.given.tone, m.given.snap, m.given.tempo, m.given.beat}) is(k);
+    for (const auto& n : m.nodes) {
+      const bool sum = n.op <= Op::Pick && std::all_of(n.in.begin(), n.in.end(), [&](int i) { return still[static_cast<size_t>(i)]; });
+      if (n.steady || sum) is(n.out);
+      once.push_back(!n.steady && sum);
+    }
   }
+  std::vector<char> once;  // for each node
   void give(int s, float v) { if (s >= 0) slot[static_cast<size_t>(s)].fill(v); }
 
   // The parts that hold still, once a period.
   void settle(int) { for (const auto& n : m.nodes) if (n.steady) { run(n, nullptr, 0, 1, true); slot[static_cast<size_t>(n.out)].fill(slot[static_cast<size_t>(n.out)][0]); } }
   void play(Memory& mem, int n, bool held) {
-    if (!loops) { for (const auto& x : m.nodes) if (!x.steady) run(x, &mem, 0, n, held); return; }
+    for (size_t k = 0; k < m.nodes.size(); ++k) if (const auto& x = m.nodes[k]; once[k]) { run(x, &mem, 0, 1, held); auto& o = slot[static_cast<size_t>(x.out)]; std::fill(o.begin() + 1, o.begin() + n, o[0]); }
+    if (!loops) { for (size_t k = 0; k < m.nodes.size(); ++k) if (!m.nodes[k].steady && !once[k]) run(m.nodes[k], &mem, 0, n, held); return; }
     for (int i = 0; i < n; ++i) {
       for (size_t k = 0; k < m.loops.size(); ++k) slot[static_cast<size_t>(m.loops[k].read)][static_cast<size_t>(i)] = mem.was[k];
-      for (const auto& x : m.nodes) if (!x.steady) run(x, &mem, i, i + 1, held);
+      for (size_t k = 0; k < m.nodes.size(); ++k) if (!m.nodes[k].steady && !once[k]) run(m.nodes[k], &mem, i, i + 1, held);
       for (size_t k = 0; k < m.loops.size(); ++k) { const float v = slot[static_cast<size_t>(m.loops[k].write)][static_cast<size_t>(i)]; mem.was[k] = std::isfinite(v) ? std::clamp(v, -100000.0f, 100000.0f) : 0.0f; }
     }
   }
@@ -101,7 +114,12 @@ struct Machine {
       case Op::Sub: each([&](int i) { return a[i] - b[i]; }); break;
       case Op::Mul: each([&](int i) { return a[i] * b[i]; }); break;
       case Op::Div: each([&](int i) { return std::fabs(b[i]) < 1e-9f ? 0.0f : a[i] / b[i]; }); break;
-      case Op::Pow: each([&](int i) { return std::pow(std::max(0.0f, a[i]), std::clamp(b[i], -40.0f, 40.0f)); }); break;
+      case Op::Pow:
+        if (to - from > 1 && a[from] > 0 && std::all_of(a + from, a + to, [&](float x) { return x == a[from]; })) {  // 0.001 ^ (age / decay) and its like: one number, to many powers
+          const float by = std::log2(a[from]);
+          each([&](int i) { return dsp::quick_exp2(by * std::min(std::max(b[i], -40.0f), 40.0f)); });
+        } else each([&](int i) { return std::pow(std::max(0.0f, a[i]), std::clamp(b[i], -40.0f, 40.0f)); });
+        break;
       case Op::Neg: each([&](int i) { return -a[i]; }); break;
       case Op::Less: each([&](int i) { return a[i] < b[i] ? 1.0f : 0.0f; }); break;
       case Op::More: each([&](int i) { return a[i] > b[i] ? 1.0f : 0.0f; }); break;
@@ -117,22 +135,22 @@ struct Machine {
       case Op::Min: each([&](int i) { return std::min(a[i], b[i]); }); break;
       case Op::Max: each([&](int i) { return std::max(a[i], b[i]); }); break;
       case Op::Limit: each([&](int i) { return std::min(std::max(a[i], b[i]), std::max(b[i], c[i])); }); break;
-      case Op::SinOf: each([&](int i) { return std::sin(a[i]); }); break;
-      case Op::Semitones: each([&](int i) { return std::exp2(std::clamp(a[i], -120.0f, 120.0f) / 12.0f); }); break;
-      case Op::Decibels: each([&](int i) { return std::pow(10.0f, std::clamp(a[i], -120.0f, 40.0f) / 20.0f); }); break;
+      case Op::SinOf: each([&](int i) { return a[i] > -1e8f && a[i] < 1e8f ? dsp::quick_sin(a[i] * (1 / dsp::kTwoPi)) : 0.0f; }); break;
+      case Op::Semitones: each([&](int i) { return dsp::quick_exp2(std::min(std::max(a[i], -120.0f), 120.0f) / 12.0f); }); break;
+      case Op::Decibels: each([&](int i) { return dsp::quick_exp2(std::min(std::max(a[i], -120.0f), 40.0f) * 0.16609640f); }); break;
       case Op::Mix: each([&](int i) { return dsp::lerp(a[i], b[i], std::clamp(c[i] * 0.01f, 0.0f, 1.0f)); }); break;
       case Op::Pick: each([&](int i) { return in(1 + static_cast<size_t>(std::clamp(static_cast<int>(std::lround(std::clamp(a[i], 0.0f, 100.0f))), 0, static_cast<int>(n.in.size()) - 2)))[i]; }); break;
-      case Op::Sine: each([&](int i) { const float y = std::sin(dsp::kTwoPi * s->a); turn(*s, a[i]); return y; }); break;
+      case Op::Sine: each([&](int i) { const float y = s->a; turn(*s, a[i]); return y; }); each([&](int i) { return dsp::quick_sin(o[i]); }); break;
       case Op::Wheel: each([&](int i) {  // it was turning before the note began, so two notes that need the same one are in step
         if (!s->set) {
           const double hz = std::isfinite(a[i]) ? std::fabs(static_cast<double>(a[i])) : 0.0;
           const double exact = hz > 1 ? 440.0 * std::exp2(std::round(768.0 * std::log2(hz / 440.0)) / 768.0) : hz, turns = exact * (clock + static_cast<double>(i) / static_cast<double>(kSr));
           s->a = static_cast<float>(turns - std::floor(turns)); s->set = true;
         }
-        const float y = std::sin(dsp::kTwoPi * s->a);
+        const float y = s->a;
         turn(*s, a[i]);
         return y;
-      }); break;
+      }); each([&](int i) { return dsp::quick_sin(o[i]); }); break;
       case Op::Saw: each([&](int i) { const float dt = step(a[i]), y = 2 * s->a - 1 - blep(s->a, dt); turn(*s, a[i]); return y; }); break;
       case Op::Square: each([&](int i) {
         const float dt = step(a[i]), w = std::clamp(b[i] * 0.01f, 0.02f, 0.98f);
@@ -210,7 +228,7 @@ struct Machine {
     }
   }
   static float step(float hz) { return std::isfinite(hz) ? std::clamp(std::fabs(hz) / kSr, 0.0f, 0.5f) : 0.0f; }
-  static void turn(State& s, float hz) { s.a += std::isfinite(hz) ? std::clamp(hz / kSr, -0.5f, 0.5f) : 0.0f; s.a -= std::floor(s.a); }
+  static void turn(State& s, float hz) { s.a += std::isfinite(hz) ? std::clamp(hz / kSr, -0.5f, 0.5f) : 0.0f; s.a -= dsp::quick_floor(s.a); }
 };
 
 float safe(float x) { return std::isfinite(x) ? std::clamp(x, -4.0f, 4.0f) : 0.0f; }

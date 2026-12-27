@@ -4351,6 +4351,60 @@ set RELEASE 1600
 set LEVEL -2.5
 
 )PRESET",
+  R"PRESET(# REEDS: a Wurlitzer, from soft to growling.
+from REEDS.SYN
+
+)PRESET"
+  R"PRESET(name WURLITZER
+is KEYS
+set BITE 50
+set VOICE 50
+set RING 100
+set KNOCK 50
+set TREM 0
+set SPEED 5.5
+
+)PRESET"
+  R"PRESET(name WURLI TREMOLO
+is KEYS
+set BITE 48
+set VOICE 50
+set RING 105
+set KNOCK 45
+set TREM 55
+set SPEED 5.6
+
+)PRESET"
+  R"PRESET(name WURLI GROWL
+is KEYS
+set BITE 90
+set VOICE 42
+set RING 95
+set KNOCK 65
+set TREM 0
+set SPEED 5.5
+
+)PRESET"
+  R"PRESET(name SOFT REEDS
+is KEYS
+set BITE 22
+set VOICE 66
+set RING 115
+set KNOCK 25
+set TREM 20
+set SPEED 5
+
+)PRESET"
+  R"PRESET(name SHORT REEDS
+is KEYS
+set BITE 60
+set VOICE 45
+set RING 28
+set KNOCK 80
+set TREM 0
+set SPEED 5.5
+
+)PRESET",
   R"PRESET(# SAMPLER: ways to play whatever sample is loaded. The sample itself, START and LENGTH stay yours.
 from SAMPLER
 
@@ -8609,6 +8663,70 @@ touch HOLD 40
 touch PRESS 40
 
 )PRESET",
+  R"PRESET(# TINES: a Rhodes, from soft to dug in.
+from TINES.SYN
+
+)PRESET"
+  R"PRESET(name RHODES
+is KEYS
+set BARK 50
+set VOICE 50
+set RING 100
+set BELL 50
+set TREM 0
+set SPEED 5
+
+)PRESET"
+  R"PRESET(name SUITCASE
+is KEYS
+set BARK 45
+set VOICE 55
+set RING 110
+set BELL 40
+set TREM 45
+set SPEED 4.6
+
+)PRESET"
+  R"PRESET(name SOFT RHODES
+is KEYS
+set BARK 22
+set VOICE 68
+set RING 115
+set BELL 25
+set TREM 0
+set SPEED 5
+
+)PRESET"
+  R"PRESET(name RHODES BARK
+is KEYS
+set BARK 88
+set VOICE 38
+set RING 95
+set BELL 45
+set TREM 0
+set SPEED 5
+
+)PRESET"
+  R"PRESET(name GLASS TINES
+is KEYS
+set BARK 30
+set VOICE 22
+set RING 130
+set BELL 100
+set TREM 18
+set SPEED 3
+
+)PRESET"
+  R"PRESET(name SHORT TINES
+is KEYS
+set BARK 62
+set VOICE 48
+set RING 30
+set BELL 60
+set TREM 0
+set SPEED 5
+
+)PRESET",
   R"PRESET(# TONEWHEEL: ways to pull the bars out. The nine numbers players write down are BAR1 to BAR9.
 from TONEWHEEL.SYN
 
@@ -10114,6 +10232,63 @@ left   = lowpass(soft(body * 0.8) + near, 5200) * shape * 0.8
 right  = lowpass(soft(body * 0.8) + far, 5200) * shape * 0.8
 
 picture line (sin(6.283 * x) * s1 + sin(12.57 * x) * s2 + sin(18.85 * x) * s3 + sin(25.1 * x) * s4)
+)MODULE"},
+  {"tines.syn", R"MODULE(# A Rhodes, worked out the way it works. Each key swings a steel tine in front of a pickup. How far it swings
+# is how hard you play, and the further it goes the more the pickup bends the wave: that's the bark, and why it
+# goes away as the note dies. The numbers are measured from a 1977 Mark I. Nothing in here is a recording.
+name   TINES
+about  A tine and a pickup: a Rhodes
+voices 6
+knob   BARK  0 to 100 start 50            # how far the tines swing
+knob   VOICE 0 to 100 start 50            # where the pickup sits: low is hollow, high is round
+knob   RING  20 to 300 start 100          # how long it rings, against the real one
+knob   BELL  0 to 100 start 50            # the chime at the front of the note
+knob   TREM  0 to 100 start 0
+knob   SPEED 1 to 9 start 5 hz
+
+most   = min(4, 1.7 * (200 / note) ^ 0.78)                    # the low tines are long, and swing much further
+swing  = most * (0.05 + 0.95 * hit) * (0.35 + bark * 0.013)
+long   = 15.5 * (200 / note) ^ 0.76 / (1 + (note / 1900) ^ 2) * ring / 100
+quick  = 0.05 + 0.3 * hit                                       # hard notes settle fast, and then ring
+fade   = 0.001 ^ (age / long)
+going  = swing * (quick * fade * fade * fade * fade * fade + (1 - quick) * fade)
+turn   = ramp(note) * 6.283185
+up     = sin(turn)
+along  = sin(turn + 1.570796)
+off    = 0.12 + voice * 0.0072                                  # the tine doesn't rest in the middle of the pickup
+at     = going * up + off
+chime  = most * hit * bell * 0.0006 * sine(note * limit(5.9 + note / 230, 6.1, 7.4)) * 0.001 ^ (age / 0.45)
+pickup = 2 * at / (1 + at * at) ^ 2 * (going * along + chime)
+thump  = lowpass(noise(), 320) * 0.001 ^ (age / 0.03) * hit * 0.12
+wave   = 1 - trem * 0.0045 * (1 + sine(speed))
+out    = soft((pickup / most ^ 0.62 + thump) * 1.15) * wave * envelope(1, 1, 100, 95)
+)MODULE"},
+  {"reeds.syn", R"MODULE(# A Wurlitzer, worked out the way it works. A hammer hits a steel reed that swings between two charged plates.
+# It's closer to them than a tine is to its pickup, so it gets nasal sooner and growls when you dig in. The
+# numbers are measured from an EP200. Nothing in here is a recording.
+name   REEDS
+about  A reed between two plates: a Wurlitzer
+voices 6
+knob   BITE  0 to 100 start 50            # how far the reeds swing
+knob   VOICE 0 to 100 start 50            # where the reed rests between the plates
+knob   RING  20 to 300 start 100
+knob   KNOCK 0 to 100 start 50            # the hammer
+knob   TREM  0 to 100 start 0             # it had one built in
+knob   SPEED 1 to 9 start 5.5 hz
+
+most   = min(5.8, 3.4 * (200 / note) ^ 1.06)
+swing  = most * (0.12 + 0.88 * hit) * (0.35 + bite * 0.013)
+long   = 16 * (200 / note) ^ 0.7 / (1 + (note / 1500) ^ 2) * ring / 100
+quick  = 0.1 + 0.5 * hit                                      # played hard, it settles fast and then rings
+fade   = 0.001 ^ (age / long)
+going  = swing * (quick * fade * fade * fade * fade * fade + (1 - quick) * fade)
+turn   = ramp(note) * 6.283185
+at     = going * sin(turn) + 0.33 + voice * 0.008
+near   = 1 + at * at
+plates = going * sin(turn + 1.570796) * (1.8 * at / near ^ 2 + 0.1 / near) * 1.3
+hammer = bandpass(noise(), 900, 20) * 0.001 ^ (age / 0.025) * hit * knock * 0.004
+wave   = 1 - trem * 0.0045 * (1 + sine(speed))
+out    = soft((plates / most ^ 0.62 + hammer) * 1.3) * wave * envelope(1, 1, 100, 70)
 )MODULE"},
   {"duckecho.efx", R"MODULE(# An echo that gets out of the way while you play, and comes up in the gaps.
 # How it's built: docs, chapter 18.

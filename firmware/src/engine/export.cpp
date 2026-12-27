@@ -30,7 +30,7 @@ SongCopy copy_song(engine::Engine& from) {
       if (from.has_steps(tr) || tr.gen.on()) beats = std::max(beats, static_cast<double>(tr.pattern.length) * static_cast<double>(tr.pattern.step_beats()));
       if (!tr.tape.empty()) beats = std::max(beats, tr.tape.beats);
     }
-    parts = {{here, std::max(1, static_cast<int>(std::ceil(beats / 4 - 1e-6)))}};
+    parts = {{here, std::max(1, static_cast<int>(std::ceil(beats / from.bar() - 1e-6)))}};
     c.one_scene = true;
   }
   std::array<bool, engine::kScenes> used{};
@@ -50,11 +50,12 @@ SongCopy copy_song(engine::Engine& from) {
   { auto pads = engine::Engine::make_pads(from.pad_set()); x.swap_pads(pads); }
   x.macros() = from.macros();
   x.key_root = from.key_root;
+  x.set_meter(from.meter());
   x.set_bpm(from.bpm());
   x.main_db = from.main_db; x.main_comp = from.main_comp; x.main_limit = from.main_limit; x.main_tone = from.main_tone;  // not MAIN VOLUME: that's how loud the room is
   x.song = std::move(parts);
   x.song_on = true;
-  for (const auto& p : x.song) c.beats += p.bars * 4.0;
+  for (const auto& p : x.song) c.beats += p.bars * x.bar();
   return c;
 }
 
