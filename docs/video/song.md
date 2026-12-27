@@ -28,7 +28,7 @@ Turn, and push. The next one comes in on the bar, so it’s always in time.
 
 **0:47 Put them in order**
 
-B1 is SONG. Tap pad 2, then pad 1, and K1 is how many bars each one lasts. Then PLAY.
+B2 is SONG. Tap pad 2, then pad 1, and K1 is how many bars each one lasts. Then PLAY.
 
 *On screen:* Two boxes in a row, for scene 2 and scene 1, each set to 2 bars. Back on SCENES, PLAY runs through them.
 

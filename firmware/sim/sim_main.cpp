@@ -410,7 +410,7 @@ int run_guide(const std::filesystem::path& out) {
   run(1.5); shot("steps");                                            // four steps, no pads
   feed(btn(Button::EncoderPush, true)); feed(cc(17, 30)); feed(cc(17, 110)); run(0.05);
   shot("lock"); feed(btn(Button::EncoderPush, false));                // a lock on that step
-  feed(shifted(press(Button::Seq))); calm(); shot("step-edit"); feed(press(Button::Seq));  // one step in detail
+  feed(shifted(press(Button::Seq))); calm(); shot("step-edit"); feed(shifted(press(Button::Seq)));  // one step in detail
   {  // the same screen, further in
     auto on = [&](int p) { feed(std::vector<uint8_t>{0x99, magpie::surface::kPadNotes[static_cast<size_t>(p - 1)], 100}); };
     auto off = [&](int p) { feed(std::vector<uint8_t>{0x89, magpie::surface::kPadNotes[static_cast<size_t>(p - 1)], 0}); };
@@ -423,16 +423,17 @@ int run_guide(const std::filesystem::path& out) {
     for (int p : {1, 5, 9, 13}) { on(p); feed(cc(17, 64)); feed(cc(17, static_cast<uint8_t>(40 + p * 5))); run(0.1); off(p); }
     calm(); shot("+sound");
     on(5); run(0.3); shot("+hold"); off(5); calm();
-    feed(press(Button::B1)); calm(); shot("+note");
+    feed(press(Button::B1)); calm(); shot("+note"); feed(press(Button::B1)); feed(press(Button::B1)); calm(); shot("+pattern");
     feed(press(Button::B3)); calm(); for (int k = 0; k < 4; ++k) feed(cw); feed(cc(17, 90)); feed(cc(17, 120)); calm(); shot("+values");
     feed(press(Button::B2)); feed(press(Button::Sample)); calm();
     feed(shifted(press(Button::B2))); feed(cc(17, 60)); feed(cc(17, 90)); calm(); shot("+map"); feed(press(Button::B2)); calm(); shot("+marks");
-    feed(btn(Button::Erase, true)); run(0.1); shot("+erase"); feed(btn(Button::Erase, false)); feed(press(Button::Play));
+    feed(btn(Button::Erase, true)); run(0.1); shot("+erase"); feed(btn(Button::Erase, false));
+    feed(btn(Button::Shift, true)); run(0.1); feed(btn(Button::Shift, false)); run(0.2); shot("+here"); feed(press(Button::B1)); feed(press(Button::Play));  // tap SHIFT: this screen's own menu
   }
   feed(press(Button::Sample)); run(6); feed(press(Button::Loop)); feed(press(Button::Loop)); run(0.2); shot("press");  // onto the tape
   feed(press(Button::Loop)); run(3); shot("tape");
   feed(press(Button::Seq)); feed(press(Button::Seq)); calm(); feed(cw); feed(press(Button::EncoderPush)); run(0.2); shot("scene");
-  feed(press(Button::B1)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
+  feed(press(Button::B2)); feed(pad(1)); feed(pad(2)); calm(); shot("song"); feed(press(Button::B1)); run(0.2);
   feed(press(Button::Mute)); calm(); shot("mix");
   feed(press(Button::KnobFx)); feed(ccw); feed(ccw); feed(ccw); feed(press(Button::B3)); calm(); pick("SHIMMER"); run(1.5); shot("+chains"); feed(press(Button::B1)); calm();
   feed(press(Button::PadFx)); calm(); shot("+perform");

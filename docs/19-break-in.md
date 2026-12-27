@@ -8,6 +8,8 @@
 
 > **How this was made.** The same way as the first one. Every press was played in the simulator, which runs the same code as the unit, and the audio is MAGPIE's own [export](04-navigation.md#exporting-without-the-sound) with nothing added. `make journey` plays it all again.
 
+> **If a button's name looks different on yours,** the pictures are from the version I made this on. Later ones moved a few names around above the screen. The presses in the text are up to date.
+
 > **Finding the controls.** I name a button the way it's printed. **SAMPLE** and **SEQ** are the top row on the left side, and **KNOB FX** is just below SEQ. **SHIFT** and **PAD BANK** are side by side above the slider. **B1, B2 and B3** are above the screen, and **K1, K2 and K3** are the knobs under it. **The ENCODER** is the large dial to the right of the pads, with **−** and **+** below it. Under those is **SEQ RECORD**, and then **PLAY** in the corner. **LOOP** and **16 LEVELS** are the second row on the right side. Pad 1 is bottom left and pad 16 top right. The rest is in [Where everything is](12-the-panel.md).
 
 ## The plan
@@ -213,7 +215,7 @@ I didn't write its part. **SHIFT + B3** from STEPS is GEN, and turning any knob 
 
 ## 9. The song, and a file
 
-In SCENES, **B1 is SONG**. K1 sets how many bars, and I tapped the scenes in the order of the table at the top.
+In SCENES, **B2 is SONG**. K1 sets how many bars, and I tapped the scenes in the order of the table at the top.
 
 ![Writing the song: the parts along the bottom line](img/rave-song.png)
 

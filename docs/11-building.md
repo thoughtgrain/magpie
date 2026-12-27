@@ -6,15 +6,17 @@ The first part of this page is for putting MAGPIE on your MPC Sample. The rest i
 
 ## How it gets onto a unit
 
-You need an MPC Sample, a microSD card, and [the zip from the latest release](https://github.com/thoughtgrain/magpie/releases/latest). These steps are for Akai's firmware 1.4.
+You need an MPC Sample, a microSD card, and [the latest release](https://github.com/thoughtgrain/magpie/releases/latest). There are two files on it. The one ending in **`-sd.zip`** is MAGPIE, and it's all you need. The one ending in **`-songs-and-sounds.zip`** is optional: three whole songs to take apart, drum loops and wavetables. These steps are for Akai's firmware 1.4.
 
-1. **Unzip it onto the card.** Copy `autorun.sh`, the `autorun` folder and the `MAGPIE` folder to the top of the card, not inside another folder. Put the card in the unit and switch on.
+1. **Unzip it onto the card.** Copy `autorun.sh`, the `autorun` folder and the `MAGPIE` folder to the top of the card, not inside another folder. If you downloaded the songs and sounds, unzip that too, and copy its `MAGPIE` folder over the first one, so the two become one. Put the card in the unit and switch on.
 2. **Turn on Developer Mode.** This is Akai's own setting. Hold SHIFT (left side, just above the slider) and press pad 8 (second row from the bottom, right end) for MIDI Config. Scroll to the bottom, to Dev Enhancements (Beta). Press B3, the right button above the screen, for OK, and confirm.
 3. **Switch off and on again.** Akai's software starts, and asks if you'd like to run the autorun script. Choose Yes. MAGPIE starts a few seconds later.
 
 It asks each time you switch on, and No gives you Akai's software as usual. **To leave MAGPIE,** hold SHIFT and STOP for a second. STOP is to the left of PLAY, along the bottom right.
 
 Your own samples go in `MAGPIE/samples` on the card.
+
+**To update,** copy the new `autorun.sh` and `autorun` folder over the old ones. Leave your `MAGPIE` folder alone, because your projects are in it. If you'd like something from the new one, copy only that.
 
 **On firmware 1.3,** the same card works, and the unit asks in the same way. No Developer Mode is needed. **With [SampleBoot](https://github.com/pxcm/SampleBoot),** put the `autorun` folder in `autorun/mods/` and rename it `MAGPIE`, and it's in the boot menu.
 
@@ -112,7 +114,7 @@ Why this shape:
 
 ### Testing only what changed
 
-`make check` looks at which files have changed and runs the tests for those screens, and nothing else. The map is one short list in `tests/changed.py`: `step_view.cpp` belongs to STEPS, `tape_view.cpp` to RECORD, and so on. `make check ONLY="steps screens:steps"` picks by hand, and `make check SINCE=main~3` compares with an older commit. GitHub does the same for every push. A test that I've changed runs too. Nothing ever decides to run all of them by itself: that's `make test` and `make walk`, or the button on GitHub, for the odd time it's worth it. A release doesn't test again. It checks that the build for that commit is green, and stops if it isn't.
+`make check` looks at which files have changed and runs the tests for those screens, and nothing else. The tests are in ten files, one for each area (`test_steps.cpp`, `test_effects.cpp` and so on), and each one lists itself, so adding a test is only writing it. The map is one short list in `tests/changed.py`: `step_view.cpp` belongs to STEPS, `tape_view.cpp` to RECORD, and so on. `make check ONLY="steps screens:steps"` picks by hand, and `make check SINCE=main~3` compares with an older commit. GitHub does the same for every push. A test that I've changed runs too. Nothing ever decides to run all of them by itself: that's `make test` and `make walk`, or the button on GitHub, for the odd time it's worth it. A release doesn't test again. It checks that the build for that commit is green, and stops if it isn't.
 
 The songs aren't made again either. A release has the projects as they're saved in `firmware/projects`, and the recordings and screens in these pages stay as they are until I run `make journey`. That only redoes a song whose script I've changed, or one I name: `make journey ONLY=blues`.
 
@@ -120,13 +122,13 @@ The slow part is a matrix of every knob and pad on every engine, so it's cut up 
 
 ### The source tree
 
-MAGPIE is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits 11 devices and 25 effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. The whole design is built; the table is in [`firmware/README.md`](../firmware/README.md#how-its-built).
+MAGPIE is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits a dozen engines and about thirty effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. The whole design is built; the table is in [`firmware/README.md`](../firmware/README.md#how-its-built).
 
 The parts that matter for the design:
 
 - **`tools/gen_params.py`** turns every page in `docs/data/magpie-map.json` into typed parameters (unit, range, default), so the firmware boots into exactly the defaults this spec shows and can't drift from it.
 - **`src/hal/`** talks to the panel (rawmidi), the screen (`/dev/fb0`) and the audio device (ALSA through kernel ioctls, no libasound).
-- **`src/engine/`** is the lanes, budget, mixer, clock, scenes, modulators and macros. **`src/dsp/`** is every source and effect. **`src/ui/`** is every view.
+- **`src/engine/`** is what plays: tracks, steps, scenes, modulators and the mix. **`src/dsp/`** is every source and effect. **`src/ui/`** is every screen, and what each button, knob and pad does. In all three, there's a file for each job. The table in [`firmware/README.md`](../firmware/README.md#how-its-built) says which.
 - **`src/modules/`** reads the `.syn`, `.efx` and `.drm` files on the card, so a new synth, effect or drum needs none of the rest of this ([Your own synths, effects and drums](13-modules.md)).
 - **`make sim`** runs a scripted session through every view and writes the screens as PNGs and the audio as a WAV, so the design can be checked without a unit.
 

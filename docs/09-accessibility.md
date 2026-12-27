@@ -32,7 +32,9 @@ Nothing here is a special mode for some people. Large text helps on a dark stage
 
 | Instead of holding | Do this |
 | --- | --- |
-| SHIFT and another control | Find it by name in the MENU |
+| SHIFT and another control | Tap SHIFT, and it's likely in the short menu. Or find it by name in the big one |
+| SHIFT or ERASE, every time | SHIFT AND ERASE: TAP, on TEXT AND TOUCH. Press it once and it stays on for the next thing you touch |
+| SHIFT and ERASE, to copy | Let go without tapping, and there's a list. Or COPY OR PASTE, in the MENU |
 | A step while you turn a knob | STEP EDIT, which is SHIFT and SEQ or in the MENU, holds it for you |
 | B2 while you turn a knob, to tie a modulator | SHIFT and B2 keeps it on until you press B2 |
 | Notes for the arp | LATCH, on the arp's first page |
@@ -44,7 +46,7 @@ Nothing here is a special mode for some people. Large text helps on a dark stage
 
 **You never have to use the pads to get around.** The ENCODER, its push and the three buttons above the screen go everywhere.
 
-**There are no double-taps**, and nothing you have to do quickly to get right.
+**Nothing depends on a double tap or on being quick.** The short menu opens on a quick tap of SHIFT, and everything in it is also in the MENU, which waits for you. (With SHIFT AND ERASE on TAP, one tap of SHIFT already means something, so the short menu is two.)
 
 **Accidents are ignored.** A brushed button or a shaken pad [shouldn't do anything](22-under-the-hood.md#telling-a-hand-from-an-accident), and SHIFT and − undoes what does get through.
 
@@ -56,7 +58,7 @@ Not checked yet: whether one hand can hold SHIFT or ERASE and reach everything e
 - **The screen says what the buttons and pads do**, on every screen, in the same place.
 - **Every press answers.** If a button has nothing to do here, it says why.
 - **The labels mean what they say**, so there's less to learn.
-- **There's nothing to memorize.** The MENU has every shortcut by name.
+- **There's nothing to memorize.** The MENU has every shortcut by name, and a tap of SHIFT has the ones for where you are.
 - **You can't lose your work by leaving.** MAGPIE keeps it.
 
 ## Hearing the screen

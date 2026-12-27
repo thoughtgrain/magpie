@@ -29,8 +29,8 @@ Three rows of two buttons, then a slider, then one more row.
 | --- | --- | --- |
 | **Top row** | **SAMPLE**: the sound, and home | **SEQ**: steps, and scenes if you press it again |
 | **Second row** | **PAD FX**: effects you play with the pads | **KNOB FX**: the track's effects |
-| **Third row** | **SHIFT**: hold it for each control's second job | **PAD BANK**: the next track |
-| **Below them** | **The fader**, a slider that goes up and down. It's the track's volume until you pick something else | |
+| **Third row** | **SHIFT**: hold it for each control's second job. Tap it for a menu of what this screen can do | **PAD BANK**: the next track |
+| **Below them** | **The fader**, a slider that goes up and down. It has a job on each screen: the track's level on SOUND and MIX | |
 | **Bottom row** | **ERASE**: hold it, then touch what you want to clear | **NOTE REPEAT**: the arp |
 
 SHIFT and PAD BANK are the two you'll hold most. They're side by side, just above the fader.
@@ -42,7 +42,7 @@ Three rows of two buttons, then the dial, then three more rows.
 | | Left button | Right button |
 | --- | --- | --- |
 | **Top row** | **CHOP**: slices of a sample on the pads | **MUTE**: the mix |
-| **Second row** | **LOOP**: keeps what a track just played | **16 LEVELS**: the pads as a scale |
+| **Second row** | **LOOP**: puts what a track just played onto its tape | **16 LEVELS**: the pads as a scale |
 | **Third row** | **SAMPLE SELECT**: the files on the card | **TAP TEMPO**: tap the speed |
 | **The dial** | **The ENCODER.** It turns without ever stopping, and it pushes in like a button | |
 | **Under the dial** | **−** | **+** |
@@ -57,7 +57,9 @@ Three rows of two buttons, then the dial, then three more rows.
 
 ## If you'd rather not hold two things at once
 
-Hold SHIFT and push the ENCODER once, and you're in the **MENU**. Every SHIFT job is in there by name, so after that it's only turning and pushing. [Accessibility](09-accessibility.md#motor) lists another way to do every hold.
+**Tap SHIFT** for a short menu of what this screen can do. Turn, and push.
+
+For everything else, hold SHIFT and push the ENCODER once, and you're in the **MENU**. Every SHIFT job is in there by name, so after that it's only turning and pushing. [Accessibility](09-accessibility.md#motor) lists another way to do every hold.
 
 ## If you don't look at the screen
 
