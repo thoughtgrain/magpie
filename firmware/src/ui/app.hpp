@@ -142,6 +142,8 @@ class App {
   int slot(int col) const { return (shift() ? 3 : 0) + col; }       // 0-5 on the page
   std::vector<int> plist(const dsp::Device* d) const;                // a device's settings in order
   int dev_pages(const dsp::Device* d) const;
+  int own_pages(const dsp::Device* d) const;  // SOUND: how many are the engine's own. The rest are SHAPE: EQ, ENVELOPE, LEAN, 2ND, TOUCH
+  void next_mod_page();
   int dev_param(const dsp::Device* d, int col) const;                // -1: nothing on that knob
   void fill_six(screen::Model& m, const std::vector<screen::Cell>& cells, int page);
 

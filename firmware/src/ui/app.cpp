@@ -559,10 +559,11 @@ void App::button(Button b, bool down, int64_t now) {
     if (b == Button::B2 && b2_held_) {  // EFFECTS: B2 shows the modulators, unless it was held to map one
       b2_held_ = false;
       if (b2_used_) { mod_held_ = -1; for (auto& k : knob_) k = Pickup{}; return; }
-      mod_edit_ = !mod_edit_; mod_steps_ = false;
+      if (mod_edit_) { next_mod_page(); return; }
+      mod_edit_ = true; mod_steps_ = false;
       for (auto& k : knob_) k = Pickup{};
       static constexpr const char* kSym[] = {"△", "□", "⬡", "○", "LEAN"};
-      say(mod_edit_ ? std::string("MODULATOR ") + kSym[mod_sel_] + " · ENCODER PICKS · HOLD B2, TURN A KNOB TO MAP" : "THE CHAIN", 1200);
+      say(std::string("MODULATOR ") + kSym[mod_sel_] + " · ENCODER PICKS · HOLD B2, TURN A KNOB TO MAP", 1200);
       return;
     }
     if (b == Button::B2 && view_ == View::Perform && temp_held_) {  // TEMP toggles when you let go, so the hold can set the fade
@@ -899,7 +900,13 @@ void App::b_button(int i) {
         if (i == 2) { g.unlock(); set_view(View::Effects); mod_edit_ = true; say("SET IT UP HERE · SAMPLE GOES BACK", 1400); }
         break;
       }
-      if (i < 2) turn_page(i == 0 ? -1 : 1);
+      if (i < 2) {  // two tabs. The lit one again is its next page. SHAPE starts from TOUCH, so counting presses always works
+        auto* d = dev();
+        const int n = dev_pages(d), own = own_pages(d), at = std::min(page(d), n - 1);
+        if (i == 1 && own == n) { say(std::string(d->spec().name) + " HAS NO MORE PAGES", 900); break; }
+        const int to = i == 0 ? (at < own ? (at + 1) % own : 0) : at < own || at == own ? n - 1 : at - 1;
+        if (to != at) { page_[page_key(d)] = to; for (auto& k : knob_) k = Pickup{}; }
+      }
       else if (shift()) { pos_ = 0; open_presets(); }
       else { pos_ = 0; open_list(ListState::Mode::Source); }
       break;
@@ -908,13 +915,13 @@ void App::b_button(int i) {
       auto& tr = e_.track(t_);
       if (mod_edit_) {
         auto& m = tr.mods[static_cast<size_t>(mod_sel_)];
-        if (i == 0 && m.type == engine::Modulator::Seq && !erase_) { mod_steps_ = !mod_steps_; say(mod_steps_ ? "SEQ STEPS: HIT PADS 1-12 TO SET THEM" : "SEQ STEPS OFF"); }
-        else if (i == 0) { for (auto& tg : m.targets) tg = engine::ModTarget{}; say("UNMAPPED"); }  // ERASE + B1 on a SEQ
-        if (i == 2) { m.bipolar = !m.bipolar; say(m.bipolar ? "BIPOLAR" : "UNIPOLAR"); }
+        if (i == 0) { mod_edit_ = mod_steps_ = false; for (auto& k : knob_) k = Pickup{}; }  // CHAIN
+        else if (i == 2 && (shift() || erase_)) { for (auto& tg : m.targets) tg = engine::ModTarget{}; say("UNMAPPED"); }
+        else if (i == 2) { m.bipolar = !m.bipolar; say(m.bipolar ? "BIPOLAR" : "UNIPOLAR"); }
         break;
       }
-      if (i == 0 && fx_add_) { open_chains(); break; }
-      if (i == 0) { turn_page(1); break; }  // B1 PAGE (B2 is MODS, on release)
+      if (i == 0) { if (!fx_add_) turn_page(1); break; }  // the CHAIN tab again: the effect's next page (B2 is MODS, on release)
+      if (fx_add_ && shift()) { open_chains(); break; }
       if (fx_add_) { add_at_ = static_cast<int>(e_.track(t_).lane.size()); open_list(ListState::Mode::Add); break; }  // on + ADD, B3 adds
       if (shift()) { open_presets(); break; }
       if (pos_ == 0) { open_chains(); break; }
@@ -937,17 +944,18 @@ void App::b_button(int i) {
       break;
     case View::Scene:
       if (chain_) { song_button(i); break; }
-      if (i == 0) { open_song(); break; }
+      if (i == 0) break;  // the tab I'm on
       if (i == 1 && shift()) { sound_everywhere(); break; }
-      if (i == 1) { e_.launch_quantize = (e_.launch_quantize + 1) % 3; say(std::string("LAUNCH ") + (e_.launch_quantize == 0 ? "1 BAR" : e_.launch_quantize == 1 ? "1 BEAT" : "NOW")); }
-      if (i == 2) {
+      if (i == 1) { open_song(); break; }
+      if (i == 2 && !shift()) { e_.launch_quantize = (e_.launch_quantize + 1) % 3; say(std::string("LAUNCH ") + (e_.launch_quantize == 0 ? "1 BAR" : e_.launch_quantize == 1 ? "1 BEAT" : "NOW")); }
+      if (i == 2 && shift()) {
         std::vector<int> stored;
         for (int s = 0; s < engine::kScenes; ++s) if (e_.scene_stored(s) && s != e_.playing_scene()) stored.push_back(s);
         if (!stored.empty()) { int s = stored[static_cast<size_t>(now_ % static_cast<int64_t>(stored.size()))]; e_.cue_scene(s); say("RANDOM → " + std::to_string(s + 1)); }
       }
       break;
-    case View::Mix: {  // pages like SOUND's: TRACKS, MAIN, EQ, OTT. B3 mutes the track (SHIFT: solo), or is the mix's PRESETS
-      if (i < 2) { mix_page_ = (mix_page_ + (i ? 1 : 3)) % 4; for (auto& k : knob_) k = Pickup{}; break; }
+    case View::Mix: {  // two tabs: TRACKS, and MAIN, which goes on to EQ and OTT. B3 mutes the track (SHIFT: solo), or is the mix's PRESETS
+      if (i < 2) { mix_page_ = i == 0 ? 0 : mix_page_ % 3 + 1; for (auto& k : knob_) k = Pickup{}; break; }
       if (mix_page_ > 0) { open_main_presets(); break; }
       auto& mx = e_.track(t_).mix;
       if (!shift()) { mx.mute = !mx.mute; say("TRACK " + std::to_string(t_ + 1) + (mx.mute ? " MUTED" : " ON"), 700); }
@@ -1056,6 +1064,16 @@ void App::step_through(int dir) {
   }
 }
 
+// MODS again: a SEQ's steps are its second page. The others have only the one.
+void App::next_mod_page() {
+  auto g = e_.lock();
+  const bool seq = e_.track(t_).mods[static_cast<size_t>(mod_sel_)].type == engine::Modulator::Seq;
+  if (!seq) { say("ENCODER: THE NEXT MODULATOR", 900); return; }
+  mod_steps_ = !mod_steps_;
+  for (auto& k : knob_) k = Pickup{};
+  if (mod_steps_) say("ITS STEPS · HIT PADS 1-12 TO SET THEM", 1200);
+}
+
 void App::encoder_push() {
   if (shift()) {  // SHIFT + ENCODER PUSH: the MENU (HELP first); in HELP, it leaves
     if (help_) { help_ = false; help_hit_.clear(); help_title_.clear(); help_body_.clear(); say("HELP OFF"); return; }
@@ -1118,6 +1136,12 @@ std::vector<int> App::plist(const dsp::Device* d) const {
   }
   return out;
 }
+int App::own_pages(const dsp::Device* d) const {
+  int n = dev_pages(d) - (d->has_touch() ? 1 : 0) - (has_second_page(d) ? 1 : 0) - (has_lean_page(d) ? 1 : 0);
+  while (n > 1 && (n - 1 == envelope_page(d) || n - 1 == eq_page(d))) --n;
+  return n;
+}
+
 int App::dev_pages(const dsp::Device* d) const {
   const int n = std::max(1, (static_cast<int>(plist(d).size()) + kPerPage - 1) / kPerPage);
   return n + (d->has_touch() && (view_ == View::Sound || view_ == View::Effects) ? 1 : 0) + (has_second_page(d) ? 1 : 0) + (has_lean_page(d) ? 1 : 0);
