@@ -1749,7 +1749,7 @@
           ]
         }
       ],
-      "cost": 4,
+      "cost": 9,
       "order": [
         "DRUM",
         "MODEL",
@@ -1982,7 +1982,7 @@
         "HARM16",
         "USER"
       ],
-      "cost": 5,
+      "cost": 10,
       "order": [
         "MODEL",
         "TIMBRE",
@@ -2395,7 +2395,7 @@
         "CHAOS"
       ],
       "tunings": "lattice",
-      "cost": 7,
+      "cost": 4,
       "order": [
         "TABLE",
         "POS",
@@ -2537,7 +2537,7 @@
         "—",
         "—"
       ],
-      "cost": 7
+      "cost": 2
     },
     {
       "id": "resonator",
@@ -2638,7 +2638,7 @@
         "—",
         "—"
       ],
-      "cost": 5
+      "cost": 4
     },
     {
       "id": "drive",
@@ -2715,7 +2715,7 @@
         "—",
         "—"
       ],
-      "cost": 2
+      "cost": 1
     },
     {
       "id": "echo",
@@ -2792,7 +2792,7 @@
         "—",
         "FREEZE"
       ],
-      "cost": 3
+      "cost": 2
     }
   ],
   "effects": [
@@ -3263,7 +3263,7 @@
       "kind": "insert",
       "group": "Modulation",
       "what": "Wide stereo chorus.",
-      "cost": 1,
+      "cost": 2,
       "visual": "mod",
       "pages": [
         [
@@ -3415,7 +3415,7 @@
       "kind": "insert",
       "group": "Modulation",
       "what": "Classic multi-stage phaser.",
-      "cost": 1,
+      "cost": 2,
       "visual": "mod",
       "pages": [
         [
@@ -4151,7 +4151,7 @@
       "kind": "insert",
       "group": "Delay",
       "what": "Saturating tape delay that warbles as it repeats.",
-      "cost": 2,
+      "cost": 1,
       "visual": "decay",
       "pages": [
         [
@@ -4377,7 +4377,7 @@
       "kind": "insert",
       "group": "Reverb",
       "what": "Smooth hall reverb.",
-      "cost": 3,
+      "cost": 2,
       "visual": "decay",
       "pages": [
         [
@@ -4455,7 +4455,7 @@
       "kind": "insert",
       "group": "Reverb",
       "what": "Enormous reverb with shimmer and freeze, for washes that never end.",
-      "cost": 4,
+      "cost": 3,
       "visual": "decay",
       "pages": [
         [

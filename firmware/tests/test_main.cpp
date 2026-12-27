@@ -4750,7 +4750,7 @@ void test_modules() {
     lib.add("speed.syn", "voices 8\na = sine(note + sine(note * 2) * 200)\nout = lowpass(a + saw(note * 1.01), 1200 + 800 * sine(3), 30) * envelope(5, 500, 60, 300)");
     auto time = [&](const char* id) { auto d = dsp::make_device(id); for (int n = 0; n < 8; ++n) d->note_on(n, 1); dsp::Ctx c; const auto t0 = std::chrono::steady_clock::now(); for (int k = 0; k < 300; ++k) { l.assign(l.size(), 0); r = l; d->process(l.data(), r.data(), dsp::kBlock, c); } return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); };
     const double a = time("lattice"), b = time("speed.syn");
-    std::printf("modules: speed.syn takes %.2fx LATTICE's time, and says %d%% to its 5%%\n", b / a, params::find("speed.syn")->cost);
+    std::printf("modules: speed.syn takes %.2fx LATTICE's time, and says %d%% to its 10%%\n", b / a, params::find("speed.syn")->cost);
   }
 }
 

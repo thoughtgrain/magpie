@@ -264,13 +264,13 @@ EFFECTS = [
        [("FREQ 1", "120", .2), ("GAIN 1", "+0", .5), ("FREQ 2", "2.5k", .65), ("GAIN 2", "+0", .5)],
        [("Q 1", "0.7", .3), ("Q 2", "0.7", .3), ("SHAPE 1", "BELL", .5), ("GAIN", "0.0", .5)]),
     # modulation
-    fx("chorus", "CHORUS", "Modulation", "Wide stereo chorus.", 1, "mod",
+    fx("chorus", "CHORUS", "Modulation", "Wide stereo chorus.", 2, "mod",
        [("RATE", "0.5", .3), ("DEPTH", "40", .4), ("DELAY", "8", .3), ("SPREAD", "80", .8)],
        [("FDBK", "0", 0), ("VOICES", "3", .4), ("TONE", "0", .5), ("WET", "50", .5)]),
     fx("flanger", "FLANGER", "Modulation", "Flanger that can sweep endlessly up or down.", 1, "mod",
        [("RATE", "0.2", .2), ("DEPTH", "60", .6), ("FDBK", "50", .5), ("DIR", "UP", 1)],
        [("SPREAD", "50", .5), ("TONE", "0", .5), None, ("WET", "50", .5)]),
-    fx("phaser", "PHASER", "Modulation", "Classic multi-stage phaser.", 1, "mod",
+    fx("phaser", "PHASER", "Modulation", "Classic multi-stage phaser.", 2, "mod",
        [("RATE", "0.3", .3), ("DEPTH", "50", .5), ("FDBK", "40", .4), ("STAGES", "8", .5)],
        [("SPREAD", "30", .3), ("CENTER", "800", .45), None, ("WET", "50", .5)]),
     fx("wow", "WOW", "Modulation", "Tape wow and flutter with saturation and age.", 1, "mod",
@@ -303,7 +303,7 @@ EFFECTS = [
     fx("delay", "DELAY", "Delay", "Clean stereo delay.", 1, "decay",
        [("TIME", "1/8", .4), ("FDBK", "40", .4), ("SPREAD", "PING", .5), ("TONE", "0", .5)],
        [("MOD", "0", 0), ("LOW CUT", "80", .15), ("HI CUT", "10k", .75), ("WET", "30", .3)]),
-    fx("tapedly", "TAPE DLY", "Delay", "Saturating tape delay that warbles as it repeats.", 2, "decay",
+    fx("tapedly", "TAPE DLY", "Delay", "Saturating tape delay that warbles as it repeats.", 1, "decay",
        [("TIME", "3/16", .45), ("FDBK", "55", .55), ("SAT", "30", .3), ("WOW", "20", .2)],
        [("TONE", "-10", .4), ("AGE", "30", .3), None, ("WET", "30", .3)]),
     # reverb
@@ -313,18 +313,19 @@ EFFECTS = [
     fx("plate", "PLATE", "Reverb", "Metallic plate after early digital and '90s units, from tight metal rooms to huge resonant spaces.", 2, "decay",
        [("SIZE", "50", .5), ("DECAY", "2.0", .35), ("DAMP", "20", .2), ("PRE DLY", "10", .1)],
        [("METAL", "40", .4), ("MOD", "15", .15), ("WIDTH", "100", 1), ("WET", "30", .3)]),
-    fx("reverb", "REVERB", "Reverb", "Smooth hall reverb.", 3, "decay",
+    fx("reverb", "REVERB", "Reverb", "Smooth hall reverb.", 2, "decay",
        [("SIZE", "70", .7), ("DECAY", "3.5", .45), ("DAMP", "30", .3), ("PRE DLY", "20", .2)],
        [("MOD", "20", .2), ("WIDTH", "100", 1), ("LOW CUT", "100", .15), ("WET", "30", .3)]),
-    fx("ambient", "AMBIENT", "Reverb", "Enormous reverb with shimmer and freeze, for washes that never end.", 4, "decay",
+    fx("ambient", "AMBIENT", "Reverb", "Enormous reverb with shimmer and freeze, for washes that never end.", 3, "decay",
        [("SIZE", "100", 1), ("DECAY", "20s", .85), ("SHIMMER", "30", .3), ("FREEZE", "OFF", 0)],
        [("MOD", "40", .4), ("DAMP", "20", .2), ("WIDTH", "100", 1), ("WET", "40", .4)]),
 ]
 
 # Estimated cost of each source and core device, in percent of the DSP
-# budget. Placeholders until profiled on hardware; a bypassed device costs 0.
-COSTS = {"empty": 0, "stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "slicer": 3, "shuffle": 3, "mosaic": 4, "crumbs": 5, "strike": 4, "lattice": 5, "wavetable": 5, "swarm": 7,
-         "grains": 7, "resonator": 5, "drive": 2, "echo": 3}
+# budget. Measured on the unit (MENU, SYSTEM, MEASURE DSP), and instruments count as half of what they
+# take with all eight voices sounding: a chord and its tail, which is what music does. A bypassed device costs 0.
+COSTS = {"empty": 0, "stream": 3, "looper": 2, "sampler": 4, "stretch": 4, "slicer": 3, "shuffle": 3, "mosaic": 4, "crumbs": 5, "strike": 9, "lattice": 10, "wavetable": 5, "swarm": 4,
+         "grains": 2, "resonator": 4, "drive": 1, "echo": 2}
 for d in DEVICES:
     d["cost"] = COSTS[d["id"]]
 
