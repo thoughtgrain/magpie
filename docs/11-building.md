@@ -96,11 +96,11 @@ MAGPIE is a **replacement app**, not a mod. The Rust [mpc-sample-sdk](https://gi
 
 ```
                  ┌──────────────── one process: /run/magpie ────────────────┐
- Control Surface │  input thread ──► event queue ──► UI thread (core 0)     │ ──► DRM /dev/dri/card0
- (rawmidi)  ────►│  pads, buttons,     lock-free      views, takeover,      │     320 × 240, ≤ 20 fps,
+ Control Surface │  panel thread ──► inbox ────────► UI thread (core 0)     │ ──► DRM /dev/dri/card0
+ (rawmidi)  ────►│  pads, buttons,                    views, takeover,      │     320 × 240, ≤ 20 fps,
                  │  CCs, timestamps                   screen, LEDs          │     dirty rectangles only
-                 │                                        │ param changes    │
-                 │                                        ▼ (lock-free)      │
+                 │                                        │ changes, with     │
+                 │                                        ▼ the lock held    │
  ALSA hw: I2S ◄──│  audio thread (SCHED_FIFO, off core 0)                   │ ──► LEDs and pad colours
  44.1 kHz, 128   │  mixes, meters, deadline     lanes: source → … → effects │     back over rawmidi
                  └──────────────────────────────────────────────────────────┘
@@ -108,7 +108,7 @@ MAGPIE is a **replacement app**, not a mod. The Rust [mpc-sample-sdk](https://gi
 
 Why this shape:
 
-- **The audio thread never waits on the UI.** Parameter changes go over a lock-free queue, nothing allocates in the audio path, and each 2.9 ms period renders the four lanes one after another, on one core. If a period runs late, the meter in the status bar is the first to know.
+- **The audio thread hardly waits on the UI.** The UI changes the engine while it holds a lock, for as short a time as it can. If the audio can't get the lock in time, it plays one faded, silent period instead of a click. Nothing allocates in the audio path, and each 2.9 ms period renders the four lanes one after another, on one core. If a period runs late, the meter in the status bar is the first to know.
 - **The screen is slow, so draw less.** At about 20 full frames per second, the renderer only sends the rectangles that changed: a value, a bar, a moving playhead. That also keeps the flash rule (no more than 3 flashes a second) easy to keep.
 - **Core 0 is left for the UI and Linux.** All the sound is made on one of the other three, so **100% DSP is one core with no time to spare**. This page used to say the tracks were shared across three cores. That was the plan, not what the code does. Sharing them would make room for about twice as much, but tracks feed each other (sidechains, sends, one track recording another), so they'd have to finish in the right order 345 times a second. It's worth doing once **MEASURE DSP** on a unit shows it's needed.
 
@@ -122,7 +122,7 @@ The slow part is a matrix of every knob and pad on every engine, so it's cut up 
 
 ### The source tree
 
-If you're here to change something, [Finding your way around the code](23-the-code.md) is the map.
+If you're here to change something, start with [Working on the code](23-the-code.md). It has a first session to follow, what to read in which order, and the rules.
 
 MAGPIE is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits a dozen engines and about thirty effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. The whole design is built; the table is in [`firmware/README.md`](../firmware/README.md#how-its-built).
 
