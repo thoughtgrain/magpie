@@ -5397,7 +5397,7 @@ void test_twelve_bars() {
   // and SONG can ask for twelve
   r.send(tap(Button::Stop)); r.send(tap(Button::Seq)); while (r.app.view() != View::Scene) r.send(tap(Button::Seq));
   { auto g = r.e.lock(); r.e.store_scene(0); }
-  r.send(tap(Button::B1));
+  r.send(tap(Button::B2));
   std::set<std::string> seen;
   for (int v = 0; v < 255; ++v) { r.send({0xB0, 16, static_cast<uint8_t>(v < 128 ? v : 254 - v)}, 20); seen.insert(r.app.model().rows[0][0].value); }
   CHECK(seen == (std::set<std::string>{"1", "2", "3", "4", "6", "8", "12", "16", "24", "32"}));
