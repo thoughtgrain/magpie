@@ -1,25 +1,18 @@
 # 23 · Working on the code
 
-MAGPIE is 70 C++ files, and you only need to understand a few of them to change something. This page helps you find the right ones.
+This page is for changing MAGPIE's own code, the C++ in `firmware/src`. If you're after a new synth, drum or effect you probably don't need any of it, because those can be [text files](13-modules.md).
 
-Start with [your first session](#your-first-session). In about an hour you'll change what the screen says, follow a button press through the code, and write a test. After that, come back for [the rules](#the-rules-and-why), [recipes](#recipes) for common changes, and [where things are](#look-it-up-where-things-are).
+It helps to have programmed a bit before, in any language. The C++ is mostly plain, and I've listed [the parts that look strange](#c-youll-keep-seeing) near the end. You can do nearly all of this without an MPC Sample, since the same code builds for the browser. The one thing the browser can't tell you is whether your change is fast enough for the real one.
 
-If you've written code in any language, you know enough to begin. You don't need much C++, you don't need to know about audio, and you don't need an MPC Sample, because all of it runs in your browser.
-
-**Only want a new sound?** A synth, drum or effect can be [a text file](13-modules.md), with nothing to build, so you can skip this page.
+If this is your first time in here, do [the first session](#your-first-session). It takes about an hour. Otherwise you're probably looking for [the rules](#the-rules-and-why), [a recipe](#recipes), or [which file something is in](#look-it-up-where-things-are).
 
 ## How to approach it
 
-It's about 27,000 lines, and **nobody should read it from the top.** That includes me. What works is this:
+There are about 27,000 lines of it, and reading them in order won't get you far. Start from something you can see on the screen. Say you want to know about swing: search the project for `SWING`, in capitals, because the words on the screen are in the code exactly as they're shown. In `firmware/src` that finds two lines, in `ui/views.cpp` and `ui/step_view.cpp`, and both of them read a variable called `swing` from the pattern. Search for `.swing` next. Now you've got the knob that sets it (`ui/knobs.cpp`), the code that uses it to play every other step late (`engine/sequencer.cpp`), and where it's saved in a project (`engine/files.cpp`). That's enough to change how swing works.
 
-1. **Pick one thing you can see.** A button, a word on the screen, a sound. Not "the sequencer".
-2. **Find where it happens.** Search for the words on the screen. They're in the code exactly as you see them, in capitals.
-3. **Follow it one step up and one step down.** Who calls this? What does it call? Then stop.
-4. **Change it a little, and look.** You learn more from a wrong change than from reading.
+Each file in `engine/`, `ui/` and `dsp/` is about one thing, and most of the bigger ones start with a comment saying what. `buttons.cpp` is what the buttons do. `scenes.cpp` is scenes and the song.
 
-Two things make this easier than the size suggests. Each file has one job, and most of the bigger ones say what it is in the first few lines. And you can run all of it on your own computer, so trying something out only takes a couple of minutes.
-
-What you'll find odd is the style. Lines are long, and there's a lot on them. Comments don't say what a line does. They say why it's there, often because of something that went wrong. When you see a strange `if` with a comment beside it, read the comment before you tidy the `if`.
+The lines are long, often with several statements on each, so turn on word wrap. Comments are mostly there to say why something is done, and a lot of them mark an old bug. If there's a check that looks pointless and it has a comment next to it, read the comment before you take the check out.
 
 ## Set it up
 
@@ -35,11 +28,11 @@ python3 -m http.server -d build/web   # then open http://localhost:8000
 
 If `pip` says the environment is managed by something else, make one of your own first: `python3 -m venv ~/magpie-tools`, then `source ~/magpie-tools/bin/activate`.
 
-The browser version isn't a copy. It's the same engine, the same screens and the same button code, built for a different machine. If it works there, what's left to find out on a unit is how fast it is, and how it feels.
+The browser version is built from the same engine, screens and button code as the one on the unit. Only the parts that talk to the hardware are swapped out.
 
 ## Your first session
 
-Do these in order. Everything here gets undone at the end.
+These build on each other, so do them in order. The last step puts everything back.
 
 ### 1. Change something you can see
 
@@ -49,11 +42,11 @@ Turn the big dial left on the first screen, and MAGPIE says THE FIRST PAGE. Sear
 say(dir < 0 ? "THE FIRST PAGE" : "THE LAST PAGE", 600);
 ```
 
-Change the words, run `make web` again, and reload the page. You now know the loop: search, change, build, look.
+Change the words, run `make web` again, and reload the page. Most of the work goes like that.
 
 ### 2. Watch a button press go through
 
-Next, see the route a press takes. The tests press buttons the same way the panel does, so you can stop one halfway. Build them first, which takes a few minutes the first time and seconds after that:
+The tests send the same messages the real panel does, so you can run one in a debugger and stop it halfway through a button press. Build them first. That takes a few minutes the first time, and seconds after that:
 
 ```sh
 make -j4 build/host/magpie-tests
@@ -80,20 +73,20 @@ Then, in the debugger:
 #5  magpie::App::handle ()     at src/ui/app.cpp:270
 ```
 
-**Read it from the bottom up, and open each file at that line.** That's the best half hour you can spend here:
+Start at the bottom, and open each file at the line it gives. From the bottom up, they are:
 
-- **`handle()`** is where everything from the panel arrives. All of it, always.
+- **`handle()`** gets everything that comes from the panel: buttons, pads, knobs and the ENCODER.
 - **`deferred()`** is there because buttons that take you somewhere act when you let go, not when you press. That way, holding one can mean something else.
 - **`button()`** is one long `switch`, with a `case` for each button.
 - **`open_steps()`** gets the STEPS screen ready, and **`set_view()`** goes there.
 
 On a Mac the debugger is `lldb`: start it with `lldb build/host/magpie-tests -- app`, and the three commands are the same. A Mac won't allow an unlimited stack, so ask for `ulimit -s 65520`. I haven't been able to try that part.
 
-No debugger at all? Put `std::fprintf(stderr, "here\n");` where you want to know, and run `make check ONLY=app`. That's not cheating.
+No debugger at all? Put `std::fprintf(stderr, "here\n");` where you want to know, and run `make check ONLY=app`.
 
 ### 3. Break it on purpose
 
-Now find out what happens when you get something wrong. SEQ goes back and forth between STEPS and SCENES. In `button()`, under `case Button::Seq`, change where it goes the second time:
+SEQ goes back and forth between STEPS and SCENES. In `button()`, under `case Button::Seq`, change where it goes the second time:
 
 ```cpp
 if (view_ == View::Step) { set_view(View::Mix); break; }   // it was View::Scene
@@ -111,9 +104,7 @@ FAILED: shortcuts
 FAIL tests/test_screens.cpp:1281  r.e.scene_stored(4) && r.e.scene(4).steps[0] != r.e.scene(0).steps[0]
 ```
 
-The first failure is what you'd expect: line 11 presses SEQ twice and asks if it's on SCENES. The second is the useful one. It's about copying a scene, which you didn't touch, and it failed because it uses SEQ to get there.
-
-**So when a test you've never heard of fails, open it at that line and read upwards.** It's telling you who else depends on what you changed.
+Line 11 presses SEQ twice and checks it's on SCENES, so of course that fails. `shortcuts` is less obvious. That line is about copying a scene, and it fails because the test uses SEQ to get to SCENES first. You'll see this a lot: a test fails that seems to have nothing to do with your change. Open it at the line it gives and read upwards until you find the part you did change.
 
 ### 4. Write a test
 
@@ -134,7 +125,7 @@ TEST(my_first) {
 }
 ```
 
-Run it with `make check ONLY=my_first`. Then change the pad to 5 and the `[1]` to `[4]`, and it fails. That isn't a bug: a new project starts with a beat, step 5 already has a kick on it, and tapping a step that's on takes it off. I wrote it that way the first time too. It's why most tests begin by emptying the pattern.
+Run it with `make check ONLY=my_first`. Then change the pad to 5 and the `[1]` to `[4]`, and it fails. A new project starts with a beat in it, step 5 already has a kick, and tapping a step that's on takes it off. If your test needs an empty pattern, empty it first with `r.e.track(0).pattern = engine::Pattern{};`, holding the lock.
 
 ### 5. Put it back
 
@@ -143,19 +134,15 @@ rm tests/test_scratch.cpp
 git restore .
 ```
 
-## Six ideas to hold on to
+## How it fits together
 
-If you know these, most files make sense when you open them.
+### Sound and screen run separately
 
-### 1. There are two clocks
+Sound is made 128 samples at a time, and each lot has to be ready within 2.9 milliseconds or you hear a click. The screen is drawn about 20 times a second, and it doesn't matter much if one is late. They're on different threads for that reason. `audio_thread()` in `main.cpp` calls `Engine::render()` for ever, and does nothing else. The loop in `main()` hands panel messages to `App::handle()` and asks for a picture. (A few smaller threads read the panel, send pictures to the screen, and look after MIDI.)
 
-The **sound** has to be ready every 2.9 milliseconds, 128 samples at a time, or there's a click. The **screen** is drawn about 20 times a second, and nobody minds if one is late.
+Before you change a function, work out which thread it runs on, because there's a lot you [can't do on the sound's](#on-the-sounds-thread-never-wait). `render()`, `process()` and anything they call are on that one. Nearly everything in `ui/` is on the other.
 
-So they're on different threads. `audio_thread()` in `main.cpp` calls `Engine::render()` for ever, and does nothing else. The loop in `main()` hands panel messages to `App::handle()` and asks for a picture. (A few smaller threads read the panel, send pictures to the screen, and look after MIDI.)
-
-**Whenever you open a function, ask which clock it's on.** The rules are very different. `process()`, `render()` and anything they call are on the sound's. Nearly everything in `ui/` is on the other.
-
-### 2. The folders only look one way
+### Which folder knows about which
 
 ```mermaid
 flowchart TB
@@ -169,13 +156,13 @@ flowchart TB
   UI -.->|"what a button is called"| HAL
 ```
 
-The screen knows about the engine. The engine has never heard of the screen. If you find yourself wanting to call something in `ui/` from `engine/`, turn it round: let the engine keep a number, and let the screen look at it.
+`ui/` calls `engine/`, and `engine/` never calls `ui/`. If the engine has something the screen should show, it keeps it in a variable and the screen reads it the next time it's drawn. The DSP percentage works like that.
 
-This is also why the tests need no hardware, and why there's a browser version at all.
+Nothing outside `hal/` and `main.cpp` touches the hardware, which is how the tests and the browser version can use all the rest unchanged.
 
-### 3. Every sound and effect is a `Device`
+### Sounds and effects are both a `Device`
 
-A synth, a sampler and a reverb all have the same outside, in `dsp/device.hpp`. It has settings, and it has one function that does the work:
+A synth, a sampler and a reverb are all a `Device`, from `dsp/device.hpp`. A device has settings, and a function that makes or changes the sound:
 
 ```cpp
 virtual void process(float* l, float* r, int n, const Ctx& c) = 0;
@@ -185,13 +172,13 @@ virtual void process(float* l, float* r, int n, const Ctx& c) = 0;
 
 Settings are kept as the knob's position, from 0 to 1. `get(i)` is that position. `value(i)` is what it means, like 1,200 Hz, with modulation included. If a sound is wildly wrong, check which of the two you've used.
 
-### 4. A track is a row of devices
+### What's in a track
 
 `Track`, in `engine/engine.hpp`, has a `lane`. `lane[0]` is the sound and the rest are its effects, in order. It also has its `pattern` (the steps), its `mix`, its modulators and its tape. There are always four tracks.
 
 A **scene** is a copy of how all four are set. The engine has 128 places for one.
 
-### 5. The `App` remembers, and a few variables say where you are
+### Where you are: the `App`
 
 `App`, in `ui/app.hpp`, is the biggest class here, spread over all the files in `ui/`. These are the ones you'll keep meeting:
 
@@ -204,17 +191,17 @@ A **scene** is a copy of how all four are set. The engine has 128 places for one
 | `list_` | The list that's open over the screen, if there is one |
 | `held_` | Which buttons are down. `shift()` asks about the usual one |
 
-A name with `_` at the end belongs to the class. A name without one is local to the function.
+A name with `_` at the end is private to its class.
 
-### 6. Nothing draws. It describes
+### How a screen gets drawn
 
-A screen doesn't draw itself. `App::model()` fills in a `screen::Model`, which is only words and numbers: the title, three button names, six settings, what kind of picture. Then `render()` in `ui/screen.cpp` draws whatever it's given, and has no idea what STEPS is.
+`App::model()` fills in a `screen::Model`, which holds the title, the three button names, six settings and what kind of picture to show. `render()` in `ui/screen.cpp` turns that into pixels. If the words or numbers are wrong, look in the `..._model()` function for that screen. If they're right but in the wrong place, look in `screen.cpp`.
 
-So **wrong words or numbers** are in the `..._model()` for that screen, and **right words in the wrong place** are in `screen.cpp`. It's also why a test can ask what's on the screen, and why the [spoken screen](09-accessibility.md#hearing-the-screen) works on every page: they read the same description.
+The tests and the [spoken screen](09-accessibility.md#hearing-the-screen) read the same `Model`.
 
 ## What to read, in order
 
-When you want more than the hour above, this is the order I'd go in. Each one is short, or has one part that matters.
+After the first session, I'd read these, in this order.
 
 | | Read | Look for |
 | --- | --- | --- |
@@ -226,7 +213,7 @@ When you want more than the hour above, this is the order I'd go in. Each one is
 | 6 | `if (id == "crush")`, in `dsp/inserts.cpp` | A whole effect in under 20 lines |
 | 7 | The top of `tests/rig.hpp` | What a test can do |
 
-Number 6 is worth slowing down for if audio is new to you. CRUSH makes sound rougher, and this is the middle of it, tidied up a little:
+If audio code is new to you, CRUSH is a good one to start with. This is the middle of it, simplified:
 
 ```cpp
 if (st_[0] >= hold && !freeze) {                     // time for a new sample?
@@ -236,38 +223,36 @@ if (st_[0] >= hold && !freeze) {                     // time for a new sample?
 l[s] = lerp(l[s], st_[1], wet);                      // mix it with the original: WET
 ```
 
-It holds each sample too long (RATE), and rounds it too much (BITS). Every effect in that file is the same shape: read the settings, then go through the block a sample at a time.
+`hold` comes from RATE: each sample is kept for that long before the next one is taken. BITS sets how coarsely it's rounded. The other effects in the file are laid out the same way, with the settings read first and then a loop over the samples.
 
 ## Making a change
 
-You've got something in mind. This is the order that's worked for me.
+**1. Write down what should happen.** "Holding ERASE and pressing SEQ clears the steps." If that takes a paragraph, split it into two changes.
 
-**1. Say what should happen, in one sentence.** "Holding ERASE and pressing SEQ clears the steps." If it takes three sentences, it's probably two changes.
+**2. Find something similar and copy it.** Another menu line, another effect in the same family, another setting on the same page. It'll already have the lock, the undo and the message where they should be, and those are easy to forget.
 
-**2. Find its neighbor.** There's nearly always something close already: another menu line, another effect in the same family, another setting on the page. Copy its shape. It'll have the lock, the undo and the message in the right places, and you'd forget one.
+**3. Decide which folder it belongs in.**
 
-**3. Decide which folder it belongs in.** Ask what it would need if there were no screen:
+- What you hear, or when you hear it: `engine/`.
+- One sound or effect: `dsp/`, or a text file.
+- Which control does something, or what you see: `ui/`.
+- A button that does something new to the music is both. Put the work in the engine, and have the button call it.
 
-- It changes **what you hear or when**, and would still make sense with no screen: `engine/`.
-- It changes **one sound or effect**: `dsp/`, or a text file.
-- It's about **which control does it**, or **what you see**: `ui/`.
-- It's both: put the doing in the engine, and one line in `ui/` that calls it.
+**4. Write a test, before the code if you can.** For a sound, a test can check that it isn't silent or too loud. You'll have to listen to find out if it's any good.
 
-**4. Write the test first, if you can say what should be true.** It's three or four lines, and you've seen one. For a sound, a test can ask whether it's silent, too loud or steady, but not whether it's any good. Use your ears for that.
+**5. Get a small version working and try it in the browser.** Try it on a synth and on STRIKE. STRIKE has eight rows of steps where everything else has one, so code that's fine on one can be wrong on the other.
 
-**5. Make the smallest version work.** Then look at it in the browser, on a synth *and* on the drums. STRIKE has eight rows of steps where everything else has one, and that's where a lot of mistakes hide.
+**6. Run `make check`.** Then do it twice in a row, do it while it's playing, do it on an empty track, and undo it.
 
-**6. Run `make check`.** Then try to break it by hand: do it twice, do it while it's playing, do it on an empty track, undo it.
-
-**7. Change the docs too.** If it alters how something is used, change that page in `docs/`, and what HELP says about it.
+**7. Update the docs.** If you've changed how something is used, change its page in `docs/`, and what HELP says about it.
 
 ## The rules, and why
 
-These aren't style. Each one is here because breaking it makes a click, a freeze or a lost song.
+Break one of these and you'll get a click, a freeze, or a project that won't come back the way it was saved.
 
 ### On the sound's thread, never wait
 
-Nothing that `render()` or `process()` calls may ask for memory, open a file, or wait for another thread. Any of those can take longer than the 2.9 milliseconds there are, and only sometimes, so it works on your desk and clicks on stage.
+Nothing that `render()` or `process()` calls may ask for memory, open a file, or wait for another thread. Any of those can take longer than 2.9 milliseconds, but only now and then, so you may not hear it while you're testing.
 
 ```cpp
 void MyEffect::process(float* l, float* r, int n, const Ctx& c) {
@@ -290,7 +275,7 @@ auto g = e_.lock();
 e_.track(t_).mix.mute = true;
 ```
 
-`g` lets go by itself at the closing bracket. If the sound can't get the lock in time, it plays one block of silence, so three things matter:
+`g` lets go by itself at the closing bracket. If the sound can't get the lock in time, it plays one block of silence, so:
 
 - **Don't hold it while you do something slow.** Read the file first. Then take the lock, and swap the result in.
 - **Don't take it twice.** Some functions say `// engine lock held`, which means they expect you to have it already. If one of those takes it again, MAGPIE freezes, waiting for itself.
@@ -298,7 +283,7 @@ e_.track(t_).mix.mute = true;
 
 ### Always answer
 
-Every press does something or says why not: `say("NO STEPS ON THIS TRACK", 900)`. The number is how long it stays up, in milliseconds. A button that does nothing and says nothing feels broken, and with the screen read aloud it's worse, because there's no other sign.
+Every press does something or says why not: `say("NO STEPS ON THIS TRACK", 900)`. The number is how long it stays up, in milliseconds. Without it you can't tell a button that has nothing to do from one that's broken, least of all if you're listening to the screen instead of looking at it.
 
 ### Make it undoable
 
@@ -329,7 +314,7 @@ Anything a pad can do, the ENCODER and the buttons can do too. Not everyone can 
 
 ## Recipes
 
-Smallest first. If you want something to practice on, start at the top.
+These start with the smallest. The SHIFT menu is a good one to practice on.
 
 ### Add a line to the menu a tap of SHIFT opens
 
@@ -377,13 +362,13 @@ The commit called *Two effects: ANALOG, a bucket-brigade delay, and SPRING, a sp
 
 Add `-j4` to any of them to build on four cores. The first build takes a few minutes, because it's made with checks that catch memory mistakes. After that it only builds what changed. Changing a `.hpp` counts as changing everything that uses it.
 
-**Which test is which?** They're sorted by what they're about: `test_steps.cpp`, `test_effects.cpp`, `test_screens.cpp` and so on. `tests/changed.py` is the list that says which ones go with which file.
+The tests are sorted by what they're about: `test_steps.cpp`, `test_effects.cpp`, `test_screens.cpp` and so on. `tests/changed.py` is the list that says which ones go with which file.
 
-**`make walk` finds what you didn't think of.** It plays long random sessions, and every time the screen moves there has to have been a reason. When it fails, it prints what was pressed.
+`make walk` plays long random sessions, and fails if the screen ever moves without a press that should have moved it. It prints what was pressed.
 
-**You can look, too.** `make sim` plays a session and saves every screen as a picture in `build/sim`, and the sound as a WAV.
+`make sim` plays a session and saves every screen as a picture in `build/sim`, and the sound as a WAV.
 
-If your computer can't run them, GitHub will. It does the same checks on every pull request that changes the code.
+GitHub runs the same checks on every pull request that changes the code, so if your computer can't, open one and let it.
 
 ## When it doesn't work
 
@@ -400,12 +385,12 @@ If your computer can't run them, GitHub will. It does the same checks on every p
 
 ## C++ you'll keep seeing
 
-A few habits of this code, if C++ isn't your first language:
+If C++ isn't your usual language:
 
 | You'll see | It means |
 | --- | --- |
 | `auto g = e_.lock();` | Take the lock. It's let go when `g` goes away, at the closing bracket |
-| `auto& tr = …` | `tr` **is** the track. Without the `&` it's a copy, and changing it changes nothing. This one bites everybody |
+| `auto& tr = …` | `tr` **is** the track. Without the `&` it's a copy, and changes to it are lost |
 | `[this] { … }` | A small function to run later. `[this]` lets it use the App's own variables |
 | `static_cast<size_t>(t)` | "Treat this number as a place in a list." Lists count with a type that can't be negative, and the compiler complains when the two are mixed |
 | `std::unique_ptr<Device>` | Whoever has this owns the device. When it goes, so does the device |
@@ -447,6 +432,6 @@ If it isn't here, search for the words on the screen. They're in the code exactl
 
 ## Sending it back
 
-Open a pull request. It doesn't have to be finished, and a question is fine. What helps most is saying what you wanted it to do, because that's the part I can't get from the code. If it changes how something is used, change the page in `docs/` that describes it as well. The docs are part of the same repo for that reason.
+Open a pull request. It doesn't have to be finished, and you can open one just to ask a question. Say what you wanted it to do, since I can't always tell that from the code.
 
-If you're looking for a first one, a preset or a line in the SHIFT menu are both small enough to finish in an evening. [Open questions](10-open-questions.md) has the bigger ones.
+If you'd like something small to begin with, add a preset or a line in the SHIFT menu. The bigger things are in [Open questions](10-open-questions.md).
