@@ -3439,9 +3439,11 @@ void test_user_files() {
     { auto g = r.e.lock(); r.e.replace(0, 0, "wavetable"); }
     auto open = [&](const char* item) {
       r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)}));
-      for (int k = 0; k < 60 && r.app.model().items[static_cast<size_t>(r.app.model().index)] != item; ++k) r.send({0xB0, 100, 0x01});
-      CHECK(r.app.model().items[static_cast<size_t>(r.app.model().index)] == item);
-      r.send(tap(Button::EncoderPush));
+      for (const std::string& want : {std::string("SOUND"), std::string(item)}) {
+        for (int k = 0; k < 60 && r.app.model().items[static_cast<size_t>(r.app.model().index)] != want; ++k) r.send({0xB0, 100, 0x01});
+        CHECK(r.app.model().items[static_cast<size_t>(r.app.model().index)] == want);
+        r.send(tap(Button::EncoderPush));
+      }
     };
     open("YOUR TUNINGS");
     CHECK(r.app.model().items.size() == 2);
