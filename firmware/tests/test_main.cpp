@@ -3105,10 +3105,12 @@ void test_cores() {
   Rig r;
   auto pick = [&](const std::string& name) {
     r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)}), 400);
-    const auto m = r.app.model();
-    const auto at = std::find(m.items.begin(), m.items.end(), name) - m.items.begin();
-    for (auto k = static_cast<std::ptrdiff_t>(m.index); k < at; ++k) r.send({0xB0, 100, 1}, 30);
-    r.send(tap(Button::EncoderPush), 400);
+    for (const std::string& want : {std::string("SYSTEM"), name}) {
+      const auto m = r.app.model();
+      const auto at = std::find(m.items.begin(), m.items.end(), want) - m.items.begin();
+      for (auto k = static_cast<std::ptrdiff_t>(m.index); k < at; ++k) r.send({0xB0, 100, 1}, 30);
+      r.send(tap(Button::EncoderPush), 400);
+    }
   };
   pick("SOUND CORES: 1 OR 3"); CHECK(r.e.cores() == 3); pick("SOUND CORES: 1 OR 3"); CHECK(r.e.cores() == 1);
   pick("COMPARE CORES"); CHECK(r.e.cores() == 1 && r.app.model().overlay.find("PRESS PLAY") != std::string::npos);
