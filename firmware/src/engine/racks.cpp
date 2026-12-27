@@ -156,6 +156,17 @@ const int kPadSetCount = static_cast<int>(sizeof kPadSets / sizeof kPadSets[0]);
 
 const Chain kChains[] = {
     {"DUB", {{"drive", "DRIVE=25;COMPRESS=30;WET=70"}, {"echo", "TIME=3/16;DELAY=40;FEEDBACK=62;REVERB=15;TONE=-25"}}},
+    // ANALOG and SPRING. The echo comes before the spring, as it did on a mixing desk: each repeat splashes again, and darker.
+    {"DUB STATION", {{"filter", "TYPE=HP;CUTOFF=110;RESO=10;DRIVE=0"}, {"analog", "TIME=3/16;FDBK=66;DRIVE=45;TONE=-25;MOD=12;WET=34"}, {"spring", "DECAY=3.4;TENSION=35;CHIRP=75;DAMP=35;DRIVE=25;WIDTH=90;WET=26"}}},
+    {"SNARE SPLASH", {{"transient", "ATTACK=20;SUSTAIN=-10"}, {"spring", "DECAY=1.4;TENSION=70;CHIRP=70;DAMP=20;DRIVE=20;WET=24"}, {"comp", "THRESH=-18;RATIO=2:1;ATTACK=20;RELEASE=140;MAKEUP=3"}}},
+    {"SURF AMP", {{"spring", "DECAY=3;TENSION=45;CHIRP=85;DAMP=10;DRIVE=30;WIDTH=50;WET=36"}, {"drive", "DRIVE=14;COMPRESS=10;WET=100;MATCH=60"}, {"eq", "LOW=-2;MID=1;HIGH=2;GAIN=1"}}},
+    {"TREMOLO AMP", {{"drive", "DRIVE=12;COMPRESS=15;WET=100;MATCH=20"}, {"gate", "RATE=1/8;DEPTH=45;SMOOTH=100"}, {"spring", "DECAY=2.2;TENSION=55;CHIRP=60;DAMP=30;WET=24"}}},
+    {"SLAPBACK", {{"analog", "TIME=1/16;FDBK=10;DRIVE=35;TONE=10;MOD=0;WET=34"}, {"spring", "DECAY=1.2;TENSION=65;CHIRP=50;DAMP=30;WET=14"}}},
+    {"WARM ECHO", {{"chorus", "RATE=0.4;DEPTH=22;DELAY=8;SPREAD=80;WET=28"}, {"analog", "TIME=1/8;FDBK=42;DRIVE=20;MOD=20;SPREAD=WIDE;WET=26"}, {"room", "SIZE=35;DECAY=0.8;WET=12"}}},
+    {"ORGAN TANK", {{"chorus", "RATE=6;DEPTH=16;DELAY=4;WET=42"}, {"drive", "DRIVE=16;COMPRESS=15;WET=100;MATCH=20"}, {"spring", "DECAY=2.4;TENSION=55;CHIRP=45;DAMP=55;PRE DLY=12;WET=24"}}},
+    {"LONG WAY HOME", {{"analog", "TIME=1/4;FDBK=58;DRIVE=25;TONE=-10;MOD=45;RATE=0.2;SPREAD=WIDE;WET=32"}, {"ambient", "SIZE=80;DECAY=5;SHIMMER=0;DAMP=50;WET=20"}}},
+    {"WORN DUB", {{"wow", "WOW=18;FLUTTER=10;SAT=20;AGE=40;NOISE=0"}, {"analog", "TIME=3/16;FDBK=60;DRIVE=60;TONE=-40;MOD=25;WET=32"}, {"spring", "DECAY=2;TENSION=25;CHIRP=80;DAMP=50;WET=20"}}},
+    {"HAUNTED HALL", {{"spring", "DECAY=4.5;TENSION=5;CHIRP=100;DAMP=25;DRIVE=15;WIDTH=100;WET=40"}, {"analog", "TIME=1/4;FDBK=50;DRIVE=20;TONE=-20;MOD=70;RATE=0.15;SPREAD=PING;WET=26"}, {"lowpass", "CUTOFF=5200;RESO=8;DRIVE=0"}}},
     {"SHIMMER", {{"grains", "PITCH=12;SIZE=70;SPRAY=30;WET=35;R.REV=0"}, {"resonator", "RESO=35;WET=20"}, {"echo", "DELAY=15;REVERB=45;SIZE=90;DECAY=80"}}},
     {"CLOUDS", {{"grains", "RATE=1/8;SIZE=85;CONTOUR=80;SPRAY=60;WET=55;R.PITCH=0"}, {"reverb", "SIZE=90;DECAY=7;WET=38"}}},
     {"WIDE ROOM", {{"chorus", "DELAY=3;DEPTH=35;SPREAD=100;WET=40"}, {"room", "SIZE=45;DECAY=1.1;WET=22"}}},

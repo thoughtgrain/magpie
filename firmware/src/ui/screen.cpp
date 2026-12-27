@@ -958,6 +958,30 @@ void large_list(Canvas& c, const Model& m) {
     text::draw(c, display::kWidth - 12 - nw, y + 10, note, ink, Font::Label);
   }
 }
+// HERE. A frame, so it reads as something on top of the screen I was on and not another screen.
+void popup(Canvas& c, const Model& m) {
+  const bool big = m.large;
+  const int rh = big ? 30 : 17, n = static_cast<int>(m.pop.size()), rows = std::min(n, big ? 5 : 7), first = std::clamp(m.pop_at - rows / 2, 0, n - rows);
+  const int w = big ? display::kWidth - 8 : 268, h = rows * rh + 8, x = (display::kWidth - w) / 2, y = kVisualY + 6;
+  c.fill({x - 4, y - 4, w + 8, h + 8}, P::kBg);
+  rect_outline(c, {x, y, w, h}, P::kInk);
+  rect_outline(c, {x + 1, y + 1, w - 2, h - 2}, P::kInk);
+  for (int r = 0; r < rows; ++r) {
+    const auto i = static_cast<size_t>(first + r);
+    const bool on = first + r == m.pop_at;
+    const int ry = y + 4 + r * rh;
+    if (on) c.fill({x + 4, ry, w - 8, rh}, P::kInk);
+    const std::string how = big && !on ? "" : m.pop_notes[i];  // large: only the one I'm on has room for its shortcut
+    const int hw = text::width(Font::Label, how);
+    const Font f = big ? Font::Value : Font::Label;
+    text::draw(c, x + 10, ry + (big ? 3 : 0), fit(m.pop[i], (w - 24 - (hw ? hw + 8 : 0)) / text::cell_width(f)), on ? P::kBg : P::kInk, f);
+    text::draw(c, x + w - 10 - hw, ry + (big ? 7 : 0), how, on ? P::kBg : P::kDim, Font::Label);
+  }
+  // more above or below
+  if (first > 0) for (int k = 0; k < 4; ++k) c.fill({x + w / 2 - k, y - 2 + k - 1, 2 * k + 1, 1}, P::kInk);
+  if (first + rows < n) for (int k = 0; k < 4; ++k) c.fill({x + w / 2 - k, y + h + 2 - k, 2 * k + 1, 1}, P::kInk);
+}
+
 bool goes_large(const Model& m) {
   using V = Model::Vis;
   if (!m.large) return false;
@@ -975,6 +999,7 @@ void render(Canvas& c, const Model& m) {
   if (goes_large(m)) {}
   else if (m.vis == Model::Vis::Help) help(c, m);
   else params(c, m);
+  if (!m.pop.empty()) popup(c, m);
   if (m.progress >= 0 && m.overlay.empty()) {
     const Rect b{30, kVisualY + 18, display::kWidth - 60, 48};
     const std::string pc = std::to_string(static_cast<int>(m.progress * 100)) + "%";

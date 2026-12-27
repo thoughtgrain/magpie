@@ -418,6 +418,7 @@ screen::Model App::model() {
     }
   }
   if (help_) fill_help(m);  // HELP owns the screen: no messages over the drawing
+  if (here_.on && !help_) { here_model(m); if (now_ >= overlay_until_) m.overlay.clear(); }
   return m;
 }
 
@@ -867,7 +868,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"PLAY", "Play from the top, with a bar of count-in when it's on and SEQ RECORD is armed. SHIFT: CONTINUE."},
     {"SAMPLE SELECT", "BROWSE the card's samples. SHIFT: save this track's sample."},
     {"ERASE", "Hold it and tap a pad or turn a knob to clear or reset it. SHIFT and ERASE: hold both and tap where a copy goes, or let go for a list."},
-    {"SHIFT", "Hold it for what's printed under each control, and K1-K3's second set. A dark button or pad does nothing on this track. SHIFT + ENCODER PUSH: the MENU, or leave HELP."}};
+    {"SHIFT", "Hold it for what's printed under each control, and K1-K3's second set. A dark button or pad does nothing on this track. Tap it by itself for a menu of this screen's jobs. SHIFT + ENCODER PUSH: the whole MENU, or leave HELP."}};
   if (id.size() == 2 && id[0] == 'B' && id[1] >= '1' && id[1] <= '3') {
     const std::string& b = base.b[static_cast<size_t>(id[1] - '1')];
     std::string key = b.size() > 3 && b.substr(b.size() - 3) == " ON" ? b.substr(0, b.size() - 3) : b;

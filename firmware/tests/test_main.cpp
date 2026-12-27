@@ -5781,9 +5781,60 @@ void test_meter() {
   }
 }
 
+// SHIFT tapped by itself: a menu of this screen's jobs, over the picture.
+void test_here() {
+  const Classic four;
+  const auto turn = [](Rig& r, int by) { for (int k = 0; k < std::abs(by); ++k) r.send({0xB0, 100, static_cast<uint8_t>(by > 0 ? 1 : 127)}, 20); };
+  const auto tap_shift = [](Rig& r, int held = 80) { r.send(down(Button::Shift), 600); r.send(up(Button::Shift), held); };
+  const auto on = [](Rig& r) { return !r.app.model().pop.empty(); };
+  const auto choose = [&](Rig& r, const std::string& what) { for (int k = 0; k < 12 && r.app.model().pop[static_cast<size_t>(r.app.model().pop_at)] != what; ++k) turn(r, 1); const bool there = r.app.model().pop[static_cast<size_t>(r.app.model().pop_at)] == what; CHECK(there); if (!there) std::fprintf(stderr, "  %s isn't in it\n", what.c_str()); r.send(tap(Button::EncoderPush), 30); };
+  {  // it opens on every screen, always ends with the whole menu, and every line does something without upsetting anything
+    const Button places[] = {Button::Sample, Button::Seq, Button::KnobFx, Button::PadFx, Button::Mute, Button::SampleRecord, Button::SampleSelect};
+    for (const char* id : {"strike", "lattice", "sampler", "looper", "empty"}) for (const Button place : places) {
+      size_t n = 1;
+      for (size_t line = 0; line < n; ++line) {
+        Rig r; r.app.start(); { auto g = r.e.lock(); r.e.replace(0, 0, id); r.e.add(0, "analog"); r.e.add(0, "spring"); }
+        if (place != Button::Sample) r.send(tap(place), 50);
+        const auto was = r.app.model(); tap_shift(r);
+        auto m = r.app.model(); n = m.pop.size(); CHECK(n >= 1 && m.pop.back() == "ALL OF THE MENU" && m.pop_notes.size() == n && m.vis == was.vis && m.b[0] == "CLOSE");
+        for (const auto& x : m.pop) CHECK(x.size() <= 24);
+        turn(r, static_cast<int>(line)); CHECK(r.app.model().pop_at == static_cast<int>(line)); r.send(tap(Button::B3), 50); CHECK(!on(r)); r.send({}, 300);
+      }
+    }
+  }
+  {  // what opens it and what doesn't, and what closes it
+    Rig r; r.app.start(); { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); }
+    tap_shift(r); CHECK(on(r)); tap_shift(r); CHECK(!on(r));
+    tap_shift(r, 700); CHECK(!on(r));  // held, and thought better of
+    r.send(down(Button::Shift), 600); r.send({0xB0, 16, 40}, 40); r.send({0xB0, 16, 44}, 20); r.send(up(Button::Shift), 40); CHECK(!on(r));  // SHIFT and a knob
+    r.send(down(Button::Shift), 600); r.send(tap(Button::Mute), 40); r.send(up(Button::Shift), 40); CHECK(!on(r));
+    tap_shift(r); r.send(tap(Button::B1), 40); CHECK(!on(r) && r.app.view() == View::Sound);
+    tap_shift(r); r.send(tap(Button::Mute), 40); CHECK(!on(r) && r.app.view() == View::Mix); r.send(tap(Button::Sample), 40);  // another button closes it and does its own job
+    tap_shift(r); r.send({0xB0, 16, 60}, 40); r.send({0xB0, 16, 70}, 40); CHECK(!on(r));
+    tap_shift(r); r.send(pad(3), 40); CHECK(on(r)); r.send(tap(Button::Plus), 40); CHECK(r.app.model().pop_at == 1); r.send(tap(Button::Minus), 40); CHECK(r.app.model().pop_at == 0);  // the pads still play
+    choose(r, "ENVELOPE"); CHECK(r.app.model().view == "ENVELOPE" || r.app.model().device == "ENVELOPE" || r.app.model().page.size() > 0);
+  }
+  {  // EFFECTS: move one, turn them all off and on again
+    Rig r; r.app.start(); { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); while (r.e.fx_count(0)) r.e.remove(0, 1); r.e.add(0, "analog"); r.e.add(0, "spring"); }
+    r.send(tap(Button::KnobFx), 50); const auto ids = [&] { auto g = r.e.lock(); std::string s; for (size_t i = 1; i < r.e.track(0).lane.size(); ++i) s += std::string(r.e.track(0).lane[i]->id()) + (r.e.track(0).bypass[i] ? "- " : " "); return s; };
+    CHECK(ids() == "analog spring "); tap_shift(r); choose(r, "MOVE IT LATER"); CHECK(ids() == "spring analog "); tap_shift(r); choose(r, "MOVE IT EARLIER"); CHECK(ids() == "analog spring ");
+    tap_shift(r); choose(r, "TURN THEM ALL OFF"); CHECK(ids() == "analog- spring- "); tap_shift(r); choose(r, "TURN THEM ALL ON"); CHECK(ids() == "analog spring ");
+    tap_shift(r); choose(r, "REMOVE IT"); CHECK(ids() == "spring ");
+    tap_shift(r); choose(r, "ALL OF THE MENU"); CHECK(r.app.model().vis == screen::Model::Vis::List && r.app.model().items[0] == "HELP"); tap_shift(r); CHECK(!on(r));  // not over a menu
+  }
+  {  // SHIFT AND ERASE: TAP. One tap still means "stay on"; two open it
+    Rig r; r.app.start(); { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); }
+    r.send(join({down(Button::Shift), tap(Button::EncoderPush), up(Button::Shift)}), 50); r.send(tap(Button::B1), 50);
+    r.app.tap_shift(true);
+    tap_shift(r); CHECK(!on(r)); r.send(down(Button::Shift), 150); r.send(up(Button::Shift), 60); CHECK(on(r)); CHECK(r.app.model().pop_at == 0);
+    r.send(tap(Button::B1), 50); CHECK(!on(r)); tap_shift(r); r.send(tap(Button::B3), 40); CHECK(!on(r) && r.app.model().device == "PRESETS");  // one tap, then B3: still SHIFT + B3
+  }
+  std::filesystem::remove(files::sd_root() + "/MAGPIE/settings.txt");
+}
+
 int main(int argc, char** argv) {
   if (std::getenv("CLASSIC")) engine::Engine::classic_tracks = true;
-  const std::map<std::string, void (*)()> some = {{"hear_and_find", test_hear_and_find}, {"meter", test_meter}, {"click", test_click}, {"shortcuts", test_shortcuts}, {"accents", test_accents}, {"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"random_mod", test_random_mod}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}, {"new_project", test_new_project}, {"playing_more", test_playing_more}};
+  const std::map<std::string, void (*)()> some = {{"here", test_here}, {"hear_and_find", test_hear_and_find}, {"meter", test_meter}, {"click", test_click}, {"shortcuts", test_shortcuts}, {"accents", test_accents}, {"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"random_mod", test_random_mod}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}, {"new_project", test_new_project}, {"playing_more", test_playing_more}};
   std::vector<std::string> want(argv + 1, argv + argc);
   if (want == std::vector<std::string>{"--list"}) {  // what tests/run.py hands out. The screens are in pieces, because they take as long as the rest together
     for (const auto& [name, go] : some) std::printf("%s\n", name.c_str());

@@ -63,6 +63,8 @@ struct Model {
   std::string trail_lo, trail_hi;   // Scenes/Steps: 0 empty, 1 stored/on, 2 playing/playhead, 3 cued/accent
   int index = 0;             // List highlight, Steps playhead, Mod type
   std::string tag;           // Scenes bank letter, Mod shape name
+  std::vector<std::string> pop, pop_notes;  // HERE: a menu over the picture, its shortcuts at the right
+  int pop_at = 0;
   std::vector<std::string> help_on;  // Help: ids of controls with a job here
   std::string help_hit;              // Help: the control last pressed
   std::string overlay;       // a one-line message over the visual

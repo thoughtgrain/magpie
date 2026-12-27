@@ -266,7 +266,9 @@ void App::handle(const Event& ev, int64_t now) {
     if (held_[static_cast<size_t>(Button::PadBank)] && !(ev.type == T::ButtonDown && (ev.button == Button::PadBank || ev.button == Button::Shift))) bank_used_ = true;
   }
   if (ev.type != T::ButtonUp && ev.type != T::PadUp && ev.type != T::PadPressure && (ev.type != T::Absolute || turned_) && !(ev.type == T::ButtonDown && ev.button == Button::Plus)) longer_ask_ = false;
-  if (tap_shift_ && sticky(ev, now)) { tick(now); return; }
+  watch_shift(ev, now);
+  if (tap_shift_ && sticky(ev, now)) { if (shift_tap_.open) { shift_tap_.open = false; open_here(now); } tick(now); return; }
+  if (here_.on && ev.type == T::Absolute && turned_) here_ = Here{};
   if (!deferred(ev, now)) switch (ev.type) {
     case T::ButtonDown: case T::ButtonUp: button(ev.button, ev.type == T::ButtonDown, now); break;
     case T::PadDown: pad(ev.pad, true, ev.value, now); break;
@@ -280,6 +282,7 @@ void App::handle(const Event& ev, int64_t now) {
     case T::Encoder: encoder(ev.delta); break;
   }
   if (latched()) sticky_done(ev, now);
+  if (shift_tap_.open) { shift_tap_.open = false; open_here(now); }
   const int is_page = shown_page();
   const bool moved = view_ != was || list_.mode != was_list || t_ != was_track || is_page != was_page;
   if (moved) ++moves_;
@@ -512,6 +515,7 @@ void App::button(Button b, bool down, int64_t now) {
   held_[bi] = down;
   const bool sh = shift();
   if (b == Button::Shift) { shift_turned_ = false; for (auto& k : knob_) k = Pickup{}; return; }  // SHIFT changes what K1-K3 reach
+  if (down && here_button(b)) return;
   if (b == Button::Erase && !down) {
     erase_ = false;
     if (copy_held_) { copy_held_ = false; if (!copy_used_ && whole(copy_at_, now) && now >= quiet_at_ && turned_at_ < copy_at_) open_copy(); }  // a knob turned meanwhile: SHIFT was for its bottom row, or the panel was shaken
@@ -1005,6 +1009,7 @@ void App::minus_plus(int dir) {
 }
 
 void App::encoder(int delta) {
+  if (here_.on) { here_turn(delta); return; }
   if (help_) { explain("ENCODER", "ENCODER"); return; }
   if (held_[static_cast<size_t>(Button::TapTempo)]) { auto g = e_.lock(); e_.set_bpm(e_.bpm() + static_cast<float>(delta) * (shift() ? 0.1f : 1.0f)); say("TEMPO " + std::to_string(static_cast<int>(e_.bpm() + 0.5f))); return; }
   auto g = e_.lock();

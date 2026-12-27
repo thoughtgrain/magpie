@@ -53,6 +53,7 @@ class App {
   void tick(int64_t now_ms);           // timers, note repeat, lights; call every frame
   screen::Model model();               // takes the engine lock
   void guard(bool on) { guard_ = on; }  // off for tests, which press things faster than hands can
+  void tap_shift(bool on) { tap_shift_ = on; }  // SHIFT AND ERASE: TAP
   void take_knobs(Takeover how) { take_knobs_ = how; }
   void note(const std::string& s) { say(s, 4000); }  // something to know from before the first screen
   void trace(bool on) { trace_ = on; }
@@ -421,6 +422,16 @@ class App {
   void end_pads(bool keep);
   void run_pads();
   void hear_list();
+  // HERE: SHIFT tapped by itself, the jobs on this screen
+  struct HereItem { std::string label, how; std::function<void()> go; };
+  struct Here { bool on = false; int at = 0; std::vector<HereItem> items; } here_;
+  struct { bool down = false, open = false; int64_t at = 0, last = -100000; } shift_tap_;
+  void watch_shift(const surface::Event& ev, int64_t now);
+  void open_here(int64_t now);
+  bool here_button(surface::Button b);
+  void here_turn(int delta);
+  void here_model(screen::Model& m) const;
+  std::vector<HereItem> here_items();
   // BROWSE: the file under the cursor plays, a moment after the list stops moving
   void hear_file(int64_t now);
   int64_t file_due_ = 0;
