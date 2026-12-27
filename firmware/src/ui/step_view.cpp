@@ -93,7 +93,12 @@ std::string App::step_text(int s) const {
 engine::Step& App::sel_step() {
   auto& pat = e_.track(t_).pattern;
   step_sel_ = std::clamp(step_sel_, 0, engine::kSteps - 1);
-  return pat.rows[static_cast<size_t>(step_row())][static_cast<size_t>(step_sel_)];
+  return pat.rows[static_cast<size_t>(step_row())][static_cast<size_t>(shown_step())];
+}
+
+int App::shown_step() {
+  if (writing() && !e_.playing() && wrote_ >= 0 && wrote_t_ == t_ && wrote_ < e_.track(t_).pattern.length) return wrote_;
+  return std::clamp(step_sel_, 0, engine::kSteps - 1);
 }
 
 int App::lock_voice(const dsp::Device* d, int idx) const {
@@ -234,7 +239,9 @@ void App::write_down() {  // engine lock held
   write_hits_.fill(0); write_press_.clear();
   step_sel_ = (idx + len) % pat.length;
   step_page_ = step_sel_ / engine::kPageSteps;
-  say("STEP " + std::to_string(idx + 1) + ": " + what + (len > 1 ? " · " + std::to_string(len) + " STEPS" : "") + " · NEXT IS " + std::to_string(step_sel_ + 1), 1200);
+  wrote_ = idx; wrote_t_ = t_;
+  // The title says which step is next, and the grid shows this one. A message each time would cover the bars and blink.
+  if (midi_.speak) say("STEP " + std::to_string(idx + 1) + ": " + what + (len > 1 ? " · " + std::to_string(len) + " STEPS" : "") + " · NEXT IS " + std::to_string(step_sel_ + 1), 1200);
 }
 
 void App::let_go_of_step() {  // engine lock held
@@ -429,7 +436,7 @@ void App::step_knob(int col, float pos01, float delta) {
     if (slot(col) == 2) st.span = 0, st.gate = static_cast<int>(std::lround(pos01 * (engine::kGateCount - 1)));
     return;
   }
-  if (!st.on && !(step_more_ && slot(col) >= 3) && !(strike && !step_more_ && slot(col) == 0)) say("STEP " + std::to_string(step_sel_ + 1) + " IS EMPTY · TAP IT TO ADD A NOTE", 1200);
+  if (!st.on && !(step_more_ && slot(col) >= 3) && !(strike && !step_more_ && slot(col) == 0)) say("STEP " + std::to_string(shown_step() + 1) + " IS EMPTY · TAP IT TO ADD A NOTE", 1200);
   switch ((step_more_ ? 2 : 0) * 3 + slot(col)) {
     case 0: {  // NOTE
       if (strike) { strike_row_ = std::clamp(static_cast<int>(pos01 * 7.99f), 0, 7); static_cast<dsp::Strike*>(src)->select(strike_row_); break; }
@@ -502,6 +509,7 @@ void App::step_encoder(int delta) {
   }
   step_sel_ = std::clamp(step_sel_ + delta, 0, std::max(0, tr.pattern.length - 1));
   step_page_ = step_sel_ / engine::kPageSteps;
+  if (step_plays(step_sel_, 0)) wrote_ = -1;  // I went to one that has something: that's the one to change
   for (auto& k : knob_) k = Pickup{};
 }
 
@@ -694,7 +702,9 @@ void App::step_model(screen::Model& m) {
   const bool one = at >= 0 || step_note_;  // a note is always one step's; the sound is every step's until one is held
   const int looking = at >= 0 ? at : step_sel_;
   m.view = one ? "STEP " + std::to_string(looking + 1) : "ALL STEPS";
-  m.device = one ? step_text(looking) : sound;  // which tab it is, the tabs say
+  const bool by_step = writing() && !e_.playing();
+  const int shown = shown_step();
+  m.device = one ? (by_step && held_step_ < 0 ? "NEXT" : step_text(looking)) : sound;  // which tab it is, the tabs say
   m.page = step_note_ ? std::to_string(step_more_ + 1) + "/3" : std::to_string(pg_now + 1) + "/" + std::to_string(n_pages);
   const bool sh = shift();
   m.b = {sh ? (e_.fill ? "FILL ON" : "FILL") : "NOTE", sh ? (!strike ? std::string("—") : step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL")) : pos_ > 0 ? std::string(d->spec().name) : strike ? drum : "SOUND",
@@ -703,7 +713,8 @@ void App::step_model(screen::Model& m) {
   m.right = e_.fill ? "FILL" : pages > 1 ? std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(pat.length, step_page_ * 16 + 16)) + (e_.playing() && follow_ && !following() ? " STAY" : "") : "";  // REC shows in red in the status bar
   m.acts_wide = borrowed(now_) ? "PADS PLAY · STEPS WRITE " + hand_text() : "TAP ADDS " + hand_text() + (hand_text().size() > 8 ? " · HOLD: EDIT ONE" : step_note_ ? " · ENCODER: WHICH STEP" : " · HOLD ONE: ONLY IT");
   if (held_step_ >= 0) m.acts_wide = "ONLY STEP " + std::to_string(at + 1) + " · TAP WHERE ITS NOTE ENDS";
-  else if (writing()) m.acts_wide = e_.playing() ? "RECORDING WHAT THE PADS PLAY" : any_note_held() ? "ENCODER: LONGER OR SHORTER · NOW " + std::to_string(write_len_) : "PLAY: INTO STEP " + std::to_string(step_sel_ + 1) + " · HOLD + ENCODER: LENGTH";
+  else if (writing()) m.acts_wide = e_.playing() ? "RECORDING WHAT THE PADS PLAY" : any_note_held() && write_len_ > 1 ? "LASTS " + std::to_string(write_len_) + " STEPS"
+      : step_note_ && shown != step_sel_ ? "KNOBS: STEP " + std::to_string(shown + 1) + ", JUST WRITTEN" : "PLAY A STEP · HOLD + ENCODER: LONGER";
   else if (step_edit_) m.acts_wide = "PADS PICK A STEP · PUSH: ON OR OFF";
   const bool plays = step_plays(looking, step_note_ ? 0 : pos_);
   const std::string missing = strike && (step_note_ || pos_ == 0) ? "NO " + drum + " HERE" : "NOTHING PLAYS HERE";
@@ -784,7 +795,7 @@ void App::step_model(screen::Model& m) {
     }
   }
   m.grid_col_sel = step_sel_ / engine::kPageSteps == step_page_ ? step_sel_ % engine::kPageSteps : -1;
-  const auto& st = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(std::clamp(step_sel_, 0, engine::kSteps - 1))];
+  const auto& st = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(shown)];
   std::string note;
   if (strike) note = params::kStrikeVoices[strike_row_].name;
   else if (src->id() == "stretch") note = "TRIG";
@@ -838,7 +849,7 @@ void App::step_model(screen::Model& m) {
     for (size_t i = 0; i < m.dv.wave.size(); ++i) m.dv.wave[i] = st.on ? st.pressure(static_cast<float>(i) / static_cast<float>(m.dv.wave.size() - 1)) : 0;
     const double len = static_cast<double>(st.steps());
     m.index = static_cast<int>(std::ceil(len));
-    m.visual_big = "STEP " + std::to_string(step_sel_ + 1) + " · " + (!st.on ? "OFF" : st.lean == 0 ? "NO PRESSURE" : strike && len <= 1 ? "A TAP: TOO SHORT TO LEAN" : "PRESSURE OVER " + length_text(st) + (len > 1 ? " STEPS" : " STEP"));
+    m.visual_big = "STEP " + std::to_string(shown + 1) + " · " + (!st.on ? "OFF" : st.lean == 0 ? "NO PRESSURE" : strike && len <= 1 ? "A TAP: TOO SHORT TO LEAN" : "PRESSURE OVER " + length_text(st) + (len > 1 ? " STEPS" : " STEP"));
     if (at < 0) m.acts_wide = "ENCODER: STEP · OR SEQ RECORD AND LEAN";
     return;
   }

@@ -607,7 +607,9 @@ void App::button(Button b, bool down, int64_t now) {
         auto g = e_.lock();
         auto& tr = e_.track(t_);
         mod_edit_ = false;
-        (void)tr;
+        const int first = tr.second() ? 2 : 1;  // it's for effects: on the sound's own place it used to open the list of sounds
+        if (pos_ < first && e_.has_room(t_)) { add_at_ = static_cast<int>(tr.lane.size()); open_list(ListState::Mode::Add); break; }
+        if (pos_ < first) { pos_ = first; for (auto& k : knob_) k = Pickup{}; }
         open_slot_list();
         break;
       }

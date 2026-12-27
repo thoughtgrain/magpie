@@ -442,6 +442,8 @@ class Engine {
   float main_db = 0, main_comp = 0.2f, main_limit = 0, main_volume = 0.8f;  // MAIN VOLUME is a knob, so the app does the volume
   dsp::MainTone main_tone;     // MIX, MAIN: EQ, bass, width and warmth on everything
   std::string main_name = "FLAT";  // the preset it came from
+  // The slowest period since this was last cleared, and what was going on: for last-run.log
+  struct Slowest { float share = 0; double beat = 0; int scene = 0, notes = 0, lent = 0; bool changed = false; } slowest;
   float load() const { return load_.load(); }     // measured DSP load, 0-1 of the period
 
   // METRONOME (SHIFT + TAP TEMPO): a click on every beat while playing and during a count-in
@@ -587,6 +589,7 @@ class Engine {
   dsp::Scope main_scope_;
   float main_meter_ = 0;
   std::atomic<float> load_{0};
+  int notes_now_ = 0;  // begun this period
   std::atomic<int> late_{0};
   float end_l_ = 0, end_r_ = 0;  // the last sample out
   bool back_in_ = false;

@@ -183,6 +183,10 @@ class App {
   int held_from(int s) const;                // the step whose note is still sounding there, -1: none
   std::string step_text(int s) const;        // what's on a step, in a few letters                         // the pattern row being edited (STRIKE voice, else 0)
   engine::Step& sel_step();
+  // The step NOTE and VALUES show and change. While I write step after step it stays the one just written: following the
+  // cursor, the numbers blinked to dashes and back with every note.
+  int shown_step();
+  int wrote_ = -1, wrote_t_ = -1;
   int lock_voice(const dsp::Device* d, int idx) const;
   void step_knob(int col, float pos01, float delta);
   void step_encoder(int delta);

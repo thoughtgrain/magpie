@@ -83,7 +83,7 @@ std::optional<App::KnobTarget> App::value_target(int col) {
     const auto all = values();
     return KnobTarget{&value_, 0, static_cast<float>(std::find(all.begin(), all.end(), v) - all.begin()) / static_cast<float>(all.size() - 1)};
   }
-  const int s = held_step_ >= 0 ? held_step_ : step_sel_;
+  const int s = held_step_ >= 0 ? held_step_ : shown_step();
   if (v.pos < 0) return col == 1 ? std::optional<KnobTarget>(KnobTarget{&sel_step(), 100 + v.param, note_get(sel_step(), v.param)}) : std::nullopt;
   auto* d = tr.lane[static_cast<size_t>(v.pos)].get();
   const int voice = lock_voice(d, v.param);
@@ -103,7 +103,7 @@ void App::value_knob(int col, float pos01) {
     return;
   }
   const auto v = value_now();
-  const int s = held_step_ >= 0 ? held_step_ : step_sel_;
+  const int s = held_step_ >= 0 ? held_step_ : shown_step();
   if (v.pos < 0) {
     if (col == 2) { say("EACH NOTE HAS ITS OWN · K2 SETS THIS ONE", 900); return; }
     auto& st = sel_step();
@@ -146,7 +146,7 @@ void App::value_model(screen::Model& m) {
   const auto& pat = tr.pattern;
   const auto all = values();
   const auto v = value_now();
-  const int s = held_step_ >= 0 ? held_step_ : step_sel_, n = static_cast<int>(std::find(all.begin(), all.end(), v) - all.begin());
+  const int s = held_step_ >= 0 ? held_step_ : shown_step(), n = static_cast<int>(std::find(all.begin(), all.end(), v) - all.begin());
   const auto& row = pat.rows[static_cast<size_t>(step_row())];
   auto* d = v.pos >= 0 ? tr.lane[static_cast<size_t>(v.pos)].get() : nullptr;
   const int voice = d ? lock_voice(d, v.param) : -1;
