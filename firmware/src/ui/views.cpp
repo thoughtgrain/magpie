@@ -378,7 +378,7 @@ screen::Model App::model() {
     m.view = std::string("MAP ") + kGlyph[mod_held_];
     m.acts_wide = "TURN A KNOB TO MAP " + std::string(kGlyph[mod_held_]) + " · LET GO: DONE";
   }
-  if (shift() && !help_) m.acts_wide = shift_turned_ && pads_play() ? "K1-K3 BOTTOM ROW · THE PADS PLAY" : "SHIFT: PRINTED PAD JOBS · K1-K3 NEXT THREE";
+  if (shift() && !help_) m.acts_wide = shift_turned_ && pads_play() ? "K1-K3 BOTTOM ROW · THE PADS PLAY" : view_ == View::Step && !gen_page_ && step_sequenced() && list_.mode == ListState::Mode::None ? (writing() && !e_.playing() ? "ENCODER: SKIP STEPS · K1-K3 NEXT THREE" : step_edit_ ? "ENCODER: MOVE THIS STEP · K1-K3 NEXT THREE" : "ENCODER: MOVE THE STEPS · K1-K3 NEXT THREE") : "SHIFT: PRINTED PAD JOBS · K1-K3 NEXT THREE";
   // Catch: a hollow marker where each knob physically sits, until it reaches its value
   for (int col = 0; col < 3; ++col) {
     const auto& p = knob_[static_cast<size_t>(col)];
@@ -798,7 +798,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
   static const std::map<std::string, std::string> kButtons = {
     {"SAMPLE", "In STEPS, hold it and the pads play the sound: what you play is what a step writes. SOUND: the pads play the focused track, the knobs shape its engine. B3 or a push on an empty track picks the engine. SHIFT: INPUT CONFIG."},
     {"SEQ RECORD", "Pads write notes and pressure, knobs write locks. A drum pattern goes round; anything else runs on until you press it again (REC LENGTH, in the MENU under RECORDING). SHIFT: record the main output."},
-    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where the knobs are for one step and not for all of them. Again: all of them. Hold it and press LOOP: what you just played becomes steps, though nothing was recording. ERASE + LOOP forgets it."},
+    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where the knobs are for one step and not for all of them. Again: all of them. SHIFT and the ENCODER: move the steps earlier or later. Hold it and press LOOP: what you just played becomes steps, though nothing was recording. ERASE + LOOP forgets it."},
     {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. SHIFT: FLEX BEAT."},
     {"KNOB FX", "EFFECTS: the ENCODER picks from the chain, and the pads still play. Hold it and tap a pad to pick a slot (1-12) or modulator (13-16). SHIFT: choose the effect for the selected slot."},
     {"MUTE", "MIX: the ENCODER picks the track, a push or B3 mutes it, SHIFT and B3 solos it. B1 is the tracks, B2 the whole mix; level, pan, filter and sends. SHIFT: unmute all."},
