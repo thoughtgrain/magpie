@@ -252,6 +252,8 @@ Break one of these and you'll get a click, a freeze, or a project that won't com
 
 ### On the sound's thread, never wait
 
+On the unit that's really three threads: the four tracks are shared between them (`engine/cores.hpp`). So while a track is being worked out, it may only change its own things. If it needs to hear another track, use `c.heard(t)`, which waits until that one is ready.
+
 Nothing that `render()` or `process()` calls may ask for memory, open a file, or wait for another thread. Any of those can take longer than 2.9 milliseconds, but only now and then, so you may not hear it while you're testing.
 
 ```cpp

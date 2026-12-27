@@ -1,7 +1,8 @@
 // MAGPIE on the device.
 //
 // The threads that matter:
-//   audio (SCHED_FIFO, off core 0): read the input, render the engine, write
+//   audio (SCHED_FIFO, core 1, with a helper each on cores 2 and 3 that take
+//          tracks from it: engine/cores.hpp): read the input, render the engine, write
 //          the output, one 128-frame period (2.9 ms) at a time
 //   UI    (this thread, core 0): wait on the panel's rawmidi port with a 50 ms
 //          timeout, which is also the 20 fps frame clock. Another thread sends each picture
@@ -158,6 +159,7 @@ int main() {
   magpie::App app(engine, *port);
   app.trace(true);
   app.autosave(true);
+  app.share_cores(true);
 
   std::unique_ptr<magpie::audio::Pcm> pcm_out, pcm_in;
   int card = magpie::audio::find_card(&err);

@@ -84,7 +84,7 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 
 | Path | Job |
 | --- | --- |
-| `src/main.cpp` | Starts everything on the unit. Two threads that matter, audio (SCHED_FIFO, off core 0, 128-frame periods) and UI (what the panel sends, and a 20 fps screen), and smaller ones for the panel, the screen and MIDI |
+| `src/main.cpp` | Starts everything on the unit. Two threads that matter, audio (SCHED_FIFO, 128-frame periods, with two helpers so the tracks share cores 1 to 3) and UI (what the panel sends, and a 20 fps screen), and smaller ones for the panel, the screen and MIDI |
 | `src/hal/surface.*` | The control surface over rawmidi: pads with poly aftertouch, 24 buttons, K1–K3, MAIN VOLUME, FADER, ENCODER, button lights, pad colours |
 | `src/hal/audio.*` | ALSA through kernel ioctls (no libasound): 44.1 kHz, S32_LE, stereo, in and out |
 | `src/hal/display.*` | The 320 × 240 canvas, `/dev/fb0` output, dirty rectangles, PNG for the simulator |

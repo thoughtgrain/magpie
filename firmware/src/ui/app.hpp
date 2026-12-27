@@ -61,6 +61,7 @@ class App {
   bool switch_off() const { return off_; }  // quit_requested(), and then the unit goes off
   void slices_to_steps_for_test() { slices_to_steps(); }
   void open_export_for_test() { open_export(); }
+  void share_cores(bool on) { three_cores_ = on; }  // before start(): the unit turns it on, and SOUND CORES in the MENU is remembered over it
   void autosave(bool on) { autosave_ = on; }  // the unit turns it on; tests and the simulator don't write unless they ask
   struct PadLook { uint32_t rgb = 0; int tier = 0; };  // tier: 0 off, 1 low, 2 mid, 3 full
   std::array<PadLook, 16> pad_lights() { return pad_looks(); }  // engine lock held
@@ -361,6 +362,12 @@ class App {
   int64_t input_at_ = 0, spoke_at_ = 0;
   void measure_next();  // MEASURE DSP: one device a tick, so the panel keeps answering
   int measuring_ = -1;
+  void compare_cores();  // COMPARE CORES: the song on one core, then on three, and how long each took
+  void compare_next();
+  bool three_cores_ = false;
+  int comparing_ = -1, compared_from_ = 1;
+  int64_t compare_at_ = 0;
+  std::array<std::string, 2> compared_{};
   std::string measured_;
   void draw_wave();
   void envelope_picture(screen::Model& m);

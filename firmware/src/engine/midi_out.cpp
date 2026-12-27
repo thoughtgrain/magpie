@@ -72,7 +72,7 @@ void Engine::emit_bytes(const uint8_t* b, uint8_t n) {
 }
 
 void Engine::emit(int t, int note, float vel, bool on, bool by_hand) {
-  notes_now_ += on;
+  notes_now_.fetch_add(on, std::memory_order_relaxed);
   if (t < 0 || t >= kTracks) return;
   if (!on) {  // off goes out whenever its on did, on the same channel, whatever the settings say by now
     auto& held = out_held_[static_cast<size_t>(t)][static_cast<size_t>(midi_note(t, note))];

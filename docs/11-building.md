@@ -46,7 +46,7 @@ Everything from here on is about the machine and how MAGPIE is built. Each fact 
 
 | Part | What it is | What it means for MAGPIE | How solid |
 | --- | --- | --- | --- |
-| SoC | Rockchip RK3566: 4 × Cortex-A55, 2 GB RAM, no swap | Small cores only. DSP has to be lean. There's room to spread the four tracks across cores one day | verified |
+| SoC | Rockchip RK3566: 4 × Cortex-A55, 2 GB RAM, no swap | Small cores only. DSP has to be lean. The four tracks share three of them | verified |
 | OS | Yocto "az0x" (scarthgap), Linux 6.12 PREEMPT_RT, systemd. Firmware 1.4 moved to 6.18 with LoadPin | A real-time kernel is already there. MAGPIE is an ordinary Linux process and needs no kernel modules, so LoadPin doesn't matter | verified |
 | Audio | AK4558 codec on I2S, **fixed 44.1 kHz**, 128-frame period (2.9 ms), opened as ALSA `hw:` directly | Every DSP cost is now a slice of a 2.9 ms deadline. No resampling, no other rates | verified |
 | Screen | ST7796S, **320 × 240**, SPI, driven through DRM. Firmware 1.3 also had `/dev/fb0`; 1.4 doesn't, so MAGPIE uses DRM dumb buffers with DIRTYFB. No GPU | The size this spec always assumed. CPU drawing only, and about 20 full frames per second over SPI | verified |
@@ -101,16 +101,18 @@ MAGPIE is a **replacement app**, not a mod. The Rust [mpc-sample-sdk](https://gi
                  │  CCs, timestamps                   screen, LEDs          │     dirty rectangles only
                  │                                        │ changes, with     │
                  │                                        ▼ the lock held    │
- ALSA hw: I2S ◄──│  audio thread (SCHED_FIFO, off core 0)                   │ ──► LEDs and pad colours
+ ALSA hw: I2S ◄──│  audio thread (SCHED_FIFO, cores 1 to 3)                 │ ──► LEDs and pad colours
  44.1 kHz, 128   │  mixes, meters, deadline     lanes: source → … → effects │     back over rawmidi
                  └──────────────────────────────────────────────────────────┘
 ```
 
 Why this shape:
 
-- **The audio thread hardly waits on the UI.** The UI changes the engine while it holds a lock, for as short a time as it can. If the audio can't get the lock in time, it plays one faded, silent period instead of a click. Nothing allocates in the audio path, and each 2.9 ms period renders the four lanes one after another, on one core. If a period runs late, the meter in the status bar is the first to know.
+- **The audio thread hardly waits on the UI.** The UI changes the engine while it holds a lock, for as short a time as it can. If the audio can't get the lock in time, it plays one faded, silent period instead of a click. Nothing allocates in the audio path, and each 2.9 ms period renders the four lanes on three cores. If a period runs late, the meter in the status bar is the first to know.
 - **The screen is slow, so draw less.** At about 20 full frames per second, the renderer only sends the rectangles that changed: a value, a bar, a moving playhead. That also keeps the flash rule (no more than 3 flashes a second) easy to keep.
-- **Core 0 is left for the UI and Linux.** All the sound is made on one of the other three, so **100% DSP is one core with no time to spare**. This page used to say the tracks were shared across three cores. That was the plan, not what the code does. Sharing them would make room for about twice as much, but tracks feed each other (sidechains, sends, one track recording another), so they'd have to finish in the right order 345 times a second. It's worth doing once **MEASURE DSP** on a unit shows it's needed.
+- **Core 0 is left for the UI and Linux, and the tracks share the other three.** The audio thread stays on core 1. Each period it wakes a helper on core 2 and one on core 3, and all three take the next track that nobody has started, until there are none left. Then the audio thread mixes them.
+- **Tracks can listen to each other, so the order matters.** A compressor can follow another track, and one track can record another. Tracks are handed out in order, and one that needs an earlier track waits for it. An earlier track has always been started already, so two can never wait for each other. One that needs a later track gets what it played in the period before, which is what happened on one core too. So the sound is the same to the sample, and `test_cores.cpp` checks that.
+- **The DSP limit hasn't moved.** It still adds up as if everything ran on one core. SOUND CORES in the MENU can put it back on one, and a song has to keep playing if you do.
 
 ### Testing only what changed
 

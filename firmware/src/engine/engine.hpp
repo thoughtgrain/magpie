@@ -12,6 +12,7 @@
 
 #include "engine/racks.hpp"
 #include "dsp/device.hpp"
+#include "engine/cores.hpp"
 #include "engine/tape.hpp"
 #include "engine/arp.hpp"
 #include "engine/gen.hpp"
@@ -483,6 +484,10 @@ class Engine {
   // The slowest period since this was last cleared, and what was going on: for last-run.log
   struct Slowest { float share = 0; double beat = 0; int scene = 0, notes = 0, lent = 0; bool changed = false; } slowest;
   float load() const { return load_.load(); }     // measured DSP load, 0-1 of the period
+  // One core, or the tracks shared between three. Not with the lock held: it starts threads.
+  void set_cores(int n);
+  int cores() const { return cores_ ? 3 : 1; }
+  struct Tally { double sum = 0; int periods = 0, over = 0; float worst = 0; } tally;  // how long periods took since it was last cleared, 1 being all the time there is
 
   // METRONOME (SHIFT + TAP TEMPO): a click on every beat while playing and during a count-in
   bool metronome = false;
@@ -639,7 +644,14 @@ class Engine {
   dsp::Scope main_scope_;
   float main_meter_ = 0;
   std::atomic<float> load_{0};
-  int notes_now_ = 0;  // begun this period
+  struct Turn { dsp::Ctx c; const float *in_l = nullptr, *in_r = nullptr; double beats = 0; int n = 0; bool counting = false, any_solo = false, shared = false; };
+  void render_track(int t, const Turn& u);
+  static void pin(bool one);
+  struct Was { std::array<float, dsp::kBlock> mono{}, tap_l{}, tap_r{}; };
+  std::array<Was, kTracks> was_{};  // with several cores: last period's, for a track that listens to a later one
+  std::unique_ptr<Cores> cores_;
+  bool pinned_ = false;
+  std::atomic<int> notes_now_{0};  // begun this period
   std::atomic<int> late_{0};
   float end_l_ = 0, end_r_ = 0;  // the last sample out
   bool back_in_ = false;

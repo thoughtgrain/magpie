@@ -47,7 +47,7 @@ const std::vector<MenuGroup>& menu() {
       {"MIX", "THE WHOLE SONG", {{"EQ: THE WHOLE MIX", "MUTE, B2x2", 128}, {"MAIN PRESETS", "MUTE, B2, B3", 129}, {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"OTT", "MUTE, B2x3", 130}}},
       {"SETTINGS", "KEPT ON THE CARD", {{"TEXT AND TOUCH", "SCREEN, PADS", 121}, {"METRONOME", "S+TAP", 103}, {"METER: 3/4, 7/8", "S+TAP", 162}, {"RECORDING", "LENGTH, STEMS", 141}, {"FADER", "EACH SCREEN", 142}, {"INPUT CONFIG", "S+SAMPLE", 102},
           {"MIDI CONFIG", "S+PAD 8", 101}}},
-      {"SYSTEM", "CARD, POWER", {{"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116}, {"SWITCH OFF", "POWER", 135}}},
+      {"SYSTEM", "CARD, POWER", {{"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120}, {"SOUND CORES: 1 OR 3", "", 138}, {"COMPARE CORES", "", 139}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116}, {"SWITCH OFF", "POWER", 135}}},
   };
   return all;
 }
@@ -301,6 +301,15 @@ case 133: { auto g = e_.lock(); toggle_song_record(g); break; }
     case 127: open_eq(); break;
     case 128: case 129: case 130: set_view(View::Mix); { auto g = e_.lock(); mix_page_ = code == 130 ? 3 : 2; if (code == 129) open_main_presets(); } break;
     case 118: case 119: { auto g = e_.lock(); open_list(code == 118 ? ListState::Mode::Tuning : ListState::Mode::Table); break; }
+    case 138: {
+      if (comparing_ >= 0) { say("COMPARING · WAIT A MOMENT", 1200); break; }
+      three_cores_ = e_.cores() == 1;
+      e_.set_cores(three_cores_ ? 3 : 1);
+      { auto g = e_.lock(); save_settings(); }
+      say(three_cores_ ? "THE TRACKS SHARE THREE CORES" : "ALL THE SOUND IS ON ONE CORE", 2400);
+      break;
+    }
+    case 139: compare_cores(); break;
     case 120: measuring_ = 0; measured_.clear(); say("MEASURING · THIS TAKES A FEW SECONDS", 1500); break;
     case 113: open_lean(); break;
     case 112: open_second(); break;
@@ -359,6 +368,7 @@ void App::save_settings() {  // engine lock held
   o << "ease " << large_ << ' ' << pad_touch_ << '\n';
   o << "hands " << tap_shift_ << ' ' << full_level_ << ' ' << step_rows_ << '\n';
   o << "hear " << e_.preview_level << '\n';
+  o << "cores " << (three_cores_ ? 3 : 1) << '\n';
   o << "speak " << midi_.speak << '\n';
   o << "fader"; for (auto j : fader_jobs_) o << ' ' << static_cast<int>(j);
   o << "\nskip " << write_skip_ << '\n';
@@ -392,6 +402,7 @@ void App::load_settings() {
     else if (key == "fader") { for (auto& j : fader_jobs_) { int v = 0; if (ls >> v && v >= 0 && v < kFaderJobs) j = static_cast<FaderJob>(v); } }
     else if (key == "skip") { int v = 0; if (ls >> v) write_skip_ = std::clamp(v, 0, kSkips - 1); }
     else if (key == "hands") { int tap = 0, full = 0, rows = 0; if (ls >> tap >> full >> rows) { tap_shift_ = tap; full_level_ = full; step_rows_ = rows == 4 || rows == 2 || rows == 1 ? rows : 0; } }
+    else if (key == "cores") { int c = 0; if (ls >> c) three_cores_ = c != 1; }
     else if (key == "speak") { int on = 0; if (ls >> on) midi_.speak = on; }
     else if (key == "input") { int m = 0; float gdb = 0; if (ls >> m >> gdb) { e_.input_mode = std::clamp(m, 0, 3); e_.input_gain_db = std::clamp(gdb, -12.0f, 24.0f); } }
   }

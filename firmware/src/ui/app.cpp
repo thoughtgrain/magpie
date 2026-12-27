@@ -34,7 +34,7 @@ void App::explain(const std::string& id, const std::string& title) {
 
 void App::start() {
   if (blank_.empty()) blank_ = files::pack(e_, "").text;  // before anything is opened: what NEW PROJECT goes back to
-  scan_modules(); load_settings(); if (engine::Engine::classic_tracks && !touched_) { auto g = e_.lock(); e_.dress_tracks(true); } offer_recovery(); update_lights(); }
+  scan_modules(); load_settings(); e_.set_cores(three_cores_ ? 3 : 1); if (engine::Engine::classic_tracks && !touched_) { auto g = e_.lock(); e_.dress_tracks(true); } offer_recovery(); update_lights(); }
 
 void App::shutdown() {
   if (trace_) for (const auto& [what, n] : phantoms_) std::fprintf(stderr, "magpie: nobody did these, %d times: %s\n", n, what.c_str());
@@ -349,6 +349,7 @@ void App::tick(int64_t now) {
   export_tick();
   autosave_tick();
   measure_next();
+  compare_next();
   speak_next();
   update_lights();
 }

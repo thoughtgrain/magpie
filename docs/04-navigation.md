@@ -707,6 +707,14 @@ Each of these is a list. Turn the ENCODER to a line, and K1 changes it. So does 
 
 The click is only for you. It never goes through your effects or into a recording.
 
+### SOUND CORES
+
+The unit has four processor cores. One draws the screen and reads the buttons, and your four tracks share the other three. That way two or three tracks can be worked out at the same time, and a busy song has more room before it crackles.
+
+You don't have to do anything. If you ever want all the sound on one core, to see whether it changes something you're hearing, it's in the MENU (hold SHIFT and push the ENCODER), under SYSTEM: **SOUND CORES: 1 OR 3**. MAGPIE remembers what you pick. **COMPARE CORES**, on the next line, plays your song for ten seconds each way and tells you how hard each one had to work.
+
+It sounds exactly the same either way. The DSP number and its limit are the same too, so any song you make still plays on one.
+
 ### METER
 
 METER, on the METRONOME page, is how many beats are in a bar: 4/4, 3/4, 5/4, 6/8 or 7/8. Everything that thinks in bars follows it: the click, the count-in, scenes, SONG, tape and export.

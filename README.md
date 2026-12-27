@@ -12,7 +12,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 ## What's new
 
-### v0.7.4 · not out yet
+### v0.7.4 · December 27, 2026
 
 **New**
 
@@ -34,6 +34,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 **Changed**
 
+- **[The tracks share three cores](docs/04-navigation.md#sound-cores)** instead of one, so busy songs have more room before they crackle. The sound is the same, sample for sample.
 - **The buttons above the screen work the same way everywhere.** B1 and B2 are tabs, and B3 does something. On SOUND, B2 is SHAPE: TOUCH, 2ND, LEAN, ENVELOPE and EQ.
 - **SHIFT and SEQ RECORD keeps what you just played.** It used to record the mix to a file, and that's on MIX now, with everything else about the mix.
 - **SHIFT and pad 15 opens the modulators.**
