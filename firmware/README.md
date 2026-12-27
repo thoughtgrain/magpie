@@ -80,6 +80,8 @@ It copies the build to `/run` and runs it through `systemd-run`, which stops the
 
 ## How it's built
 
+For finding your way around it, start with [the map](../docs/23-the-code.md).
+
 | Path | Job |
 | --- | --- |
 | `src/main.cpp` | Two threads: audio (SCHED_FIFO, off core 0, 128-frame periods) and UI (the panel and a 20 fps screen) |
