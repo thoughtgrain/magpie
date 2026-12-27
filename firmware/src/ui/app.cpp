@@ -1534,7 +1534,6 @@ App::FaderJob App::fader_job() const {
   if (shift()) return FaderJob::Modulator;
   const auto job = fader_jobs_[static_cast<size_t>(fader_place())];
   const auto& tr = e_.track(t_);
-  if (view_ == View::Effects && mod_edit_ && tr.mods[static_cast<size_t>(mod_sel_)].type == engine::Modulator::Fader) return FaderJob::Modulator;  // it's the fader's own
   if (job == FaderJob::Velocity && (view_ != View::Step || !engine::Engine::sequenced(tr.source()))) return FaderJob::Level;
   if (job == FaderJob::Effect) {
     if (view_ != View::Effects || fx_add_ || pos_ < (tr.second() ? 2 : 1) || pos_ >= static_cast<int>(tr.lane.size()) || params::param_index(tr.lane[static_cast<size_t>(pos_)]->spec(), "WET") < 0) return FaderJob::Level;

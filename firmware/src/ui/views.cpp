@@ -529,7 +529,7 @@ void App::effects_model(screen::Model& m) {
       m.vals[0] = tr.fader;
       for (size_t i = 0; i < 64; ++i) m.dv.a[i] = static_cast<float>(i) / 63;
       fill_six(m, {cell("TYPE", "FADER", 1), cell("FADER", pct(tr.fader), tr.fader), cell("AMOUNT", pct(md.depth), md.depth), screen::Cell{}, cell("TARGETS", std::to_string(n), -1), screen::Cell{}}, 0);
-      m.acts_wide = "ANYWHERE ELSE: SHIFT + FADER · HOLD B2 TO MAP";
+      m.acts_wide = "SHIFT + FADER PLAYS IT · HOLD B2 TO MAP";
       return;
     }
     if (md.type == engine::Modulator::Lean) {

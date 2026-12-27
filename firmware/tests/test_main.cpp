@@ -4844,7 +4844,8 @@ void test_playing_more() {
     // a modulator that is the fader
     { auto g = r.e.lock(); auto& m = r.e.track(0).mods[0]; m.type = engine::Modulator::Fader; m.depth = 1; m.bipolar = false; m.targets[0] = engine::ModTarget{1, wet, -1.0f}; }
     CHECK(r.app.model().device.find("FADER") != std::string::npos);
-    slide(r, 0, 127); for (int k = 0; k < 60; ++k) r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock);
+    slide(r, 0, 127); slide(r, 127, 64); CHECK(std::fabs(r.e.track(0).mods[0].depth - 64.0f / 127) < 0.02f && r.e.track(0).fader == 0); { auto g = r.e.lock(); r.e.track(0).mods[0].depth = 1; }  // the fader alone: its amount, like any other
+    r.send(down(Button::Shift)); slide(r, 0, 127); r.send(up(Button::Shift)); for (int k = 0; k < 60; ++k) r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock);
     CHECK(r.e.track(0).fader == 1 && rv->mod[static_cast<size_t>(wet)] < -0.95f);
     // anywhere else SHIFT + fader plays it, and the fader alone does what it does there
     for (const Button b : {Button::Sample, Button::Mute, Button::PadFx}) {
