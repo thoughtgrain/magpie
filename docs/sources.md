@@ -1,6 +1,6 @@
 # Sources
 
-Hardware facts in these docs come from these pages, as of Dec 6, 2026.
+The hardware facts in these docs come from these pages, as of Dec 6, 2026. The history has [its own list](#the-real-instruments).
 
 ## MPC Sample
 
@@ -32,3 +32,19 @@ Hardware facts in these docs come from these pages, as of Dec 6, 2026.
 
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/). Contrast (1.4.3, 1.4.6), use of color (1.4.1), three flashes (2.3.1).
 - [Okabe & Ito, Color Universal Design](https://jfly.uni-koeln.de/color/). The pad color palette.
+
+## The real instruments
+
+For [chapter 24](24-the-real-ones.md), read on Dec 27, 2026.
+
+- **CR-78:** [Roland, CR-78: The Whole Story](https://articles.roland.com/?p=75463), [MusicRadar](https://www.musicradar.com/news/vintage-music-tech-icons-Roland-CompuRhythm-CR-78), [Wikipedia](https://en.wikipedia.org/wiki/Roland_CR-78).
+- **TR-808:** [Roland, The Future Is Still 808](https://www.roland.com/ca/promos/808day/), [Vintage King](https://vintageking.com/blog/2023/08/celebrating-808-day), [Sweetwater](https://www.sweetwater.com/insync/history-roland-808/), [Google Arts & Culture](https://artsandculture.google.com/story/UQUhLXkRI4cGng).
+- **TR-606:** [Roland, The Perpetual Appeal of the TR-606](https://articles.roland.com/?p=10196), [Perfect Circuit](https://www.perfectcircuit.com/signal/roland-x0x-history).
+- **TR-909:** [Roland, The TR-909 Story](https://www.roland.com/uk/promos/roland_tr-909/), [Red Bull Music Academy](https://daily.redbullmusicacademy.com/2016/09/instrumental-instruments-909).
+- **Rhodes:** [Rhodes, the history](https://rhodesmusic.com/the-history-of-rhodes), [the Rhodes Super Site](https://www.fenderrhodes.com/history/narrative.html), [Wikipedia](https://en.wikipedia.org/wiki/Rhodes_piano).
+- **Wurlitzer:** [Wikipedia](https://en.wikipedia.org/wiki/Wurlitzer_electronic_piano), [the National Music Centre](https://nmc.emuseum.com/objects/333/wurlitzer-200).
+- **Piano:** [The Metropolitan Museum of Art, on Cristofori](https://www.metmuseum.org/essays/the-piano-the-pianofortes-of-bartolomeo-cristofori-1655-1731).
+- **Hammond and Leslie:** [Linda Hall Library](https://www.lindahall.org/about/news/scientist-of-the-day/laurens-hammond/), [SFJAZZ](https://www.sfjazz.org/onthecorner/five-things-know-about-hammond-b3-organ).
+- **Casio CZ:** [Casio](https://web.casio.com/emi/40th/contribution/), [Perfect Circuit](https://www.perfectcircuit.com/signal/casio-cz-series), [Reverb](https://reverb.com/news/the-strange-history-of-casios-80s-pro-line).
+- **Bucket-brigade delay:** [MusicRadar](https://www.musicradar.com/news/a-brief-history-of-bucket-brigade-delays-and-4-great-plugin-emulations), [Wikipedia](https://en.wikipedia.org/wiki/Bucket-brigade_device).
+- **Spring reverb:** [Premier Guitar](https://www.premierguitar.com/gear/lords-of-the-springs?page=3), [Sweetwater](https://www.sweetwater.com/insync/accutronics-reverb/), [Reverb](https://reverb.com/news/the-history-of-reverb-the-effect-not-us).
