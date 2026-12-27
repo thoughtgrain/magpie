@@ -396,7 +396,6 @@ void App::set_view(View v) {
   if (v != View::Perform) flex_page_ = false;
   if (v != View::Scene) chain_ = false;  // coming back is coming back to the scenes
   if (v != View::Sound) panel_ = Panel::None;  // coming back to SOUND is coming back to the sound: 16 LEVELS and CHOP stay lit, and their button shows their page
-  if (v != View::Step) step_edit_ = false;
   b2_held_ = false;
   if (v == View::Sound) pos_ = 0;
   if (v == View::Effects) { auto g = e_.lock(); if (pos_ == 0) land_on_effects(); }
@@ -415,7 +414,7 @@ void App::sound_first() {  // engine lock held
   view_ = View::Sound;
   panel_ = Panel::None;
   pos_ = 0;
-  step_edit_ = gen_page_ = mod_edit_ = mod_steps_ = fx_add_ = false;
+  gen_page_ = mod_edit_ = mod_steps_ = fx_add_ = false;
   for (auto& k : knob_) k = Pickup{};
 }
 
@@ -588,10 +587,15 @@ void App::button(Button b, bool down, int64_t now) {
       break;
     case Button::Seq:
       if (erase_) { clear_steps(); break; }
-      if (sh) { open_steps(!(view_ == View::Step && step_edit_)); break; }  // STEP EDIT: one step in detail; again, back to the grid
-      if (view_ == View::Step && (step_edit_ || gen_page_)) { gen_page_ = false; open_steps(false); break; }
+      if (sh) {  // STEP EDIT: the knobs go from every step to one, and back
+        const bool here = view_ == View::Step && !gen_page_;
+        open_steps(!(here && step_edit_));
+        if (step_sequenced()) say(step_edit_ ? "ONE STEP · THE KNOBS CHANGE THE ONE YOU PICK" : "ALL STEPS · THE KNOBS CHANGE EVERY ONE THAT PLAYS", 1400);
+        break;
+      }
+      if (view_ == View::Step && gen_page_) { gen_page_ = false; open_steps(step_edit_); break; }
       if (view_ == View::Step) { set_view(View::Scene); break; }  // SEQ goes back and forth: STEPS, SCENES, STEPS. SAMPLE is home
-      open_steps(false);
+      open_steps(step_edit_);
       break;
     case Button::PadFx:
       if (sh) {  // FLEX BEAT: repeats, reverse, half speed and stops on the main output
@@ -1528,6 +1532,7 @@ int App::fader_place() const {
 
 // The screen's own, unless what it moves isn't here: then it's the track's level, which always is.
 App::FaderJob App::fader_job() const {
+  if (shift()) return FaderJob::Modulator;
   const auto job = fader_jobs_[static_cast<size_t>(fader_place())];
   const auto& tr = e_.track(t_);
   if (view_ == View::Effects && mod_edit_ && tr.mods[static_cast<size_t>(mod_sel_)].type == engine::Modulator::Fader) return FaderJob::Modulator;  // it's the fader's own
@@ -1553,7 +1558,7 @@ std::optional<App::KnobTarget> App::fader_target() {
     }
     case FaderJob::Morph: return KnobTarget{&morph_at_, 0, morph_at_};  // from the bottom, or brushing it would start one
     case FaderJob::Velocity: {
-      if (held_step_ >= 0 || step_edit_ || one_picked_ || (writing() && !e_.playing())) { auto& st = sel_step(); return KnobTarget{&st.vel, 7, st.vel}; }
+      if (held_step_ >= 0 || step_edit_ || (writing() && !e_.playing())) { auto& st = sel_step(); return KnobTarget{&st.vel, 7, st.vel}; }
       return KnobTarget{&gang_, 7, all_as_one().vel};
     }
     case FaderJob::Effect: { auto* d = dev(); const int w = params::param_index(d->spec(), "WET"); return KnobTarget{d, w, d->get(w)}; }
@@ -1585,7 +1590,7 @@ void App::fader(int value) {
     case FaderJob::Macro: e_.macros()[static_cast<size_t>(macro_sel_)].value = pos01; say("FADER · MACRO " + std::to_string(macro_sel_ + 1), 600); break;
     case FaderJob::Main: e_.main_db = dsp::lerp(-24.0f, 6.0f, pos01); say("FADER · MAIN", 600); break;
     case FaderJob::Velocity: {
-      if (held_step_ >= 0 || step_edit_ || one_picked_ || (writing() && !e_.playing())) {
+      if (held_step_ >= 0 || step_edit_ || (writing() && !e_.playing())) {
         auto& st = sel_step();
         if (!st.on) { say("NOTHING PLAYS ON THIS STEP", 700); break; }
         if (held_step_ >= 0) held_edited_ = true;
@@ -1602,7 +1607,7 @@ void App::fader(int value) {
       tr.fader = pos01;
       bool any = false;
       for (const auto& m : tr.mods) any |= m.type == engine::Modulator::Fader;
-      say(any ? "FADER MODULATOR " + percent : "NO FADER MODULATOR · SET A MODULATOR'S TYPE TO FADER", any ? 600 : 1500);
+      say(any ? "FADER MODULATOR " + percent : "NO FADER MODULATOR ON THIS TRACK · KNOB FX, MODS, TYPE: FADER", any ? 600 : 1500);
       break;
     }
     case FaderJob::Tape: e_.track(t_).tape.level = pos01; say("FADER · TAPE " + percent, 600); break;

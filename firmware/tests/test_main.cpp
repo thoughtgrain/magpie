@@ -273,7 +273,7 @@ void test_app() {
     r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Scene);
     r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Step); r.send(tap(Button::Sample));
     r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)})); CHECK(r.app.view() == View::Step && r.app.model().view == "STEP 1");
-    r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Step && r.app.model().view == "ALL STEPS");
+    r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)})); CHECK(r.app.view() == View::Step && r.app.model().view == "ALL STEPS");
     r.send(tap(Button::Mute)); CHECK(r.app.view() == View::Mix);
     r.send(tap(Button::KnobFx)); CHECK(r.app.view() == View::Effects);
     r.send(tap(Button::PadFx)); CHECK(r.app.view() == View::Perform);
@@ -3711,11 +3711,11 @@ void test_flow() {
     r.send(pad(3)); r.send(tap(Button::Seq)); CHECK(r.app.view() == View::Step);
     r.send(pad(5));
     { auto g = r.e.lock(); CHECK(r.e.track(0).pattern.rows[2][4].on); }
-    // SHIFT + SEQ: one step. Pads pick, and never toggle; the push does
+    // SHIFT + SEQ: one step. Pads pick, and add where there's nothing; the push takes away
     r.send(sh(tap(Button::Seq))); CHECK(r.app.model().view == "STEP 5" && r.app.model().device == "TOM" && r.app.model().b[1] == "TOM");
     r.send(pad(5)); r.send(pad(9));
-    { auto g = r.e.lock(); CHECK(r.e.track(0).pattern.rows[2][4].on && !r.e.track(0).pattern.rows[2][8].on); }
-    r.send(tap(Button::EncoderPush)); r.send(tap(Button::B1)); r.send(turn(1, 0, 60)); r.send(turn(1, 60, 127));
+    { auto g = r.e.lock(); CHECK(r.e.track(0).pattern.rows[2][4].on && r.e.track(0).pattern.rows[2][8].on); }
+    r.send(tap(Button::EncoderPush)); { auto g = r.e.lock(); CHECK(!r.e.track(0).pattern.rows[2][8].on); } r.send(tap(Button::EncoderPush)); r.send(tap(Button::B1)); r.send(turn(1, 0, 60)); r.send(turn(1, 60, 127));
     { auto g = r.e.lock(); const auto& s = r.e.track(0).pattern.rows[2][8]; CHECK(s.on && s.vel > 0.98f && r.e.track(0).pattern.rows[2][4].vel < 0.98f); }
     r.send(tap(Button::B2)); CHECK(r.app.model().view == "STEP 9" && r.app.model().device == "TOM");  // and the sound again
     r.send(turn(2, 10, 90));
@@ -4890,6 +4890,13 @@ void test_playing_more() {
     CHECK(r.app.model().device.find("FADER") != std::string::npos);
     slide(r, 0, 127); for (int k = 0; k < 60; ++k) r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock);
     CHECK(r.e.track(0).fader == 1 && rv->mod[static_cast<size_t>(wet)] < -0.95f);
+    // anywhere else SHIFT + fader plays it, and the fader alone does what it does there
+    for (const Button b : {Button::Sample, Button::Mute, Button::PadFx}) {
+      r.send(tap(b)); const float lv = r.e.track(0).mix.level_db;
+      r.send(down(Button::Shift)); slide(r, 0, 127); slide(r, 127, 40); r.send(up(Button::Shift)); CHECK(std::fabs(r.e.track(0).fader - 40.0f / 127) < 0.02f && r.e.track(0).mix.level_db == lv);
+    }
+    r.send(tap(Button::Mute)); slide(r, 0, 127); slide(r, 127, 80); CHECK(std::fabs(r.e.track(0).fader - 40.0f / 127) < 0.02f && r.e.track(0).mix.level_db != level);
+    { auto g = r.e.lock(); r.e.track(0).mods[0].type = engine::Modulator::Wave; }
     // STEPS: the velocities, keeping how they differ
     r.send(tap(Button::Seq)); if (r.app.model().b_on != 0) r.send(tap(Button::B1)); slide(r, 127, 0); slide(r, 0, 38);
     { auto g = r.e.lock(); const auto& p = r.e.track(0).pattern; CHECK(std::fabs(p.rows[0][0].vel - p.rows[0][4].vel - 0.4f) < 0.02f || p.rows[0][4].vel == 0); }
@@ -4904,7 +4911,17 @@ void test_playing_more() {
     CHECK(chance(0) == 60 && chance(3) == 20 && chance(6) == 10);
     r.send(down(Button::Shift)); turn(r, 0, 38, 89); r.send(up(Button::Shift)); CHECK(chance(0) == 100 && chance(3) == 60 && chance(6) == 50);  // and back to where each one was
     r.send(sh(tap(Button::Minus)));
-    r.send(cw); CHECK(r.app.model().view == "STEP 1"); r.send(ccw); CHECK(r.app.model().view == "ALL STEPS");  // the ENCODER picks one, and lets go of it
+    r.send(sh(tap(Button::Seq))); CHECK(r.app.model().view == "STEP 1"); r.send(tap(Button::Sample)); r.send(tap(Button::Seq)); CHECK(r.app.model().view == "STEP 1");  // ONE STEP, and it stays
+    if (r.app.model().b_on != 0) r.send(tap(Button::B1));
+    r.send(pad(2)); { auto g = r.e.lock(); CHECK(r.e.track(0).pattern.rows[0][1].on); } CHECK(r.app.model().view == "STEP 2");  // an empty one: added, and picked
+    r.send(pad(7)); { auto g = r.e.lock(); CHECK(r.e.track(0).pattern.rows[0][6].on); } CHECK(r.app.model().view == "STEP 7");  // one that's there: only picked
+    turn(r, 1, 127, 20); turn(r, 1, 20, 40); { auto g = r.e.lock(); CHECK(std::fabs(r.e.track(0).pattern.rows[0][6].vel - 40.0f / 127) < 0.05f && r.e.track(0).pattern.rows[0][0].vel == 0.8f); }
+    r.send(pad(2)); r.send(tap(Button::EncoderPush)); { auto g = r.e.lock(); CHECK(!r.e.track(0).pattern.rows[0][1].on); }  // a push takes it away
+    r.send(sh(tap(Button::Seq))); CHECK(r.app.model().view == "ALL STEPS");
+    { auto g = r.e.lock(); auto& w = r.e.track(0).pattern.rows[0]; w[0].note = 0; w[3].note = 3; w[6].note = 7; r.e.track(0).scale = 0; } turn(r, 0, 60, 90); { auto g = r.e.lock(); CHECK(r.e.track(0).pattern.rows[0][3].note == 3); }  // NOTE is one step's
+    r.send(tap(Button::B1)); r.send(tap(Button::B1)); CHECK(r.app.model().rows[1][0].label == "TRANSPOSE"); r.send(down(Button::Shift)); turn(r, 0, 20, 100); r.send(up(Button::Shift));
+    { auto g = r.e.lock(); const auto& w = r.e.track(0).pattern.rows[0]; CHECK(w[0].note > 10 && w[3].note - w[0].note == 3 && w[6].note - w[0].note == 7); }
+    r.send(tap(Button::B1));
     r.send({0x99, surface::kPadNotes[3], 100}); r.send(down(Button::Shift)); turn(r, 0, 76, 127); r.send(up(Button::Shift)); r.send({0x89, surface::kPadNotes[3], 0}); CHECK(chance(3) == 100 && chance(6) == 50);  // held: only it
   }
   {  // steps left empty between, and drums that find their places
@@ -5479,7 +5496,7 @@ void test_steps_and_capture() {
   {  // a synth: its notes, how long they are, and which steps hold one from before
     Rig r; r.app.start();
     { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); auto& p = r.e.track(0).pattern; p = engine::Pattern{}; p.rows[0][0].on = true; p.rows[0][4].on = true; p.rows[0][4].note = 3; p.rows[0][4].chord[0] = 5; p.rows[0][4].span = 3; }
-    r.send(tap(Button::Seq)); r.send(tap(Button::B1)); CHECK(r.app.model().view == "ALL STEPS" && r.app.model().rows[0][0].value == "MIXED"); r.send(turn(1));  // one click: only the step I'm at
+    r.send(tap(Button::Seq)); r.send(tap(Button::B1)); CHECK(r.app.model().view == "ALL STEPS" && r.app.model().rows[0][0].value == "MIXED"); r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)}));
     auto m = r.app.model(); CHECK(m.view == "STEP 1" && m.device == "C3" && m.grid_lo == "C3" && m.grid_notes.size() == 16 && m.grid_notes[0][0] == 0 && m.grid_notes[1][0] == -1);
     r.send(turn(4)); m = r.app.model(); CHECK(m.device == "D#3 F3" && m.right == "3 LONG" && m.grid_notes[4][1] == 100 && m.grid_notes[4][0] == m.grid_notes[6][0] && m.grid_notes[7][0] == -1);
     r.send(turn(1)); m = r.app.model(); CHECK(m.device == "D#3 F3 HELD" && m.acts_wide.find("HELD FROM STEP 5") == 0 && m.rows[0][1].value == "—");
@@ -5501,7 +5518,7 @@ void test_steps_and_capture() {
   }
   {  // drums: every one on the step, the one I'm on first
     Rig r; r.app.start();
-    r.send(tap(Button::Seq)); r.send(tap(Button::B1)); r.send(turn(5));
+    r.send(join({down(Button::Shift), tap(Button::Seq), up(Button::Shift)})); r.send(tap(Button::B1)); r.send(turn(4));
     auto m = r.app.model(); CHECK(m.device == "BD SD" || m.device == "SD" || m.device.find("SD") != std::string::npos);
     CHECK(m.grid_labels.size() == 8 && m.grid_labels[1] == "SD" && m.b[1] == "BD" && m.rows[0][0].label == "DRUM" && m.rows[0][0].value == "BD");
   }

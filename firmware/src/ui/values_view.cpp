@@ -58,7 +58,14 @@ constexpr int kNote = 100;  // which note, for set_all
 /* ---------------------------------------------------------------- every step at once */
 
 bool App::all_steps() const {
-  return view_ == View::Step && step_note_ && !step_vals_ && !gen_page_ && held_step_ < 0 && !step_edit_ && !one_picked_ && !(e_.seq_rec && !e_.playing());
+  return view_ == View::Step && step_note_ && !step_vals_ && !gen_page_ && held_step_ < 0 && !step_edit_ && !(e_.seq_rec && !e_.playing());
+}
+
+float App::row_pitch() const {
+  const auto& pat = e_.track(t_).pattern;
+  float sum = 0; int n = 0;
+  for (int i = 0; i < pat.length; ++i) if (const auto& s = pat.rows[static_cast<size_t>(step_row())][static_cast<size_t>(i)]; s.on) { sum += static_cast<float>(s.note); ++n; }
+  return n ? sum / static_cast<float>(n) : e_.track(t_).source()->tuning() >= 0 ? 0.0f : 60.0f;
 }
 
 engine::Step App::all_as_one() const {

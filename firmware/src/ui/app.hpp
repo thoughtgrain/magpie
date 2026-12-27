@@ -179,7 +179,7 @@ class App {
   void panel_model(screen::Model& m);
   void toggle_panel(Panel p);
   // STEPS and the SEQ modulator (step_view.cpp)
-  bool step_sequenced();
+  bool step_sequenced() const;
   int step_row() const;
   bool step_plays(int s, int pos) const;     // a sound of this one begins there: this drum, or for an effect, any of them
   int held_from(int s) const;                // the step whose note is still sounding there, -1: none
@@ -187,14 +187,14 @@ class App {
   engine::Step& sel_step();
   // The step NOTE and VALUES show and change. While I write step after step it stays the one just written: following the
   // cursor, the numbers blinked to dashes and back with every note.
-  int shown_step();
+  int shown_step() const;
   int shown_row();
   // NOTE with no step held or picked: the knobs move every step that plays, each by as much, so what's different between them stays.
   bool all_steps() const;
+  float row_pitch() const;                     // the middle of the notes, for TRANSPOSE
   engine::Step all_as_one() const;             // what they come to: the average
   bool set_all(int which, float pos01);        // false: there are none
   struct Gang { int64_t at = -10000; int t = -1, row = -1, which = -1; float from = 0; std::array<float, engine::kSteps> was{}; } gang_;
-  bool one_picked_ = false;                    // the ENCODER went to one step
   int write_skip_ = 0;                         // SEQ RECORD, stopped: steps left empty after each. 4: RANDOM, 5: TO SUIT
   int next_step(int idx, int len);
   static constexpr int kSkips = 6;
@@ -251,7 +251,7 @@ class App {
   // Reading the screen aloud (ui/speak.hpp): over MIDI to the companion page, or straight to the browser.
   void speak_next();
   std::string beside_cursor() const;  // what the cursor is on when it's only a picture. Engine lock held
-  bool step_edit_ = false;     // STEP EDIT (SHIFT + SEQ): one step in detail; the pads pick it
+  bool step_edit_ = false;     // STEP EDIT (SHIFT + SEQ): the knobs are for ONE STEP, the picked one, and not for all of them. It stays as I left it
   bool bank_used_ = false;  // PAD BANK was held to pick a track, so letting go doesn't move on another
   bool fx_down_ = false, fx_used_ = false;  // KNOB FX held in EFFECTS: a pad picks a slot, and letting go without one comes home
   std::array<bool, 16> fx_pad_{};           // pads that went down as slots, not notes
@@ -478,7 +478,7 @@ class App {
   bool pads_play() const { return view_ == View::Sound || view_ == View::Effects; }
   void open_steps(bool edit);
   void toggle_step(int idx);
-  int lock_step() const { return held_step_ >= 0 ? held_step_ : step_edit_ ? step_sel_ : -1; }  // the one step the knobs change, or -1: the sound itself
+  int lock_step() const { return held_step_ >= 0 ? held_step_ : step_edit_ ? shown_step() : -1; }  // the one step the knobs change, or -1: the sound itself
   bool step_shapes() const { return view_ == View::Step && !gen_page_ && !step_note_; }          // STEPS, and the knobs are the sound's
   void hear_step(bool on);
   // VALUES (values_view.cpp): one setting across the steps
@@ -490,7 +490,7 @@ class App {
   void value_knob(int col, float pos01);
   void value_clear(int step);
   void value_model(screen::Model& m);
-  bool writing() { return view_ == View::Step && e_.seq_rec && !gen_page_ && step_sequenced(); }  // SEQ RECORD in STEPS: the pads are the sound, and what they play is written
+  bool writing() const { return view_ == View::Step && e_.seq_rec && !gen_page_ && step_sequenced(); }  // SEQ RECORD in STEPS: the pads are the sound, and what they play is written
   void write_down();
   bool any_note_held() const { return std::any_of(held_notes_.begin(), held_notes_.end(), [](int n) { return n != -9999; }); }
   bool runs_free_now() { const auto* s = e_.track(t_).source(); return s && (s->id() == "stream" || s->id() == "looper"); }
@@ -566,7 +566,7 @@ class App {
   enum class FaderJob { Level, Morph, Macro, Apx, Main, Velocity, Effect, ModAmount, ModRate, Modulator, Tape };
   static constexpr int kFaderJobs = 11, kFaderPlaces = 8;  // SOUND, STEPS, PERFORM, EFFECTS, MODS, MIX, SCENES, RECORD
   static constexpr std::array<FaderJob, kFaderPlaces> kFaderStart{FaderJob::Level, FaderJob::Velocity, FaderJob::Macro, FaderJob::Effect, FaderJob::ModAmount, FaderJob::Level, FaderJob::Morph, FaderJob::Tape};
-  std::array<FaderJob, kFaderPlaces> fader_jobs_ = kFaderStart;
+  std::array<FaderJob, kFaderPlaces> fader_jobs_ = kFaderStart;  // SHIFT + fader is the FADER modulator on all of them
   int fader_place() const;
   FaderJob fader_job() const;
   float morph_at_ = 0;  // where the last MORPH was left
