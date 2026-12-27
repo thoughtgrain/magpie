@@ -1585,7 +1585,7 @@ void Engine::render(float* out_l, float* out_r, const float* in_l, const float* 
         const float env = static_cast<float>(click_left_) / (kSr * 0.03f);
         const float v = std::sin(click_ph_) * env * env * metro_level * 0.6f;
         click_ph_ += dsp::kTwoPi * click_hz_ / kSr;
-        out_l[s] += v; out_r[s] += v;
+        out_l[s] = std::clamp(out_l[s] + v, -1.0f, 1.0f); out_r[s] = std::clamp(out_r[s] + v, -1.0f, 1.0f);  // it comes after the limiter
         --click_left_;
       }
     }
