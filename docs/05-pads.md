@@ -66,7 +66,7 @@ When a SEQ modulator's steps are open, pads 1 to 12 are its values, and a harder
 
 ## PERFORM · PAD FX
 
-The bottom three rows are twelve effects. Press harder for more. B3 changes which twelve. In CLASSIC, they're:
+The bottom three rows are twelve effects. Press harder for more. B3 changes which twelve: there are ten sets. In CLASSIC, they're:
 
 | | Column 1 | Column 2 | Column 3 | Column 4 |
 | --- | --- | --- | --- | --- |
@@ -105,6 +105,7 @@ Each pad is a step. Pad 1 is the first, and they read left to right, then up. Th
 - **Hold one and turn a knob** to change only that step.
 - **Hold one and tap a later one** to make its note last until there.
 - **Hold SAMPLE**, or turn SEQ RECORD on, and the pads play your sound instead.
+- **Hold SHIFT and ERASE, and tap** to copy the step you're on there.
 
 In STEP EDIT and VALUES, a pad only picks a step. STREAM and LOOPER have no steps, so the pads stay dark.
 
@@ -112,7 +113,7 @@ In STEP EDIT and VALUES, a pad only picks a step. STREAM and LOOPER have no step
 
 The sixteen pads are the scenes in this bank. Bright is playing, medium is stored or waiting, and dim is empty. PAD BANK goes to the next bank, and there are eight.
 
-From any other screen, hold SEQ and the pads are the scenes until you let go.
+From any other screen, hold SEQ and the pads are the scenes until you let go. Hold SHIFT and ERASE and tap one to copy the scene you're on into it.
 
 ## MIX · MUTE
 
@@ -123,6 +124,17 @@ One column for each track, from left to right.
 | **Third row, 9 to 12** | Hear the input | Hear the input | Hear the input | Hear the input |
 | **Second row, 5 to 8** | Solo | Solo | Solo | Solo |
 | **Bottom row, 1 to 4** | Mute | Mute | Mute | Mute |
+
+**From any other screen, hold MUTE** and the pads are these until you let go. PAD FX works the same way, for its effects.
+
+## PAD BANK, held
+
+| | Column 1 | Column 2 | Column 3 | Column 4 |
+| --- | --- | --- | --- | --- |
+| **Second row, 5 to 8** | Track 1's other sound | Track 2's | Track 3's | Track 4's |
+| **Bottom row, 1 to 4** | Go to track 1 | Track 2 | Track 3 | Track 4 |
+
+In SCENES, pads 1 to 8 are the eight banks.
 
 ## RECORD · SAMPLE RECORD
 
@@ -140,5 +152,7 @@ CHROMATIC is every note of the tuning. Some tunings have more than twelve to an 
 | **9 to 12** | 8 | 9 | 10 | 11 |
 | **5 to 8** | 4 | 5 | 6 | 7 |
 | **1 to 4, bottom row** | **0** | 1 | 2 | 3 |
+
+**SHIFT and 16 LEVELS** changes what the pads are: this scale, or the last note at sixteen strengths, sixteen pitches, or from dark (pad 1) to as it's set (pad 16).
 
 On LOOPER and STREAM the pads change the loop that's playing. The medium one is where it was, and the bright one is where it is now.

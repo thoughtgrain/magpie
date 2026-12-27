@@ -4,9 +4,9 @@ There's no speech in this one. The words on the screen are the first lines of ea
 
 **0:00 Hold a note, and it grows**
 
-B1, the left button above the screen, opens TOUCH. A tap is short. A hold turns into something softer and longer.
+B2, the middle button above the screen, opens TOUCH. A tap is short. A hold turns into something softer and longer.
 
-*On screen:* The TOUCH page. A dim curve drops away for a tap. When the pad is held, a bright curve stays up and a marker travels along it.
+*On screen:* The sound’s first page, then TOUCH. A dim curve drops away for a tap. When the pad is held, a bright curve stays up and a marker travels along it.
 
 *You hear:* Three short electric piano notes. Then one that starts the same way and swells into a warm, wide pad.
 
@@ -28,16 +28,16 @@ INTO is the first knob. Here it’s a shake, and then the octave above.
 
 **0:32 Bring in a second sound**
 
-One page further back is 2ND. A tap leaves the note alone. Stay on it, and another sound joins.
+B2 again is 2ND. A tap leaves the note alone. Stay on it, and another sound joins.
 
-*On screen:* B1 goes to the 2ND page, and K1 sets it to PAD. The second sound’s curve only rises on the long hold.
+*On screen:* B2 goes to the 2ND page, and K1 sets it to PAD. The second sound’s curve only rises on the long hold.
 
 *You hear:* Three plain piano notes, then a long one with a soft pad rising underneath it.
 
 **0:45 Throw one note into the echo**
 
-The next page back is LEAN. Turn up ECHO, and only the note you lean on gets it.
+B2 once more is LEAN. Turn up ECHO, and only the note you lean on gets it.
 
-*On screen:* B1 goes to the LEAN page, and K2 turns ECHO up. Four pads are tapped, and a fifth is leaned on.
+*On screen:* B2 goes to the LEAN page, and K2 turns ECHO up. Four pads are tapped, and a fifth is leaned on.
 
 *You hear:* Four dry notes. The last one repeats, quieter each time.

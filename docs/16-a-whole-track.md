@@ -4,6 +4,8 @@
 
 I wanted to know if MAGPIE works as an instrument, not as a list of features. So I started from an empty project and made a song. Every press is here, in order, and every screen is what I saw.
 
+> **If a button's name looks different on yours,** the pictures are from the version I made this on. Later ones moved a few names around above the screen. The presses in the text are up to date.
+
 There's [a techno one](19-break-in.md) too, if you'd rather have it loud.
 
 This is the second song I've made this way. The first had something happening on every step, and I could hear each feature but not much music. This one is slow and has room in it: the bass leads, the drums are played with held and leaned-on pads, and everything else stays out of their way.
@@ -45,7 +47,7 @@ The way round MAGPIE is the same on every track: **SOUND** to pick and shape it,
 
 ![The list of kits with ACOUSTIC KIT highlighted](img/track-kits.png)
 
-What I want from the drums here isn't many hits, it's hits that do something. On STRIKE a tap and a hold are two different sounds, as they would be on a real drum. **B1** goes to the TOUCH page, which says what each drum does when I hold it:
+What I want from the drums here isn't many hits, it's hits that do something. On STRIKE a tap and a hold are two different sounds, as they would be on a real drum. **B2** goes to the TOUCH page, which says what each drum does when I hold it:
 
 - **Kick:** the foot stays on it, so it stops short.
 - **Snare:** a press roll. Leaning makes it louder, letting off makes it fade.
@@ -127,7 +129,7 @@ Track 3, **KEYS**, ELECTRIC PIANO. It's already in F♯ minor.
 
 ![The list of keys with ELECTRIC PIANO highlighted](img/track-keys.png)
 
-I wrote four notes going down: C♯, A, G♯, E. Then I made the pattern **20 steps long**. That's **B1** for NOTE, **B1** again for its second page, and **SHIFT + K1**.
+I wrote four notes going down: C♯, A, G♯, E. Then I made the pattern **20 steps long**. That's **B1** three times, for NOTE's third page, PATTERN, and then **K1**.
 
 ![The keys' settings with STEPS at 20: four notes, then dots where the pattern has ended](img/track-keys-twenty.png)
 
@@ -159,7 +161,7 @@ Track 4, **PADS**, SOFT STRINGS. One chord a bar. I hold it, turn the ENCODER to
 
 ![STEPS while a chord is held, with the message LASTS 12 STEPS](img/track-chord-held.png)
 
-Leaning isn't velocity. Velocity is how hard I hit, once, and pressure is what I do after. **B1** three times, for NOTE's third page, shows what I did.
+Leaning isn't velocity. Velocity is how hard I hit, once, and pressure is what I do after. **B1** twice, for NOTE's second page, shows what I did.
 
 ![The pressure recorded in step 49, rising across its ten steps](img/track-strings-pressure.png)
 
@@ -266,7 +268,7 @@ The peak has twice as many parts as the verse, and it's only about 1 dB louder. 
 
 ## 9. The song, and save
 
-In SCENES, **B1 is SONG**. K1 is how many bars, and I tap the scenes in order: 3 for four bars, 2 and 1 for eight each, 4 for four, 5 for eight, and 3 again for four. B1 when I'm done, and PLAY starts from the top.
+In SCENES, **B2 is SONG**. K1 is how many bars, and I tap the scenes in order: 3 for four bars, 2 and 1 for eight each, 4 for four, 5 for eight, and 3 again for four. B1 when I'm done, and PLAY starts from the top.
 
 ![Writing a song: six parts along the bottom line, and the BARS knob](img/track-song.png)
 

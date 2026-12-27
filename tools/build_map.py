@@ -413,26 +413,26 @@ MODULATORS = {
 # Every printed MPC Sample label, and what it does in MAGPIE.
 LABELS = [
     {"label": "SAMPLE", "shift": "INPUT CONFIG", "magpie": "SOUND, the home screen: the pads play the track, the knobs shape its engine", "shiftMagpie": "which inputs it hears, how loud, and monitoring", "s4": "[TRACK]"},
-    {"label": "SEQ", "shift": "STEP EDIT", "magpie": "STEPS: this track's pattern, a step to a pad. Again: SCENES, the sections of a song", "shiftMagpie": "STEP EDIT, one step in detail", "s4": "[SCENE]"},
-    {"label": "PAD FX", "shift": "FLEX BEAT", "magpie": "PERFORM: 12 macros set by pressure, and the engine's actions", "shiftMagpie": "FLEX BEAT: repeats, reverse, half speed, tape stop and gate", "s4": "[PERFORM]"},
+    {"label": "SEQ", "shift": "STEP EDIT", "magpie": "STEPS: this track's pattern, a step to a pad. Again: SCENES, the sections of a song", "shiftMagpie": "STEP EDIT: the knobs change one step. Again: every step", "s4": "[SCENE]"},
+    {"label": "PAD FX", "shift": "FLEX BEAT", "magpie": "PERFORM: 12 effects played by pressure, and the engine's actions. Hold it on another screen to play them from there", "shiftMagpie": "FLEX BEAT: repeats, reverse, half speed, tape stop and gate", "s4": "[PERFORM]"},
     {"label": "KNOB FX", "shift": "FX SELECT", "magpie": "EFFECTS: the track's chain, and the modulators. Hold it and a pad picks a slot", "shiftMagpie": "choose what goes in the selected slot", "s4": "device buttons and [MOD]"},
-    {"label": "MUTE", "shift": "UNMUTE ALL", "magpie": "MIX: mute, solo, level, pan, filter and sends", "shiftMagpie": "unmute every track", "s4": "[MIX]"},
-    {"label": "16 LEVELS", "shift": "TYPE", "magpie": "the pads play a scale; on LOOPER and STREAM, the loop at 16 pitches", "shiftMagpie": "scale, velocity or tune", "s4": "(MIDI keyboard)"},
+    {"label": "MUTE", "shift": "UNMUTE ALL", "magpie": "MIX: mute, solo, level, pan, filter and sends. Hold it on another screen, and the pads mute and solo", "shiftMagpie": "unmute every track", "s4": "[MIX]"},
+    {"label": "16 LEVELS", "shift": "TYPE", "magpie": "the pads play a scale; on LOOPER and STREAM, the loop at 16 pitches", "shiftMagpie": "scale, velocity, tune or filter", "s4": "(MIDI keyboard)"},
     {"label": "CHOP", "shift": "NOTE ON", "magpie": "slices of the sample on the pads (SAMPLER, STRETCH)", "shiftMagpie": "slices held, or played out", "s4": "(none)"},
     {"label": "LOOP", "shift": "REVERSE", "magpie": "loops the sample on SAMPLER and STRETCH; on anything else, presses what was just played onto the track's tape", "shiftMagpie": "reverse", "s4": "REVERSE action"},
-    {"label": "SHIFT", "shift": None, "magpie": "hold it for what's printed under each control, and K1-K3's second three", "shiftMagpie": None, "s4": "[CTRL]"},
-    {"label": "ERASE", "shift": "COPY", "magpie": "hold it and tap a pad or turn a knob to clear or reset", "shiftMagpie": "copy, then paste on the target", "s4": "[CLEAR] and [COPY]"},
+    {"label": "SHIFT", "shift": None, "magpie": "hold it for what's printed under each control, and K1-K3's second three. Tap it for this screen's menu", "shiftMagpie": None, "s4": "[CTRL]"},
+    {"label": "ERASE", "shift": "COPY", "magpie": "hold it and tap a pad or turn a knob to clear or reset", "shiftMagpie": "hold both and tap where a copy goes, or let go for a list", "s4": "[CLEAR] and [COPY]"},
     {"label": "SAMPLE SELECT", "shift": "SAVE SAMPLE", "magpie": "BROWSE the card's samples", "shiftMagpie": "save this track's sample to the card", "s4": "LOAD action"},
     {"label": "NOTE REPEAT", "shift": "TRIPLET", "magpie": "the track's arp: plain note repeat until you ask for more", "shiftMagpie": "swap straight and triplet", "s4": "(none)"},
-    {"label": "TAP TEMPO", "shift": "METRO", "magpie": "tap the tempo; hold it and turn the ENCODER to set it", "shiftMagpie": "METRONOME, count-in and recording length", "s4": "SELECT encoder (tempo)"},
+    {"label": "TAP TEMPO", "shift": "METRO", "magpie": "tap the tempo; hold it and turn the ENCODER to set it", "shiftMagpie": "METRONOME, count-in and METER", "s4": "SELECT encoder (tempo)"},
     {"label": "PAD BANK", "shift": "PREVIOUS BANK", "magpie": "the track, A to D; in SCENES, the bank. Hold it and turn, or tap a pad, to pick one", "shiftMagpie": "the one before", "s4": "(track buttons)"},
     {"label": "B1 B2 B3", "shift": None, "magpie": "this screen's buttons; their jobs print right above them", "shiftMagpie": None, "s4": "tapping a device again (pages)"},
     {"label": "K1 K2 K3", "shift": None, "magpie": "the top three settings on the page", "shiftMagpie": "the bottom three", "s4": "parameter encoders"},
     {"label": "ENCODER", "shift": None, "magpie": "the cursor: turn to move through what's on the screen, push to do it", "shiftMagpie": "push for the MENU", "s4": "SELECT encoder"},
     {"label": "- / +", "shift": "UNDO / REDO", "magpie": "one back or one on, like the ENCODER", "shiftMagpie": "undo and redo", "s4": "UP / DOWN actions"},
-    {"label": "FADER", "shift": None, "magpie": "one job everywhere, picked with SHIFT + pad 9: track level, scene morph, macro, APX or main level", "shiftMagpie": None, "s4": "(none)"},
+    {"label": "FADER", "shift": None, "magpie": "a job for each screen, picked there with SHIFT + pad 9", "shiftMagpie": "the FADER modulator, on any screen", "s4": "(none)"},
     {"label": "SAMPLE RECORD", "shift": "RECALL", "magpie": "RECORD into a track, from the input, another track or the main output", "shiftMagpie": "the last 25 seconds of input, whether or not you'd pressed record", "s4": "RECORD action"},
-    {"label": "SEQ RECORD", "shift": "RECALL", "magpie": "record the sequencer: pads write notes and pressure, knobs write locks", "shiftMagpie": "record the main output to a file", "s4": "[CTRL] + [PLAY/STOP]"},
+    {"label": "SEQ RECORD", "shift": "RECALL", "magpie": "record the sequencer: pads write notes and pressure, knobs write locks", "shiftMagpie": "what you just played, kept as steps though nothing was recording", "s4": "[CTRL] + [PLAY/STOP]"},
     {"label": "PLAY", "shift": "CONTINUE", "magpie": "play from the top", "shiftMagpie": "play from where it stopped", "s4": "[PLAY/STOP]"},
     {"label": "STOP", "shift": None, "magpie": "stop; again to silence everything", "shiftMagpie": "held for a second: back to Akai's OS", "s4": "[PLAY/STOP]"},
 ]
@@ -443,17 +443,17 @@ PAD_SHIFT = [
     (2, "HALF SEQ", "halve the track's pattern"),
     (3, "DOUBLE SEQ", "double the track's pattern"),
     (4, "COUNT-IN", "a bar of clicks before recording the sequencer"),
-    (5, "COMPRESSOR", "the main compressor, a step at a time"),
-    (6, "HALF SPEED", "a STREAM or LOOPER at half speed"),
-    (7, "DOUBLE SPEED", "a STREAM or LOOPER at double speed"),
+    (5, "COMPRESSOR", "the main compressor, on MIX"),
+    (6, "HALF SPEED", "the pattern at half speed; on STREAM and LOOPER, the loop"),
+    (7, "DOUBLE SPEED", "the pattern at double speed; on STREAM and LOOPER, the loop"),
     (8, "MIDI CONFIG", "ports, channels, notes out, sync, MIDI LEARN, screen reader, knob takeover"),
-    (9, "FADER", "the fader's one job: track level, scene morph, macro, APX or main level"),
+    (9, "FADER", "the fader's job, on the screen you're on"),
     (10, "REC QUANTIZE", "recorded notes onto the steps, or where you played them"),
     (11, "RESAMPLE", "RECORD, from the main output"),
     (12, "SONG", "put scenes in order"),
     (13, "TRIM SAMPLE", "START and LENGTH, on SOUND"),
     (14, "TIME CORRECT", "every note of the track back onto its step"),
-    (15, "WARP", "STREAM or STRETCH follows the tempo"),
+    (15, "WARP", "the track's modulators, from any screen"),
     (16, "PROJECT", "save, load, and where SD CARD ACCESS is"),
 ]
 
@@ -489,7 +489,7 @@ VIEWS = [  # what each does is described in docs/04-navigation.md and docs/05-pa
 
 DOC = {
     "$comment": "MAGPIE machine-readable map. Generated by tools/build_map.py; edit there. Pad 1 is bottom-left, pad 16 top-right.",
-    "version": "0.7.3",
+    "version": "0.7.4",
     "screen": SCREEN,
     "controls": {
         "parameterPage": "8 parameters in 2 rows of 4. K1, K2, K3 and the ENCODER edit the active row; -/+ switch rows.",
@@ -567,10 +567,10 @@ def devices_chapter():
            "This is every setting of every sound and effect, to look things up in. For what the instruments are like to play, see "
            "[Instruments](08-instruments.md).", "",
            "**Reading the tables.** Each row is a page on the screen. K1, K2 and K3 are the knobs under the screen, left to right, and the last three "
-           "columns are the same knobs with SHIFT held. B1 and B2, the left and middle buttons above the screen, go back and on a page. "
+           "columns are the same knobs with SHIFT held. B1, the left button above the screen, goes on a page. EQ and ENVELOPE are on B2, the middle one. "
            "The value beside each name is where it starts.", "",
            "**Action pads** are the top row of pads on PERFORM, left to right. Sounds that play notes also have "
-           "[TOUCH, 2ND and LEAN](04-navigation.md#the-last-pages) after the pages here.", "",
+           "[TOUCH, 2ND and LEAN](04-navigation.md#shape) on B2.", "",
            "Each track is a sound with up to four effects after it, in any order: GRAINS, RESONATOR, DRIVE and ECHO, or anything from the "
            "[effects library](#effects-library).", ""]
     cur = None

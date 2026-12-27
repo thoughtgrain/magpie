@@ -12,6 +12,43 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 ## What's new
 
+### v0.7.4 · not out yet
+
+**New**
+
+- **[Three pianos](docs/08-instruments.md#tines-reeds-and-piano):** TINES is a Rhodes, REEDS is a Wurlitzer and PIANO is a grand. 21 presets between them, from FELT PIANO to HONKY-TONK. None of it is samples.
+- **[CR-78 and 606 kits](docs/08-instruments.md#the-classic-kits):** and the 808 and 909 are closer to the real ones now.
+- **ANALOG and SPRING:** a delay that darkens and bends like an old pedal, and the spring from a guitar amp. [Ten chains](docs/04-navigation.md#effects--knob-fx) put them to work, from DUB STATION to HAUNTED HALL.
+- **[A menu for the screen you're on](docs/04-navigation.md#this-screens-menu):** tap SHIFT. It has the jobs that are hardest to reach from there.
+- **[Hear a sample before you load it](docs/04-navigation.md#browse--sample-select):** stop on one, and it plays in time with the song.
+- **[Kinds and favorites](docs/04-navigation.md#sound--sample):** show only the basses, or star the ones you go back to.
+- **[A and B sounds](docs/04-navigation.md#a-and-b-a-tracks-other-sound):** each track has a second sound to switch to. Hold PAD BANK and tap pad 5 to 8.
+- **[The PATTERN page](docs/04-navigation.md#the-three-tabs):** a whole sequence on one page, with TIGHTEN to ease your playing onto the grid.
+- **[METER](docs/04-navigation.md#meter):** 3/4, 5/4, 6/8 and 7/8.
+- **[Copy](docs/04-navigation.md#copy):** hold SHIFT and ERASE, and tap where a step, a scene, an effect or a sound should go.
+- **FADER, a modulator:** SHIFT and the slider moves whatever you've tied it to.
+- **FILTER and TUNE in 16 LEVELS:** the last note from dark to bright. Drums and slices tune across the pads too.
+- **More PAD FX sets:** FILTERS, BUILD UPS, HEAVY, WIDE and ROBOTS.
+- **NEW PROJECT,** with a random name if you'd like one.
+
+**Changed**
+
+- **The buttons above the screen work the same way everywhere.** B1 and B2 are tabs, and B3 does something. On SOUND, B2 is SHAPE: TOUCH, 2ND, LEAN, ENVELOPE and EQ.
+- **SHIFT and SEQ RECORD keeps what you just played.** It used to record the mix to a file, and that's on MIX now, with everything else about the mix.
+- **SHIFT and pad 15 opens the modulators.**
+- **Hold MUTE or PAD FX on any screen** and the pads mute, or play effects, until you let go.
+- **The fader has a job for each screen**, and you can change any of them.
+- **ERASE and SAMPLE clears only the sound.** The steps wait for the next one. ERASE and PAD BANK still clears the track.
+- **The MENU is in groups.**
+- **The songs and sounds are their own download,** so updating is quicker.
+- Synths from files take less processing power, and so does STRIKE.
+
+**Fixed**
+
+- **Flickering steps:** the velocity bar blinked with every step you wrote.
+- **WARMTH was noisy:** the preset turned up everything quiet, hiss included.
+- **The metronome** could push loud music past the top. It's entirely separate from the mix now.
+
 ### v0.7.3 · December 26, 2026
 
 **Fixed**

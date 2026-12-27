@@ -20,7 +20,7 @@ This is **SOUND**, the home screen. You're on track 1 of 4, and it already has a
 From the top, the screen tells you:
 
 - **where you are**: the track, the screen and the page
-- **what B1, B2 and B3 do here**: a page back, a page on, and the list of sounds
+- **what B1, B2 and B3 do here**: the sound's own settings, what goes round them, and the list of sounds. The lit one is where you are
 - **a picture of the sound**: here, one block for each of the eight drums, with a box around the one you're changing
 - **six settings**, in two rows of three
 - **what the pads do**, along the bottom
@@ -51,7 +51,9 @@ If you'd like it to work another way, there's [a setting for that](04-navigation
 
 The bottom row lights up, and the knobs now turn those three instead: how long the drum rings, how loud it is, and APX, which roughs it up. Let go, and they're back on the top row.
 
-That's how every page works. Three settings on the knobs, three more with SHIFT, and the next page on **B2**.
+That's how every page works. Three settings on the knobs, three more with SHIFT. **B1**, the left button above the screen, is the next page of them.
+
+If you tapped SHIFT and a small menu popped up, that's fine: tap it again and it's gone. [It's worth knowing about](#17-when-youre-lost), and we'll get to it.
 
 ## 4. Play
 
@@ -69,17 +71,17 @@ The beat runs. Hit any pad on the bottom two rows and you'll hear that drum, and
 
 Track 2 is empty, and the screen says how to fill it. **Push the ENCODER**, the large dial on the right.
 
-![SOUNDS AND ENGINES: KITS, BASSES (highlighted), LEADS, PADS and KEYS, with how many sounds each has](img/start-07-engine-list.png)
+![SOUNDS AND ENGINES: KITS 37 sounds, BASSES (highlighted) 32, LEADS 22, PADS 34 and KEYS 63](img/start-07-engine-list.png)
 
 The top of the list is sounds by what they're for: kits, basses, leads and so on. Further down are the **engines**, the machines that make those sounds. Let's take an engine, so you can hear what one is.
 
 **Turn the ENCODER to LATTICE.**
 
-![LATTICE highlighted in the list, 5%](img/start-08-pick-lattice.png)
+![LATTICE highlighted in the list of engines, 10%](img/start-08-pick-lattice.png)
 
 **Push it, then play a few pads.**
 
-![SOUND on track 2, LATTICE: MODEL FM, TIMBRE, COLOR; MORPH, APX, TUNING](img/start-09-lattice.png)
+![SOUND on track 2, LATTICE: MODEL FM, TIMBRE, COLOR; MORPH, LEVEL, APX](img/start-09-lattice.png)
 
 You have a synth. The bottom left pad is its lowest note, and they go up from there.
 
@@ -87,25 +89,26 @@ Starting from nothing is hard, so every engine comes with about thirty **presets
 
 ![PRESETS for LATTICE, with VIBRAPHONE highlighted, and its settings already on the knobs below](img/start-10-presets.png)
 
-You hear each one as you pass it. Push to keep the one you're on. For now, **press B1**, the left button, to go back to the sound you had.
+You hear each one as you pass it. B2, KIND, narrows the list to one kind, like only the mallets. Push to keep the one you're on. For now, **press B1**, the left button, to go back to the sound you had.
 
 ## 6. Hold a note, and lean on it
 
 Most instruments only care how hard you hit. MAGPIE keeps listening while your finger is down.
 
-**Press B1 again, then hold a pad for a second or two.**
+**Press B2, SHAPE, then hold a pad for a second or two.** B2 is the middle button above the screen.
 
 ![TOUCH for LATTICE: a dim curve that dies away for a tap, a bright one that grows for a hold, and a marker where the held note is now; INTO PAD, HOLD 65, TIME 0.89S](img/start-11-touch.png)
 
 This is the **TOUCH** page. A tap is a short pluck. A hold grows into something softer and longer, and pressing harder gets you there faster. **INTO**, on K1, picks what it grows into. If pressing hard isn't comfortable, holding does the same job.
 
-[Watch: Tap, hold and lean, 1:00](video/hold.mp4)
+[Watch: Tap, hold and lean, 1:01](video/hold.mp4)
 
-There are three more pages like this one, each a press of B1 further back. Have a look, then come back when you need them:
+There are more pages like this one, each another press of B2. B1 takes you straight back to the sound's own settings. Have a look, then come back when you need them:
 
 - **2ND** brings a second sound in beside the first when you hold.
 - **LEAN** ties your finger to the filter or an effect, so you can throw one note into an echo.
 - **ENVELOPE** is the shape of a note: how it starts, how it fades and how it ends.
+- **EQ** turns its lows, mids and highs up or down.
 
 ![2ND for LATTICE: the first sound as a dim curve that dies away, the second as a bright one that rises over it, and a marker where the held note is; 2ND GLITCH, BY EITHER, AFTER 0.37S](img/start-12-second.png)
 
@@ -121,7 +124,7 @@ Drums do it too. Hold the snare and it's a press roll. Hold a cowbell and your h
 
 **KNOB FX** is on the left side: second row down, right button. **Press it.**
 
-![EFFECTS with nothing in the chain yet: LATTICE, then + ADD; B1 says CHAINS and B3 ADD](img/start-15-effects.png)
+![EFFECTS with nothing in the chain yet: LATTICE, then + ADD, highlighted; B3 says ADD](img/start-15-effects.png)
 
 This is the track's **chain**. Sound goes through it from left to right: your synth first, then up to four effects. It's empty to begin with.
 
@@ -139,11 +142,11 @@ Play a pad, and it echoes. The knobs change the echo now, and the pads still pla
 
 There's always an empty place there, called **+ ADD**. **Push, turn to CHORUS, and push again.**
 
-![The EFFECTS list with CHORUS highlighted, 1%](img/start-18-add-list.png)
+![The EFFECTS list with CHORUS highlighted, 2%](img/start-18-add-list.png)
 
 ![3 CHORUS with its three voices drawn as waves; RATE, DEPTH, DELAY](img/start-19-chorus.png)
 
-Don't feel like choosing one at a time? On + ADD, **B1 is CHAINS**: a few effects that already work well together, played to you as you turn.
+Don't feel like choosing one at a time? On + ADD, **SHIFT and B3 is CHAINS**: a few effects that already work well together, played to you as you turn.
 
 - **To switch one off and on**, go to it and press B3.
 - **To move one**, hold the ENCODER in and turn.
@@ -163,9 +166,9 @@ You've tied a modulator to the chorus's RATE. How far you turned is how far it m
 
 ![MOD △ WAVE: a sine wave, CHORUS RATE +100; TYPE WAVE, RATE 1/4, AMOUNT 50](img/start-21-mods.png)
 
-[Watch: Making something move by itself, 0:49](video/moving.mp4)
+[Watch: Making something move by itself, 0:50](video/moving.mp4)
 
-Here's the hand itself: a slow wave, in time with the song. K1 changes what kind of movement it is. There are four of them for each track, and the ENCODER goes from one to the next. Tap B2 to go back.
+Here's the hand itself: a slow wave, in time with the song. K1 changes what kind of movement it is. There are four of them for each track, and the ENCODER goes from one to the next. B1, CHAIN, goes back.
 
 ## 10. Load a sample
 
@@ -175,7 +178,9 @@ Here's the hand itself: a slow wave, in time with the song. K1 changes what kind
 
 **SAMPLE SELECT** is on the right side, just above the ENCODER. **Press it** for the files on your card. They live in `MAGPIE/samples`.
 
-![BROWSE: the card's samples, break.wav highlighted](img/start-23-browse.png)
+![BROWSE: the card's samples, break.wav highlighted; HEAR 70 and TEMPO 92](img/start-23-browse.png)
+
+You hear each one as you stop on it. K1, HEAR, is how loud, and all the way down turns that off.
 
 **Push to load one, and play a pad.**
 
@@ -201,17 +206,19 @@ You're on **STEPS**. A bar is cut into sixteen steps, and each pad is one of the
 
 That's a pattern. If you'd rather not use the pads, the ENCODER does it too: turn to a step, and push. On a drum kit, STEPS shows the drum you hit last.
 
+The knobs change **every step** for now, and the top line says so: ALL STEPS.
+
 **One step can be different.** Hold a step's pad and turn a knob, and only that step changes. A star marks the setting, so you can tell.
 
 ![STEP 12, with its note in the title: TIMBRE has a star, and a taller bar on step 12 of the sixteen](img/start-27-lock.png)
 
-[Watch: Changing one step, 1:00](video/step.mp4)
+[Watch: Changing one step, 1:01](video/step.mp4)
 
 **Chords go in one after another.** SEQ RECORD is on the right side, just above PLAY. With the song stopped, press it, play a chord, let go, and play the next. Each one lands on the next step. Press SEQ RECORD again when you're done.
 
 ![STEPS with REC on: a chord is held, and LASTS 4 STEPS](img/flow-write.png)
 
-There's more here when you want it: [one setting across all the steps](04-navigation.md#steps--seq), and STEP EDIT, for looking round a pattern without changing it.
+There's more here when you want it: [one setting across all the steps](04-navigation.md#steps--seq), the whole pattern's length and swing on one page, and STEP EDIT, for changing one step without holding it.
 
 ![VALUES: sixteen steps, with a bar and a solid block where something plays, and one of them picked](img/flow-values.png)
 
@@ -221,23 +228,23 @@ There's more here when you want it: [one setting across all the steps](04-naviga
 
 The best things happen when you're not recording. MAGPIE remembers anyway.
 
-**While the song plays, play something. Then hold SEQ and press LOOP**, on the right side, second row down, left button. What you just played is now steps.
+**While the song plays, play something. Then hold SHIFT and press SEQ RECORD**, on the right side, just above PLAY. What you just played is now steps. The bottom of the screen tells you when there's something to keep.
 
 You can also press a whole track onto **tape**, a loop that sits beside the sound. **Press SAMPLE**, the top left button, to go home. **Let the pattern play for a bar or two, then press LOOP twice.**
 
-![RECORD, PRESSED 1 BAR: the steps are on the tape now, and B2 LIFT brings them back](img/start-29-press.png)
+![SOUND, PRESSED 1 BAR: the steps are on the tape now, and the pads are ready to play over it](img/start-29-press.png)
 
-It sounds the same, but the synth is free now. **Press SAMPLE** to get back to the pads, and play something over the loop. Press LOOP twice again, and that's another layer. Or pick a different sound and play that. It's how four tracks can go a long way.
+It sounds the same, but the synth is free now, and you're already back on the pads. Play something over the loop, press LOOP twice again, and that's another layer. Or pick a different sound and play that. It's how four tracks can go a long way.
 
 ![RECORD for track 2: the loop's waveform with the playhead, TAPE 1 BAR 1 LAYER; FROM INPUT, BARS AUTO 1, TAPE 100](img/start-30-tape.png)
 
-[Watch: Pressing a track to tape, 0:58](video/tape.mp4)
+[Watch: Pressing a track to tape, 1:01](video/tape.mp4)
 
-Changed your mind? **B2 is LIFT**: it takes the last layer off and gives you the steps back.
+**Press LOOP once** to see the tape. Changed your mind? **B2 is LIFT**: it takes the last layer off and gives you the steps back.
 
 ## 14. Make a second section
 
-[Watch: From one scene to a song, 1:11](video/song.mp4)
+[Watch: From one scene to a song, 1:12](video/song.mp4)
 
 **Press SEQ twice.** The first press is steps, and the second is **SCENES**.
 
@@ -251,11 +258,11 @@ Scene 2 starts as a copy of scene 1. Change something, then go between them to h
 
 ## 15. Put them in order
 
-**Press B1 for SONG, then tap pad 1 and pad 2.**
+**Press B2 for SONG, then tap pad 1 and pad 2.**
 
-![SONG: BARS 4 on K1, and the line SONG · 1x4 · 2x4 at the bottom](img/start-32-song.png)
+![SONG: two blocks, scene 1 and scene 2, four bars each, then + ADD; BARS 4 on K1](img/start-32-song.png)
 
-Each tap adds a section, and K1 is how many bars it lasts. Press B1 when you're done, then PLAY, and the song plays from the top and stops at the end.
+Each tap adds a section, and K1 is how many bars it lasts. Press B1, SCENES, when you're done, then PLAY, and the song plays from the top and stops at the end.
 
 ## 16. Set the levels
 
@@ -263,13 +270,19 @@ Each tap adds a section, and K1 is how many bars it lasts. Press B1 when you're 
 
 ![MIX, track 2: meters for all four tracks; LEVEL, PAN, FILTER; sends to the other tracks](img/start-33-mix.png)
 
-K1 is how loud a track is, K2 is left or right, and K3 is a filter. The ENCODER picks the track, and B3 mutes it. B2 goes on to the pages for the whole mix: a compressor, an EQ and OTT.
+K1 is how loud a track is, K2 is left or right, and K3 is a filter. The ENCODER picks the track, and B3 mutes it. **B2, MAIN,** is the whole mix: a compressor, then an EQ, OTT, and a page that records the song to a file.
+
+You don't have to come here to mute something. Hold MUTE on any screen and tap pads 1 to 4.
 
 ## 17. When you're lost
 
-**Hold SHIFT and push the ENCODER.** This is the **MENU**, with everything SHIFT can do, by name. You never have to remember a shortcut.
+**Tap SHIFT by itself.** A small menu opens with what this screen can do, the things that are hardest to find first. Turn and push to do one, or tap SHIFT again to close it.
 
-![MENU: HELP S+PUSH, MIDI CONFIG S+PAD 8, INPUT CONFIG S+SAMPLE, METRONOME S+TAP, FLEX BEAT S+PAD FX](img/start-34-menu.png)
+![SOUND with its own menu open over it: PRESETS, SAVE THIS SOUND, ENVELOPE, EQ, SECOND SOUND, SOUND TO ALL SCENES, COPY OR PASTE](img/flow-here.png)
+
+**For everything there is, hold SHIFT and push the ENCODER.** This is the **MENU**, in groups, by name. You never have to remember a shortcut.
+
+![MENU: HELP S+PUSH, UNDO, REDO, then PROJECT and SOUND, with more below](img/start-34-menu.png)
 
 The first line is **HELP**. **Push it, then touch anything.**
 
@@ -281,9 +294,9 @@ Nothing happens to your sound. Each control says what it does on this screen ins
 
 **Hold SHIFT and tap pad 16**, the top right pad. That's **PROJECT**.
 
-![PROJECT: SAVE AS NEW highlighted, SD CARD ACCESS below](img/start-36-project.png)
+![PROJECT: SAVE AS NEW highlighted, then NEW PROJECT and SD CARD ACCESS](img/start-36-project.png)
 
-**Push the ENCODER** to save. MAGPIE suggests a name. Press B3 to take it, or turn and push to spell out your own.
+**Push the ENCODER** to save. MAGPIE suggests a name. Press B3 to take it, B2 for another one, or turn and push to spell out your own.
 
 ![SAVED PROJECT-1](img/start-37-saved.png)
 

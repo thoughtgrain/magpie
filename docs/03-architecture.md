@@ -55,11 +55,13 @@ An engine is what makes a track's sound.
 | **WAVETABLE** | A synth with two moving waves |
 | **SWARM** | A big, detuned stack |
 
-[Instruments](08-instruments.md) has the last eight in detail, and [Devices](07-devices.md) has every setting of everything. You can also [write your own](13-modules.md).
+Some of the instruments are files, in the same list: an organ, a double bass, a Rhodes, a Wurlitzer and a piano, among others. They're marked FILE, and you can open them to see how they work.
+
+[Instruments](08-instruments.md) has the last eight in detail, and the pianos. [Devices](07-devices.md) has every setting of everything. You can also [write your own](13-modules.md).
 
 ## Modulation
 
-Modulators turn knobs for you. Each track has five. Four are named by shape, △ □ ⬡ ○, and each can be a wave, a random movement, the track's own loudness, an envelope or a row of steps. The fifth, LEAN, is your finger: how hard or how long you press.
+Modulators turn knobs for you. Each track has five. Four are named by shape, △ □ ⬡ ○, and each can be a wave, a random movement, the track's own loudness, an envelope, a row of steps or the fader. The fifth, LEAN, is your finger: how hard or how long you press.
 
 Each can move up to eight settings, anywhere on the track. [Here's how](04-navigation.md#modulators).
 

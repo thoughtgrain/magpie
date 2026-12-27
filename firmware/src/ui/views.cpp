@@ -854,7 +854,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
   static const std::map<std::string, std::string> kButtons = {
     {"SAMPLE", "In STEPS, hold it and the pads play the sound: what you play is what a step writes. SOUND: the pads play the focused track, the knobs shape its engine. B3 or a push on an empty track picks the engine. SHIFT: INPUT CONFIG."},
     {"SEQ RECORD", "Pads write notes and pressure, knobs write locks. A drum pattern goes round; anything else runs on until you press it again (REC LENGTH, in the MENU under RECORDING). SHIFT: RECALL, which keeps the notes you just played as steps, though nothing was recording."},
-    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where the knobs are for one step and not for all of them. Again: all of them. SHIFT and the ENCODER: move the steps earlier or later. SHIFT and SEQ RECORD: what you just played becomes steps, though nothing was recording. ERASE + LOOP forgets it."},
+    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where the knobs are for one step and not for all of them. Again: all of them. SHIFT and the ENCODER: move the steps earlier or later. SHIFT and SEQ RECORD: what you just played becomes steps, though nothing was recording. ERASE + SEQ RECORD forgets it."},
     {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. Hold it on another screen to play them from there. SHIFT: FLEX BEAT."},
     {"KNOB FX", "EFFECTS: the ENCODER picks from the chain, and the pads still play. Hold it and tap a pad to pick a slot (1-12) or modulator (13-16). SHIFT: choose the effect for the selected slot."},
     {"MUTE", "MIX: the ENCODER picks the track, a push or B3 mutes it, SHIFT and B3 solos it. B1 is the tracks, B2 the whole mix, with RECORD on its last page. Hold it on another screen and tap pads 1-4 to mute, 5-8 to solo. SHIFT: unmute all."},
@@ -889,7 +889,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
   if (id[0] == 'P' && id.size() <= 3 && std::isdigit(static_cast<unsigned char>(id[1]))) {
     const int p = std::atoi(id.c_str() + 1);
     switch (view_) {
-      case View::Sound: return "Plays the track. How hard, how long and how it's leaned on all shape the sound: see TOUCH, SOUND's last page.";
+      case View::Sound: return "Plays the track. How hard, how long and how it's leaned on all shape the sound: see TOUCH, on B2.";
       case View::Effects: return "Plays the track's sound. With KNOB FX held: " + (p >= 13 ? std::string("Modulator ") + kGlyph[p - 13] + ": tap to edit it; hold it and turn a knob to map it." : p == 1 ? "The engine." : "Slot " + std::to_string(p) + " of the chain: tap to edit. Hold and tap another slot to move it. ERASE + pad removes it.");
       case View::Scene: return "Scene " + std::to_string(scene_bank_ * 16 + p) + ": tap to cue, or to store if empty. ERASE + pad clears.";
       case View::Perform: return p >= 13 ? "The engine's action, with pressure." : "Macro " + std::to_string(p) + ": pressure sets it.";

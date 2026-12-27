@@ -115,7 +115,7 @@ The first two numbers and the last are in **milliseconds** (ms). There are a tho
 
 Change the numbers and see. `envelope(800, 400, 60, fade)` creeps in. `envelope(0, 150, 0, 150)` is a pluck.
 
-> MAGPIE also puts an **ENVELOPE** knob on every synth, on the page after your own knobs. B2, the middle button above the screen, goes there. Try BELL, or LOOP. You get it for nothing.
+> MAGPIE also puts an **ENVELOPE** knob on every synth, three presses of B2, the middle button above the screen. Try BELL, or LOOP. You get it for nothing.
 
 ## Step 5: make it wobble
 

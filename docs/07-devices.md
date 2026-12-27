@@ -4,9 +4,9 @@
 
 This is every setting of every sound and effect, to look things up in. For what the instruments are like to play, see [Instruments](08-instruments.md).
 
-**Reading the tables.** Each row is a page on the screen. K1, K2 and K3 are the knobs under the screen, left to right, and the last three columns are the same knobs with SHIFT held. B1 and B2, the left and middle buttons above the screen, go back and on a page. The value beside each name is where it starts.
+**Reading the tables.** Each row is a page on the screen. K1, K2 and K3 are the knobs under the screen, left to right, and the last three columns are the same knobs with SHIFT held. B1, the left button above the screen, goes on a page. EQ and ENVELOPE are on B2, the middle one. The value beside each name is where it starts.
 
-**Action pads** are the top row of pads on PERFORM, left to right. Sounds that play notes also have [TOUCH, 2ND and LEAN](04-navigation.md#the-last-pages) after the pages here.
+**Action pads** are the top row of pads on PERFORM, left to right. Sounds that play notes also have [TOUCH, 2ND and LEAN](04-navigation.md#shape) on B2.
 
 Each track is a sound with up to four effects after it, in any order: GRAINS, RESONATOR, DRIVE and ECHO, or anything from the [effects library](#effects-library).
 
