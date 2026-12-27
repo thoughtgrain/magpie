@@ -783,6 +783,7 @@ void App::button(Button b, bool down, int64_t now) {
       break;
     }
     case Button::SeqRecord: {
+      if (sh && guard_ && now < quiet_at_) { say("IGNORED SEQ RECORD · A KNOB WAS TURNING", 1200); break; }  // it opens STEPS, so it has to be meant
       if (sh) { capture(); break; }  // RECALL: what I just played, kept as steps though nothing was recording
       auto g = e_.lock();
       if (erase_) { const int n = e_.capture_count(); e_.capture_forget(); say(n ? "FORGOT WHAT YOU PLAYED: " + std::to_string(n) + (n == 1 ? " NOTE" : " NOTES") : "NOTHING CAPTURED TO FORGET", 1200); break; }
