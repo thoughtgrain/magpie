@@ -529,7 +529,7 @@ void App::effects_model(screen::Model& m) {
       m.vals[0] = tr.fader;
       for (size_t i = 0; i < 64; ++i) m.dv.a[i] = static_cast<float>(i) / 63;
       fill_six(m, {cell("TYPE", "FADER", 1), cell("FADER", pct(tr.fader), tr.fader), cell("AMOUNT", pct(md.depth), md.depth), screen::Cell{}, cell("TARGETS", std::to_string(n), -1), screen::Cell{}}, 0);
-      m.acts_wide = "MOVE THE FADER · HOLD B2, TURN A KNOB TO MAP";
+      m.acts_wide = "ANYWHERE ELSE: SHIFT + FADER · HOLD B2 TO MAP";
       return;
     }
     if (md.type == engine::Modulator::Lean) {
@@ -798,7 +798,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
   static const std::map<std::string, std::string> kButtons = {
     {"SAMPLE", "In STEPS, hold it and the pads play the sound: what you play is what a step writes. SOUND: the pads play the focused track, the knobs shape its engine. B3 or a push on an empty track picks the engine. SHIFT: INPUT CONFIG."},
     {"SEQ RECORD", "Pads write notes and pressure, knobs write locks. A drum pattern goes round; anything else runs on until you press it again (REC LENGTH, in the MENU under RECORDING). SHIFT: record the main output."},
-    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where a pad picks the step. Hold it and press LOOP: what you just played becomes steps, though nothing was recording. ERASE + LOOP forgets it."},
+    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where the knobs are for one step and not for all of them. Again: all of them. Hold it and press LOOP: what you just played becomes steps, though nothing was recording. ERASE + LOOP forgets it."},
     {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. SHIFT: FLEX BEAT."},
     {"KNOB FX", "EFFECTS: the ENCODER picks from the chain, and the pads still play. Hold it and tap a pad to pick a slot (1-12) or modulator (13-16). SHIFT: choose the effect for the selected slot."},
     {"MUTE", "MIX: the ENCODER picks the track, a push or B3 mutes it, SHIFT and B3 solos it. B1 is the tracks, B2 the whole mix; level, pan, filter and sends. SHIFT: unmute all."},
@@ -827,7 +827,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     return "Turns " + (c0.label.empty() ? std::string("nothing") : c0.label) + (c1.label.empty() ? "" : "; with SHIFT, " + c1.label) + ". It catches: nothing changes until it reaches the value.";
   }
   if (id == "ENCODER") return "Steps through what this screen is a list of; push does it. Hold PAD BANK and turn: the track. SHIFT + push: the MENU.";
-  if (id == "FADER") return "One job everywhere, picked with SHIFT + pad 9. It catches, like the knobs.";
+  if (id == "FADER") return "Each screen has its own job for it, picked there with SHIFT + pad 9: the level on SOUND and MIX, velocity in STEPS, an effect's WET, a modulator's amount. SHIFT + fader plays the FADER modulator, on any screen. It catches, like the knobs.";
   if (id == "-" || id == "+") return std::string(id == "-" ? "Back" : "On") + " one page, slot, scene or item. SHIFT: " + (id == "-" ? "undo." : "redo.");
   if (id[0] == 'P' && id.size() <= 3 && std::isdigit(static_cast<unsigned char>(id[1]))) {
     const int p = std::atoi(id.c_str() + 1);
@@ -838,7 +838,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
       case View::Perform: return p >= 13 ? "The engine's action, with pressure." : "Macro " + std::to_string(p) + ": pressure sets it.";
       case View::Mix: return p <= 4 ? "Mute this track." : p <= 8 ? "Solo this track." : p <= 12 ? "Monitor the input on this track." : "Nothing.";
       case View::Record: return p <= 4 ? "Record into track " + std::to_string(p) + "; tap again to stop." : "Nothing.";
-      case View::Step: return "Step " + std::to_string(step_page_ * 16 + p) + (step_edit_ || step_vals_ ? ": tap to pick it and hear it. The ENCODER's push turns it on or off." : ": tap to add or take away. Hold it and turn a knob to change only this step; hold it and tap a later one, and the note lasts until there. ERASE + pad clears it.");
+      case View::Step: return "Step " + std::to_string(step_page_ * 16 + p) + (step_vals_ ? ": tap to pick it and hear it. The ENCODER's push turns it on or off." : step_edit_ ? ": tap to add it, or to pick it if it's there. The ENCODER's push takes it away." : ": tap to add or take away. Hold it and turn a knob to change only this step; hold it and tap a later one, and the note lasts until there. ERASE + pad clears it.");
       default: return "";
     }
   }

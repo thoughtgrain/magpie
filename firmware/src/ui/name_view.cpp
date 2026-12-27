@@ -242,7 +242,7 @@ void App::new_project() {  // engine lock held
   if (!files::load_project(e_, "", &err, &blank_)) { say("COULDN'T START A NEW ONE: " + err, 3000); return; }
   if (engine::Engine::classic_tracks) e_.dress_tracks(true);
   project_.clear();
-  page_.clear(); pos_ = 0; t_ = 0; step_sel_ = step_page_ = 0; wrote_ = -1;
+  page_.clear(); pos_ = 0; t_ = 0; step_sel_ = step_page_ = 0; wrote_ = -1; step_edit_ = false;
   undo_.clear(); redo_.clear(); edit_target_ = nullptr;
   view_ = View::Sound;
   touched_ = changed_ = false;
