@@ -100,7 +100,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; float val = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export, Name, Pads, New } mode = Mode::None;
+    enum class Mode { None, Source, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export, Name, Pads, New, Copy, ModType } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -117,6 +117,8 @@ class App {
     std::shared_ptr<std::vector<engine::SceneSound>> sounds;  // EVERYWHERE: what the other scenes had
     const char* what = "PRINT";  // what the pattern undo undoes
     bool lift = false;           // a press to tape
+    std::shared_ptr<engine::Scene> scene; int scene_i = 0;    // a scene erased or copied over
+    std::shared_ptr<std::vector<engine::SongPart>> song;      // the song's parts
   };
 
   // input
@@ -155,7 +157,49 @@ class App {
   void list_select();
   void effects_slot(int pos);
   void erase_lane(int pos);
-  void copy_paste();
+  // SHIFT + ERASE (copy_view.cpp): hold both and tap where it goes, as ERASE clears what's tapped. Let go without a pad: a list.
+  void open_copy();
+  void copy_to(int pad);
+  bool copy_step(int to);
+  bool copy_scene(int from, int to);
+  bool put_sound(const engine::SceneSound& s, int t, const char* what);
+  bool put_effect(const std::string& id, const dsp::Settings& s, int t);
+  void copy_pick(const std::string& id);
+  std::string copy_text() const;
+  bool copying() const { return copy_held_ && held_[static_cast<size_t>(surface::Button::Erase)] && !help_; }
+  bool copy_held_ = false, copy_used_ = false, copy_kept_ = false;
+  int64_t copy_at_ = 0;
+  // SHIFT AND ERASE, in TEXT AND TOUCH: on TAP, one press and it stays on for the next control (hands.cpp)
+  bool tap_shift_ = false;
+  bool sticky(const surface::Event& ev, int64_t now);  // true: that press was only for switching it on or off
+  void sticky_done(const surface::Event& ev, int64_t now);
+  void let_go_of_sticky(int64_t now);
+  bool latched() const { return stuck_[0].on || stuck_[1].on; }
+  struct Stuck { bool on = false, used = false, off = false; int64_t at = 0; };
+  std::array<Stuck, 2> stuck_{};  // SHIFT, ERASE
+  int64_t stuck_turn_ = 0;
+  // MUTE or PAD FX held on another screen: the pads are that screen's until it's let go
+  bool lend_pads(const surface::Event& ev, int64_t now);
+  std::optional<View> lending() const;
+  std::array<bool, 16> lent_{};
+  int shift_job_state(surface::Button b);       // SHIFT held: 0 nothing here, 1 there to use, 2 on
+  int shift_pad_state(int p);
+  int reverse_action();
+  void shift_button(surface::Button b);         // a SHIFT job, from the MENU
+  void keep_song(const char* what);
+  void erase_scene(int s);
+  void clear_sound();
+  void toggle_song_record(std::unique_lock<std::mutex>& g);
+  void show_pattern();                          // STEPS, NOTE's third page: everything about the whole sequence
+  void sequence_job(int pad);                   // SHIFT + pads 2, 3, 6, 7, 10 and 14
+  bool plain_speed(int dir);
+  // TIGHTEN: how far the notes are pulled onto the grid from where they were played. Turning back brings the playing back.
+  struct Tight { int t = -1; float by = 0; std::array<std::array<int8_t, engine::kSteps>, 8> was{}; } tight_;
+  bool tight_holds() const;
+  float tightness() const { return !loose() ? 1.0f : tight_holds() ? tight_.by : 0.0f; }
+  bool loose() const;
+  bool tighten(float by);
+  int64_t tight_at_ = -100000, bottom_at_ = -100000;
   void begin_edit(dsp::Device* d);
   void undo(bool redo);
   std::optional<KnobTarget> knob_target(int col);  // nullopt: nothing to catch (relative, or no target)
@@ -470,7 +514,7 @@ class App {
   void keep_steps(const char* what);     // the focused track's steps as they are now, for SHIFT + −
   void clear_steps();
   // ERASE + the button of what should go (erase_view.cpp)
-  void keep_track(const char* what);
+  void keep_track(const char* what, int t = -1);
   void clear_track();
   void clear_effects();
   void clear_mix();
@@ -592,7 +636,14 @@ class App {
   std::array<float, 16> held_vel_{};
   std::vector<Edit> undo_, redo_;
   const void* edit_target_ = nullptr;
-  struct Clip { std::string id; std::array<float, params::kMaxParams> v{}; bool full = false; } clip_;
+  struct Clip {
+    enum class What { None, Sound, Effect, Steps, Scene } what = What::None;
+    std::string name, id;
+    engine::SceneSound sound;
+    dsp::Settings s;
+    std::shared_ptr<engine::Pattern> pattern;
+    std::shared_ptr<engine::Scene> scene;
+  } clip_;
   std::array<PadLook, 16> sent_pads_{};
   std::array<surface::Level, surface::kButtonCount> sent_led_{};
   int sent_bank_ = -1;
@@ -613,7 +664,7 @@ class App {
   int64_t flip_at_ = -100000; int flip_from_ = -1;  // when following last turned the page, and from which
   void follow_steps();
   bool following() const;
-  int step_more_ = 0;  // B3 MORE: 1 = RATCHET CHORD ACCENT / STEPS SPEED SWING, 2 = PRESSURE
+  int step_more_ = 0;  // NOTE again: 1 = RATCHET CHORD ACCENT / PRESS SHAPE TUNE ALL, 2 = PATTERN
   bool take_open_ = false; // a take is running on: say so when it ends
   bool held_edited_ = false;
   int held_pad_ = 0;             // the pad holding it, or 17: the ENCODER's push
@@ -622,7 +673,7 @@ class App {
   std::array<uint8_t, 16> press_now_{};     // how hard each pad is leaned on
   std::vector<uint8_t> write_press_;        // the same, while a step is being written
   int note_lane_ = 1;            // STEPS, NOTE: the setting drawn across the steps
-  int64_t longer_at_ = -100000;  // + on the last steps: again soon adds sixteen
+  bool longer_ask_ = false;      // + on the last steps: again adds sixteen, whenever that is
   int write_len_ = 1;            // SEQ RECORD in STEPS, stopped: how many steps each note I play lasts
   std::array<float, 16> write_hits_{};  // and on STRIKE, the drums hit together: how hard, 0 = not
   bool step_vals_ = false;       // STEPS: VALUES

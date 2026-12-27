@@ -12,7 +12,7 @@ from pathlib import Path
 STEPS = "steps screens:steps gen gen_print gen_engines first_time"
 MAP = [  # the first that fits, most particular first
     ("firmware/modules/", "modules organ file_drums"),
-    ("firmware/src/ui/song_view", "song same_scene twelve_bars"), ("firmware/src/ui/racks_view", "effects_rework"), ("firmware/src/ui/name_view", "presets"),
+    ("firmware/src/ui/song_view", "song same_scene twelve_bars"), ("firmware/src/ui/racks_view", "effects_rework"), ("firmware/src/ui/name_view", "presets"), ("firmware/src/ui/copy_view", "shortcuts"), ("firmware/src/ui/pattern_view", "shortcuts step_edit"), ("firmware/src/ui/hands", "shortcuts"),
     ("firmware/src/engine/racks", "effects_rework"),
     ("firmware/src/ui/step_view", STEPS), ("firmware/src/ui/values_view", STEPS), ("firmware/src/ui/gen_view", STEPS),
     ("firmware/src/ui/erase_view", "erase"), ("firmware/src/ui/tape_view", "tape screens:record"),

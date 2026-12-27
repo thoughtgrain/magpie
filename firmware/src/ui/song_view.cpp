@@ -105,6 +105,7 @@ void App::song_add(int s) {  // engine lock held
   if (static_cast<int>(e_.song.size()) >= engine::kSongMax) { say("SONG IS FULL"); return; }
   const int n = static_cast<int>(e_.song.size());
   const int at = song_sel_ >= n ? n : song_sel_ + 1;
+  keep_song("ADD");
   e_.song.insert(e_.song.begin() + at, {s, song_bars_});
   if (at < n) e_.song_edit(at, false);
   song_sel_ = at == n ? n + 1 : at;  // at the end it stays on +, so the next pad follows
@@ -127,8 +128,10 @@ void App::song_button(int i) {  // engine lock held
     say("PART " + std::to_string(part + 1) + " GOES ROUND" + (e_.playing() ? "" : " · PLAY STARTS IT"), 1400);
     return;
   }
-  if (erase_) { e_.song.clear(); e_.song_edit(0, true); song_sel_ = 0; say("THE SONG IS CLEARED · THE SCENES ARE STILL THERE", 1800); return; }
+  if (erase_ && n == 0) { say("THE SONG IS EMPTY", 900); return; }
+  if (erase_) { keep_song("CLEAR SONG"); e_.song.clear(); e_.song_edit(0, true); song_sel_ = 0; say("THE SONG IS CLEARED · SHIFT + − BRINGS IT BACK", 1800); return; }
   if (song_sel_ >= n) { song_add(e_.playing_scene()); return; }
+  keep_song("REMOVE");
   e_.song.erase(e_.song.begin() + song_sel_);
   e_.song_edit(song_sel_, true);
   say("TOOK OUT PART " + std::to_string(song_sel_ + 1), 1000);
@@ -177,7 +180,7 @@ void App::song_model(screen::Model& m) {
   m.view = "SONG";
   m.device.clear();
   m.page = on_part ? std::to_string(song_sel_ + 1) + "/" + std::to_string(n) : "";
-  m.b = {"SCENES", shift() ? (e_.song_loop ? "LOOP OFF" : "LOOP PART") : "SONG", erase_ ? "CLEAR ALL" : on_part ? "REMOVE" : "ADD"};
+  m.b = {"SCENES", shift() ? (e_.song_loop ? "LOOP OFF" : "LOOP PART") : "SONG", erase_ ? "CLEAR ALL" : shift() ? (e_.main_recording() || e_.main_armed ? "STOP REC" : "RECORD") : on_part ? "REMOVE" : "ADD"};
   m.b_on = 1;
   m.vis = screen::Model::Vis::Song;
   m.index = song_sel_;

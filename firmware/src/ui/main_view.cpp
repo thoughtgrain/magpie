@@ -68,12 +68,19 @@ float main_pos(int i, float x, float lo, float hi) { return i == 13 ? std::log10
 
 std::optional<App::KnobTarget> App::main_target(int k) {
   float lo, hi;
+  if (mix_page_ == 4) return k == 0 ? std::optional<KnobTarget>(KnobTarget{&stems_on_, 0, static_cast<float>(stems_on_) / 2}) : std::nullopt;
   const float* x = main_value((mix_page_ - 1) * 6 + k, &lo, &hi);
   if (!x) return std::nullopt;
   return KnobTarget{x, 0, main_pos((mix_page_ - 1) * 6 + k, *x, lo, hi)};
 }
 
 void App::main_knob(int k, float pos01) {
+  if (mix_page_ == 4) {  // RECORD
+    if (k != 0) return;
+    if (e_.main_recording() || e_.main_armed) { say("STEMS: STOP RECORDING FIRST", 1000); return; }
+    if (const int v = std::clamp(static_cast<int>(std::lround(pos01 * 2)), 0, 2); v != stems_on_) { stems_on_ = v; save_settings(); }
+    return;
+  }
   const int i = (mix_page_ - 1) * 6 + k;
   float lo, hi;
   float* x = main_value(i, &lo, &hi);
@@ -89,10 +96,26 @@ void App::main_knob(int k, float pos01) {
 }
 
 void App::main_model(screen::Model& m) {  // engine lock held
+  if (mix_page_ == 4) {
+    const bool on = e_.main_recording(), ready = e_.main_armed;
+    static constexpr const char* kStems[] = {"OFF", "FINISHED", "PLAIN"};
+    static constexpr const char* kSays[] = {"One file: the whole mix.", "And one for each track, as mixed.", "And one for each track, plain."};
+    m.device = "RECORD";
+    m.page = "5/5";
+    m.b = {"TRACKS", "MAIN", on ? "STOP" : ready ? "CANCEL" : "RECORD"};
+    m.b_on = 1;
+    fill_six(m, {screen::Cell{"STEMS", kStems[std::clamp(stems_on_, 0, 2)], static_cast<float>(stems_on_) / 2}}, 0);
+    m.vis = screen::Model::Vis::Text;
+    const int secs = static_cast<int>(e_.main_seconds());
+    m.visual_big = on ? std::to_string(secs / 60) + (secs % 60 < 10 ? ":0" : ":") + std::to_string(secs % 60) : ready ? "WAITING FOR PLAY" : "RECORD THE SONG";
+    m.visual_lines = {kSays[std::clamp(stems_on_, 0, 2)], on ? "It ends just after STOP." : "Eight minutes at most."};
+    m.acts_wide = on ? "PUSH OR B3 · STOP AND SAVE" : ready ? "PLAY STARTS IT · STOP SAVES IT" : "PUSH OR B3 · RECORD WHAT YOU HEAR";
+    return;
+  }
   m.device = mix_page_ == 3 ? "OTT · LIMIT" : mix_page_ == 2 ? "EQ" : "MAIN";
-  m.page = std::to_string(mix_page_ + 1) + "/4";
+  m.page = std::to_string(mix_page_ + 1) + "/5";
   m.right = e_.main_name + (main_is(e_.main_name) ? "" : "*");
-  m.b = {"TRACKS", "MAIN", "PRESETS"};
+  m.b = {"TRACKS", "MAIN", shift() ? (e_.main_recording() || e_.main_armed ? "STOP REC" : "RECORD") : "PRESETS"};
   m.b_on = 1;
   std::vector<screen::Cell> cells;
   for (int k = 0; k < (mix_page_ == 3 ? 4 : 6); ++k) {
