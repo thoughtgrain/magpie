@@ -33,16 +33,16 @@ const std::vector<MenuGroup>& menu() {
       {"HELP", "S+PUSH", {}},
       {"PROJECT", "NEW, SAVE, SONG", {{"NEW PROJECT", "", 140}, {"SAVE OR LOAD", "S+PAD 16", 16}, {"SONG", "S+PAD 12", 12}, {"SCENES", "SEQ AGAIN", 122},
           {"EXPORT THE SONG", "", 136}, {"RECORD THE SONG", "S+SEQ REC", 133}}},
-      {"SOUND", "THIS TRACK'S", {{"PRESETS", "S+B3", 114}, {"TOUCH", "SOUND, B1", 108}, {"SECOND SOUND", "SOUND, B1x2", 112}, {"LEAN: PRESSURE", "SOUND, B1x3", 113},
-          {"ENVELOPE", "SOUND, B1x4", 117}, {"EQ: THIS SOUND", "SOUND, B1x5", 127}, {"SCALE", "16 LEVELS,K2", 126}, {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119},
+      {"SOUND", "THIS TRACK'S", {{"PRESETS", "S+B3", 114}, {"TOUCH", "SOUND, B2", 108}, {"SECOND SOUND", "SOUND, B2x2", 112}, {"THE OTHER SOUND: A, B", "BANK+PAD 5-8", 143}, {"LEAN: PRESSURE", "SOUND, B2x3", 113},
+          {"ENVELOPE", "SOUND, B2x4", 117}, {"EQ: THIS SOUND", "SOUND, B2x5", 127}, {"SCALE", "16 LEVELS,K2", 126}, {"YOUR TUNINGS", "", 118}, {"YOUR WAVETABLES", "", 119},
           {"SOUND TO ALL SCENES", "SEQ,S+B2", 111}, {"SOUND TO FILE", "", 131}, {"CLEAR TRACK", "ERASE+BANK", 124}}},
       {"STEPS", "THE PATTERN", {{"STEP EDIT", "S+SEQ", 123}, {"TIME CORRECT", "S+PAD 14", 14}, {"PATTERN ×2", "S+PAD 3", 3}, {"PATTERN ÷2", "S+PAD 2", 2},
           {"DOUBLE SPEED", "S+PAD 7", 7}, {"HALF SPEED", "S+PAD 6", 6}, {"SLICES TO STEPS", "", 137}, {"CLEAR STEPS", "ERASE+SEQ", 125}}},
-      {"PLAYING", "PADS, FADER", {{"CONTINUE", "S+PLAY", 106}, {"FLEX BEAT", "S+PAD FX", 104}, {"FADER JOB", "S+PAD 9", 9}, {"FULL LEVEL", "S+PAD 1", 1}, {"UNMUTE ALL", "S+MUTE", 107}}},
+      {"PLAYING", "PADS, FADER", {{"CONTINUE", "S+PLAY", 106}, {"FLEX BEAT", "S+PAD FX", 104}, {"FADER JOB, HERE", "S+PAD 9", 9}, {"FULL LEVEL", "S+PAD 1", 1}, {"UNMUTE ALL", "S+MUTE", 107}}},
       {"SAMPLES AND TAPE", "RECORDING", {{"RECALL", "S+SMP REC", 105}, {"RESAMPLE", "S+PAD 11", 11}, {"TRIM", "S+PAD 13", 13}, {"WARP", "S+PAD 15", 15},
           {"PRESS TO TAPE", "LOOP x2", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"TAPE TO KIT", "RECORD,S+B3", 132}}},
-      {"MIX", "THE WHOLE SONG", {{"EQ: THE WHOLE MIX", "MUTE, B1x2", 128}, {"MAIN PRESETS", "MUTE, B2, B3", 129}, {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"OTT", "MUTE, B1", 130}}},
-      {"SETTINGS", "KEPT ON THE CARD", {{"TEXT AND TOUCH", "SCREEN, PADS", 121}, {"METRONOME", "S+TAP", 103}, {"RECORDING", "LENGTH, STEMS", 141}, {"INPUT CONFIG", "S+SAMPLE", 102},
+      {"MIX", "THE WHOLE SONG", {{"EQ: THE WHOLE MIX", "MUTE, B2x2", 128}, {"MAIN PRESETS", "MUTE, B2, B3", 129}, {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"OTT", "MUTE, B2x3", 130}}},
+      {"SETTINGS", "KEPT ON THE CARD", {{"TEXT AND TOUCH", "SCREEN, PADS", 121}, {"METRONOME", "S+TAP", 103}, {"RECORDING", "LENGTH, STEMS", 141}, {"FADER", "EACH SCREEN", 142}, {"INPUT CONFIG", "S+SAMPLE", 102},
           {"MIDI CONFIG", "S+PAD 8", 101}}},
       {"SYSTEM", "CARD, POWER", {{"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120}, {"SOUND CORES: 1 OR 3", "", 138}, {"COMPARE CORES", "", 139}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116}, {"SWITCH OFF", "POWER", 135}}},
   };
@@ -108,7 +108,17 @@ std::vector<App::Setting> App::settings(Page p) {  // engine lock held
       choice("NEW TRACKS", {"NO EFFECTS", "CLASSIC FOUR"}, [] { return engine::Engine::classic_tracks ? 1 : 0; }, [this](int v) { engine::Engine::classic_tracks = v; e_.dress_tracks(); if (view_ == View::Effects) land_on_effects(); });
       break;
     }
+    case Page::Fader: {
+      static constexpr const char* kPlaces[] = {"SOUND", "STEPS", "PERFORM", "EFFECTS", "MODULATORS", "MIX", "SCENES", "RECORD"};
+      const std::vector<std::string> jobs = {"TRACK LEVEL", "SCENE MORPH", "MACRO", "APX", "MAIN LEVEL", "VELOCITY", "EFFECT'S WET", "MOD AMOUNT", "MOD RATE", "MODULATOR", "TAPE LEVEL"};
+      for (size_t i = 0; i < static_cast<size_t>(kFaderPlaces); ++i)
+        choice(kPlaces[i], jobs, [this, i] { return static_cast<int>(fader_jobs_[i]); }, [this, i](int v) { fader_jobs_[i] = static_cast<FaderJob>(v); fader_pick_ = Pickup{}; });
+      action("THE LEVEL EVERYWHERE", [](int) { return std::string("DO IT"); }, [this](int) { fader_jobs_.fill(FaderJob::Level); fader_pick_ = Pickup{}; say("THE FADER IS THE TRACK'S LEVEL ON EVERY SCREEN"); });
+      action("AS THEY CAME", [](int) { return std::string("DO IT"); }, [this](int) { fader_jobs_ = kFaderStart; fader_pick_ = Pickup{}; say("EVERY SCREEN HAS ITS OWN AGAIN"); });
+      break;
+    }
     case Page::Record: {
+      choice("STEP WRITING SKIPS", {"NONE", "1 STEP", "2 STEPS", "3 STEPS", "RANDOM", "TO SUIT"}, [this] { return write_skip_; }, [this](int v) { write_skip_ = v; });
       choice("REC LENGTH", {"AUTO", "PATTERN", "AS PLAYED"}, [this] { return e_.rec_length; }, [this](int v) { e_.rec_length = v; });
       choice("REC QUANTIZE", {"OFF", "ON"}, [this] { return e_.rec_quantize ? 1 : 0; }, [this](int v) { e_.rec_quantize = v; });
       choice("STEMS", {"OFF", "FINISHED", "PLAIN"}, [this] { return stems_on_; }, [this](int v) { stems_on_ = v; });
@@ -131,7 +141,7 @@ void App::open_settings(Page p) {
   page_open_ = p;
   list_ = ListState{};
   list_.mode = ListState::Mode::Settings;
-  list_.title = p == Page::Midi ? "MIDI CONFIG" : p == Page::Ease ? "TEXT AND TOUCH" : p == Page::Input ? "INPUT CONFIG" : p == Page::Record ? "RECORDING" : "METRONOME";
+  list_.title = p == Page::Midi ? "MIDI CONFIG" : p == Page::Ease ? "TEXT AND TOUCH" : p == Page::Input ? "INPUT CONFIG" : p == Page::Record ? "RECORDING" : p == Page::Fader ? "FADER" : "METRONOME";
   refresh_settings();
   for (auto& k : knob_) k = Pickup{};
 }
@@ -225,6 +235,8 @@ void App::menu_do(int code) {
     case 103: open_settings(Page::Metronome); break;
     case 121: open_settings(Page::Ease); break;
     case 141: open_settings(Page::Record); break;
+    case 142: open_settings(Page::Fader); break;
+    case 143: swap_sound(t_); break;
     case 140: ask_new(); break;
     case 122: if (view_ != View::Scene) set_view(View::Scene); break;
     case 123: open_steps(true); break;
@@ -323,6 +335,8 @@ void App::save_settings() {  // engine lock held
   o << "newtracks " << engine::Engine::classic_tracks << '\n';
   o << "ease " << large_ << ' ' << pad_touch_ << '\n';
   o << "speak " << midi_.speak << '\n';
+  o << "fader"; for (auto j : fader_jobs_) o << ' ' << static_cast<int>(j);
+  o << "\nskip " << write_skip_ << '\n';
   o << "input " << e_.input_mode << ' ' << e_.input_gain_db << '\n';
   (void)files::save_text(settings_path(), o.str());  // no card: the settings last until MAGPIE quits
 }
@@ -349,6 +363,8 @@ void App::load_settings() {
     else if (key == "metronome") { int on = 0, ci = 0, rq = 1; float lv = 0.5f; if (ls >> on >> lv >> ci >> rq) { e_.metronome = on; e_.metro_level = std::clamp(lv, 0.0f, 1.0f); count_in_ = ci; e_.rec_quantize = rq; int len = 0; if (ls >> len) e_.rec_length = std::clamp(len, 0, 2); int st = 0; if (ls >> st) stems_on_ = std::clamp(st, 0, 2); int fo = 3; if (ls >> fo) follow_ = std::clamp(fo, 0, 4); } }
     else if (key == "newtracks") { int c = 0; if (ls >> c) engine::Engine::classic_tracks = c; }
     else if (key == "ease") { int big = 0, feel = 1; if (ls >> big >> feel) { large_ = big; pad_touch_ = std::clamp(feel, 0, 2); } }
+    else if (key == "fader") { for (auto& j : fader_jobs_) { int v = 0; if (ls >> v && v >= 0 && v < kFaderJobs) j = static_cast<FaderJob>(v); } }
+    else if (key == "skip") { int v = 0; if (ls >> v) write_skip_ = std::clamp(v, 0, kSkips - 1); }
     else if (key == "speak") { int on = 0; if (ls >> on) midi_.speak = on; }
     else if (key == "input") { int m = 0; float gdb = 0; if (ls >> m >> gdb) { e_.input_mode = std::clamp(m, 0, 3); e_.input_gain_db = std::clamp(gdb, -12.0f, 24.0f); } }
   }

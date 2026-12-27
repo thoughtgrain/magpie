@@ -29,6 +29,7 @@
 #include "ui/app.hpp"
 
 namespace magpie {
+constexpr const char* kSkipNames[] = {"NONE", "1 STEP", "2 STEPS", "3 STEPS", "RANDOM", "TO SUIT"};
 using surface::Button;
 
 namespace {
@@ -133,6 +134,7 @@ void App::open_steps(bool edit) {
   auto g = e_.lock();
   let_go_of_step();
   step_edit_ = edit;
+  one_picked_ = false;
   if (!step_sequenced() || edit) gen_page_ = false;
   if (from != View::Step) {  // what I was shaping is what the knobs still do
     step_note_ = step_vals_ = false;
@@ -212,7 +214,18 @@ void App::hear_step(bool on) {  // engine lock held
 // pad comes up, and the next thing I play goes after it.
 void App::write_down() {  // engine lock held
   auto& pat = e_.track(t_).pattern;
-  const int idx = std::clamp(step_sel_, 0, pat.length - 1), len = std::min(write_len_, pat.length - idx);
+  int idx = std::clamp(step_sel_, 0, pat.length - 1);
+  if (write_skip_ == kSkips - 1 && e_.track(t_).source()->id() == "strike") {  // TO SUIT: a drum goes to the next place that kind of drum likes
+    // BD, SD, TOM, RIM, HH C, HH O, CLAP, PERC: a letter a sixteenth
+    static constexpr const char* kLikes[8] = {"x-----x-x-x-----", "----x-------x---", "----------x---xx", "---x--x----x--x-", "x-x-x-x-x-x-x-x-", "--x---x---x---x-", "----x-------x---", "---x--x---x--x--"};
+    int drum = -1;
+    for (int note = 0; note < 16 && drum < 0; ++note) if (write_hits_[static_cast<size_t>(note)] > 0) drum = note % 8;
+    if (drum >= 0) for (int k = 0; k < pat.length; ++k) {
+      const int s = (idx + k) % pat.length;
+      if (kLikes[drum][s % 16] == 'x' && !pat.rows[static_cast<size_t>(drum)][static_cast<size_t>(s)].on) { idx = s; break; }
+    }
+  }
+  const int len = std::min(write_len_, pat.length - idx);
   keep_steps("WRITE");
   auto put = [&](engine::Step& st, float vel) {
     st = engine::Step{};
@@ -244,11 +257,33 @@ void App::write_down() {  // engine lock held
     if (len > 1) st.span = len;
   }
   write_hits_.fill(0); write_press_.clear();
-  step_sel_ = (idx + len) % pat.length;
+  if (tuned_.d && tuned_.d == e_.track(t_).source() && tuned_.now != tuned_.was) pat.set_lock(idx, 0, tuned_.param, tuned_.voice, tuned_.now);
+  step_sel_ = next_step(idx, len);
   step_page_ = step_sel_ / engine::kPageSteps;
   wrote_ = idx; wrote_t_ = t_; wrote_row_ = step_row();
   // The title says which step is next, and the grid shows this one. A message each time would cover the bars and blink.
   if (midi_.speak) say("STEP " + std::to_string(idx + 1) + ": " + what + (len > 1 ? " · " + std::to_string(len) + " STEPS" : "") + " · NEXT IS " + std::to_string(step_sel_ + 1), 1200);
+}
+
+// Where the next thing I play goes: straight after, or with some steps left empty between.
+int App::next_step(int idx, int len) {
+  const auto& tr = e_.track(t_);
+  auto roll = [&](int n) { roll_ = roll_ * 1664525u + 1013904223u + static_cast<uint32_t>(now_); return static_cast<int>((roll_ >> 16) % static_cast<uint32_t>(n)); };
+  int gap = write_skip_ <= 3 ? write_skip_ : 0;
+  if (write_skip_ == 4) gap = roll(4);
+  if (write_skip_ == 5) {  // TO SUIT
+    const auto* s = tr.source();
+    if (s->id() == "strike") gap = 0;                                      // the drum itself finds its place
+    else if (s->counts_pieces()) gap = 1;                                  // pieces of a loop: eighths, as it was cut
+    else if (s->id() == "sampler" || s->id() == "stretch") gap = 3;        // a beat
+    else {
+      const int ai = params::param_index(s->spec(), "ATTACK");
+      const float attack = ai >= 0 ? params::to_real(s->spec().params[ai], s->get(ai)) : 0;
+      static constexpr int kLively[] = {0, 1, 1, 2, 2, 3};
+      gap = attack > 150 ? 7 : kLively[roll(6)];                           // slow sounds need room; quick ones like to be uneven
+    }
+  }
+  return (idx + len + gap) % std::max(1, tr.pattern.length);
 }
 
 void App::let_go_of_step() {  // engine lock held
@@ -343,15 +378,30 @@ std::optional<App::KnobTarget> App::step_knob_target(int col) {
     const auto* l = tr.pattern.find_lock(at, pos_, idx, voice);
     return KnobTarget{&tr.pattern.locks[static_cast<size_t>(at)], idx + 1000 * (pos_ + 1), l ? l->value : d->get(idx)};
   }
-  auto& st = sel_step();
   auto& pat = tr.pattern;
+  engine::Step whole_row;
+  const bool all = all_steps();
+  if (all) whole_row = all_as_one();
+  auto& st = all ? whole_row : sel_step();
+  auto ganged = [&](int which, float cur) { return KnobTarget{&gang_, which, cur}; };
   auto norm = [](float v, float lo, float hi) { return (v - lo) / (hi - lo); };
   const bool strike = src->id() == "strike";
   if (step_more_ == 2) {
+    if (all) return slot(col) == 0 ? std::optional<KnobTarget>(ganged(5, static_cast<float>(st.lean) / 100.0f)) : std::nullopt;
     if (slot(col) == 0) return KnobTarget{&st.lean, 0, static_cast<float>(st.lean) / 100.0f};
     if (slot(col) == 1) return KnobTarget{&st.lean_shape, 0, norm(static_cast<float>(st.lean_shape), 0, engine::kLeanCount - 1)};
     if (slot(col) == 2) return KnobTarget{&st.gate, 0, norm(static_cast<float>(st.gate), 0, engine::kGateCount - 1)};
     return std::nullopt;
+  }
+  if (all && !(strike && !step_more_ && slot(col) == 0)) switch ((step_more_ ? 2 : 0) * 3 + slot(col)) {
+    case 0: if (src->id() == "stretch") return std::nullopt; return ganged(100, norm(static_cast<float>(st.note), src->tuning() >= 0 ? -12.0f : 36.0f, src->tuning() >= 0 ? 36.0f : 84.0f));
+    case 1: return ganged(0, st.vel);
+    case 2: return ganged(1, norm(static_cast<float>(st.gate), 0, engine::kGateCount - 1));
+    case 3: return ganged(2, static_cast<float>(st.prob) / 100.0f);
+    case 5: return ganged(4, norm(static_cast<float>(st.micro), -12, 12));
+    case 6: return ganged(3, norm(static_cast<float>(st.ratchet), 1, 8));
+    case 4: case 7: case 8: return std::nullopt;
+    default: break;
   }
   switch ((step_more_ ? 2 : 0) * 3 + slot(col)) {
     case 0: if (strike) return KnobTarget{&strike_row_, 0, (static_cast<float>(strike_row_) + 0.5f) / 8};
@@ -425,8 +475,16 @@ void App::step_knob(int col, float pos01, float delta) {
   if (step_more_ == 0 && slot(col) != 0 && slot(col) != 4) value_ = {-1, slot(col) == 1 ? 0 : slot(col) == 2 ? 1 : slot(col) == 3 ? 2 : 4};
   if (step_more_ == 1 && slot(col) == 0) value_ = {-1, 3};
   if (step_more_ == 2 && slot(col) == 0) value_ = {-1, 5};
-  auto& st = sel_step();
   const bool strike = src->id() == "strike";
+  if (all_steps()) {  // nothing held or picked: all of them
+    static constexpr int kWhich[3][6] = {{100, 0, 1, 2, -1, 4}, {3, -1, -1, -2, -2, -2}, {5, -1, 1, -2, -2, -2}};
+    int which = kWhich[std::clamp(step_more_, 0, 2)][std::clamp(slot(col), 0, 5)];
+    if (which == 100 && strike) which = -2;  // which drum
+    if (which == 100 && src->id() == "stretch") { say("STRETCH: STEPS RETRIGGER IT"); return; }
+    if (which == -1) { say("EACH STEP HAS ITS OWN · HOLD ONE, OR TURN THE ENCODER TO IT", 1400); return; }
+    if (which >= 0) { if (!set_all(which, pos01)) say(strike ? "NO STEPS FOR THIS DRUM YET" : "NO STEPS TO CHANGE YET", 900); return; }
+  }
+  auto& st = sel_step();
   if (step_more_ == 2) {
     if (!st.on) { say("PRESSURE: PICK A STEP THAT PLAYS"); return; }
     const bool played = std::any_of(st.curve.begin(), st.curve.end(), [](uint8_t c) { return c > 0; });
@@ -514,6 +572,9 @@ void App::step_encoder(int delta) {
     for (auto& k : knob_) k = Pickup{};
     return;
   }
+  const bool grid = step_note_ && !step_vals_ && !step_edit_ && !(writing() && !e_.playing());
+  if (grid && !one_picked_) { one_picked_ = true; delta = 0; }          // the first click picks the step I'm at
+  else if (grid && step_sel_ + delta < 0) { one_picked_ = false; for (auto& k : knob_) k = Pickup{}; return; }  // back past the first: every step again
   step_sel_ = std::clamp(step_sel_ + delta, 0, std::max(0, tr.pattern.length - 1));
   step_page_ = step_sel_ / engine::kPageSteps;
   if (step_plays(step_sel_, 0)) wrote_ = -1;  // I went to one that has something: that's the one to change
@@ -706,21 +767,23 @@ void App::step_model(screen::Model& m) {
   const int n_pages = dev_pages(d), pg_now = std::min(page(d), n_pages - 1);
   const std::string drum = strike ? params::kStrikeVoices[strike_row_].name : "";
   const std::string sound = pos_ == 0 ? (strike ? drum : std::string(src->spec().name)) : std::string(d->spec().name);
-  const bool one = at >= 0 || step_note_;  // a note is always one step's; the sound is every step's until one is held
+  const bool all = all_steps();
+  const bool one = at >= 0 || (step_note_ && !all);  // a note is always one step's; the sound is every step's until one is held
   const int looking = at >= 0 ? at : step_sel_;
   m.view = one ? "STEP " + std::to_string(looking + 1) : "ALL STEPS";
   const bool by_step = writing() && !e_.playing();
   const int shown = shown_step();
-  m.device = one ? (by_step && held_step_ < 0 ? "NEXT" : step_text(looking)) : sound;  // which tab it is, the tabs say
+  m.device = all ? (strike ? drum : "NOTES") : one ? (by_step && held_step_ < 0 ? "NEXT" : step_text(looking)) : sound;  // which tab it is, the tabs say
   m.page = step_note_ ? std::to_string(step_more_ + 1) + "/3" : std::to_string(pg_now + 1) + "/" + std::to_string(n_pages);
   const bool sh = shift();
   m.b = {sh ? (e_.fill ? "FILL ON" : "FILL") : "NOTE", sh ? (!strike ? std::string("—") : step_rows_ ? "ROWS " + std::to_string(step_rows_) : std::string("ROWS ALL")) : pos_ > 0 ? std::string(d->spec().name) : strike ? drum : "SOUND",
          sh ? (tr.gen.on() ? std::string("GEN ") + engine::kGenModes[tr.gen.v[0]] : std::string("GEN")) : "VALUES"};
   m.b_on = sh ? -1 : step_vals_ ? 2 : step_note_ ? 0 : 1;
   m.right = e_.fill ? "FILL" : pages > 1 ? std::to_string(step_page_ * 16 + 1) + "-" + std::to_string(std::min(pat.length, step_page_ * 16 + 16)) + (e_.playing() && follow_ && !following() ? " STAY" : "") : "";  // REC shows in red in the status bar
-  m.acts_wide = borrowed(now_) ? "PADS PLAY · STEPS WRITE " + hand_text() : "TAP ADDS " + hand_text() + (hand_text().size() > 8 ? " · HOLD: EDIT ONE" : step_note_ ? " · ENCODER: WHICH STEP" : " · HOLD ONE: ONLY IT");
+  m.acts_wide = borrowed(now_) ? "PADS PLAY · STEPS WRITE " + hand_text() : "TAP ADDS " + hand_text() + (hand_text().size() > 8 ? " · HOLD: EDIT ONE" : step_note_ ? " · HOLD OR ENCODER: ONE" : " · HOLD ONE: ONLY IT");
   if (held_step_ >= 0) m.acts_wide = "ONLY STEP " + std::to_string(at + 1) + " · TAP WHERE ITS NOTE ENDS";
   else if (writing()) m.acts_wide = e_.playing() ? "RECORDING WHAT THE PADS PLAY" : any_note_held() && write_len_ > 1 ? "LASTS " + std::to_string(write_len_) + " STEPS"
+      : write_skip_ ? std::string("SKIP: ") + kSkipNames[write_skip_] + " · SHIFT + ENCODER"
       : step_note_ && shown != step_sel_ ? "KNOBS: STEP " + std::to_string(shown + 1) + ", JUST WRITTEN" : "PLAY A STEP · HOLD + ENCODER: LONGER";
   else if (step_edit_) m.acts_wide = "PADS PICK A STEP · PUSH: ON OR OFF";
   const bool plays = step_plays(looking, step_note_ ? 0 : pos_);
@@ -803,7 +866,8 @@ void App::step_model(screen::Model& m) {
   }
   m.grid_col_sel = step_sel_ / engine::kPageSteps == step_page_ ? step_sel_ % engine::kPageSteps : -1;
   const int of = shown_row();
-  const auto& st = pat.rows[static_cast<size_t>(of)][static_cast<size_t>(shown)];
+  const engine::Step whole_row = all ? all_as_one() : engine::Step{};
+  const auto& st = all ? whole_row : pat.rows[static_cast<size_t>(of)][static_cast<size_t>(shown)];
   std::string note;
   if (strike) note = params::kStrikeVoices[of].name;
   else if (src->id() == "stretch") note = "TRIG";
@@ -857,11 +921,21 @@ void App::step_model(screen::Model& m) {
     for (size_t i = 0; i < m.dv.wave.size(); ++i) m.dv.wave[i] = st.on ? st.pressure(static_cast<float>(i) / static_cast<float>(m.dv.wave.size() - 1)) : 0;
     const double len = static_cast<double>(st.steps());
     m.index = static_cast<int>(std::ceil(len));
-    m.visual_big = "STEP " + std::to_string(shown + 1) + " · " + (!st.on ? "OFF" : st.lean == 0 ? "NO PRESSURE" : strike && len <= 1 ? "A TAP: TOO SHORT TO LEAN" : "PRESSURE OVER " + length_text(st) + (len > 1 ? " STEPS" : " STEP"));
+    m.visual_big = (all ? std::string("ALL STEPS") : "STEP " + std::to_string(shown + 1)) + " · " + (!st.on ? "OFF" : st.lean == 0 ? "NO PRESSURE" : strike && len <= 1 ? "A TAP: TOO SHORT TO LEAN" : "PRESSURE OVER " + length_text(st) + (len > 1 ? " STEPS" : " STEP"));
     if (at < 0) m.acts_wide = "ENCODER: STEP · OR SEQ RECORD AND LEAN";
     return;
   }
   fill_six(m, six, 0);
+  if (all && st.on) {  // a wave in front: they aren't all the same, and this is the middle of them
+    auto differ = [&](auto of_step) { bool first = true, unlike = false; decltype(of_step(st)) was{}; for (int i = 0; i < pat.length; ++i) if (const auto& e = pat.rows[static_cast<size_t>(row)][static_cast<size_t>(i)]; e.on) { if (first) was = of_step(e); else unlike |= of_step(e) != was; first = false; } return unlike; };
+    auto mark = [&](size_t k, bool unlike) { if (unlike) m.rows[k / 3][k % 3].value = "~" + m.rows[k / 3][k % 3].value; };
+    auto mixed = [&](size_t k, bool unlike) { if (unlike) { m.rows[k / 3][k % 3].value = "MIXED"; m.rows[k / 3][k % 3].bar = -1; } };
+    if (step_more_ == 0) {
+      if (!strike) mixed(0, differ([](const engine::Step& e) { return e.note; }));
+      mark(1, differ([](const engine::Step& e) { return static_cast<int>(e.vel * 100); })); mark(2, differ([](const engine::Step& e) { return e.gate; }));
+      mark(3, differ([](const engine::Step& e) { return e.prob; })); mixed(4, differ([](const engine::Step& e) { return e.cond; })); mark(5, differ([](const engine::Step& e) { return e.micro; }));
+    } else { mark(0, differ([](const engine::Step& e) { return e.ratchet; })); mixed(1, differ([](const engine::Step& e) { return e.shape; })); mixed(2, differ([](const engine::Step& e) { return e.accent; })); }
+  }
   if (step_more_ == 1) blank({0, 1, 2}); else blank({1, 2, 3, 4, 5});
   if (step_more_ == 0 && !strike) {  // one of the three that say most, across the steps
     const int which = note_lane_ == 2 || note_lane_ == 3 ? note_lane_ : 1;

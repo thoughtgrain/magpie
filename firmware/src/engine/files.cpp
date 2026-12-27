@@ -130,6 +130,7 @@ size_t memory_in_use(const engine::Engine& e) {
     for (const auto& tp : e.scene(i).tape) tape(tp.audio);
     for (const auto& lane : e.scene(i).devices) for (const auto& d : lane) { tape(d.sample); if (d.bundle) for (const auto& x : *d.bundle) tape(x); }
   }
+  for (const auto& lane : e.others().devices) for (const auto& d : lane) { tape(d.sample); if (d.bundle) for (const auto& x : *d.bundle) tape(x); }
   return bytes;
 }
 
@@ -534,13 +535,20 @@ Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once) {
     }
   }
   std::vector<engine::SceneDevice> devices;
-  for (int i = 0; i < engine::kScenes; ++i) {  // each scene: the sounds, mix, steps and tape of every track
-    { auto g = e.lock(); if (!e.scene(i).stored) continue; }
-    o << "scene " << i << "\n";
+  for (int i = 0; i <= engine::kScenes; ++i) {  // each scene: the sounds, mix, steps and tape of every track. After the last: the tracks' other sounds
+    const bool other = i == engine::kScenes;
+    {
+      auto g = e.lock();
+      bool any = false;
+      for (int t = 0; t < engine::kTracks; ++t) any |= e.has_other(t);
+      if (other ? !any : !e.scene(i).stored) continue;
+      if (other) { o << "other"; for (int t = 0; t < engine::kTracks; ++t) o << " " << e.on_other(t); o << "\n"; }
+      else o << "scene " << i << "\n";
+    }
     for (size_t t = 0; t < static_cast<size_t>(engine::kTracks); ++t) {
       devices.clear(); devices.reserve(16);
       auto g = e.lock();
-      const auto& sc = e.scene(i);
+      const auto& sc = other ? e.others() : e.scene(i);
       devices = sc.devices[t];
       const auto mods = sc.mods[t];
       const auto leans = sc.lean[t];
@@ -648,6 +656,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   e.main_tone = {}; e.main_name = "FLAT";
   { auto pads = engine::Engine::make_pads(0); e.swap_pads(pads); }  // what they all played before there was a choice
   e.song.clear(); e.song_on = false; e.key_root = -1;
+  e.forget_others();
   for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).scale = -1; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; e.track(k).under.clear(); }
   while (std::getline(f, line)) {
     std::istringstream in(line);
@@ -678,6 +687,11 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       t = -1;
       sc = i >= 0 && i < engine::kScenes ? &e.scene(i) : nullptr;
       if (sc) { sc->stored = true; for (size_t k = 0; k < static_cast<size_t>(engine::kTracks); ++k) { sc->steps[k] = std::make_shared<engine::Pattern>(); sc->devices[k].reserve(static_cast<size_t>(params::kLaneMax) + 1); } }
+    }
+    else if (key == "other") {
+      for (int k = 0; k < engine::kTracks; ++k) { int on = 0; in >> on; e.set_on_other(k, on); }
+      t = -1; sc = &e.others();
+      for (auto& d : sc->devices) d.reserve(static_cast<size_t>(params::kLaneMax) + 1);
     }
     else if (key == "strack") { in >> t; if (!sc) t = -1; }
     else if (key == "usertuning" || key == "usertable") {  // it came with the project
@@ -858,7 +872,7 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
       if (m < 0 || m >= engine::kMods) continue;
       auto& md = (sc ? sc->mods[static_cast<size_t>(t)] : e.track(t).mods)[static_cast<size_t>(m)];
       in >> type >> md.shape >> md.rate >> md.depth >> md.bipolar;
-      md.type = static_cast<engine::Modulator::Type>(m == engine::kLeanMod ? static_cast<int>(engine::Modulator::Lean) : std::clamp(type, 0, engine::Modulator::kTypes - 1));
+      md.type = static_cast<engine::Modulator::Type>(m == engine::kLeanMod ? static_cast<int>(engine::Modulator::Lean) : type == engine::Modulator::Fader ? type : std::clamp(type, 0, static_cast<int>(engine::Modulator::Seq)));
       for (auto& tg : md.targets) in >> tg.pos >> tg.param >> tg.amount;
       std::string tag;
       if (in >> tag && tag == "seq") {

@@ -92,8 +92,8 @@ void App::main_model(screen::Model& m) {  // engine lock held
   m.device = mix_page_ == 3 ? "OTT · LIMIT" : mix_page_ == 2 ? "EQ" : "MAIN";
   m.page = std::to_string(mix_page_ + 1) + "/4";
   m.right = e_.main_name + (main_is(e_.main_name) ? "" : "*");
-  m.b = {"PAGE −", "PAGE +", "PRESETS"};
-  m.b_on = -1;
+  m.b = {"TRACKS", "MAIN", "PRESETS"};
+  m.b_on = 1;
   std::vector<screen::Cell> cells;
   for (int k = 0; k < (mix_page_ == 3 ? 4 : 6); ++k) {
     const int i = (mix_page_ - 1) * 6 + k;

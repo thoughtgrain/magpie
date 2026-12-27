@@ -164,4 +164,21 @@ void App::open_slot_list() {  // engine lock held
   open_list(kind == params::DeviceKind::Source ? ListState::Mode::Source : ListState::Mode::Insert);
 }
 
+// PAD BANK + pads 5 to 8, or the MENU: the track's other sound. The first time it's a copy, so there's something to change.
+void App::swap_sound(int t) {
+  if (working()) return;
+  auto g = e_.lock();
+  if (e_.track(t).source()->id() == "empty" && !e_.has_other(t)) { say("TRACK " + std::to_string(t + 1) + " HAS NO SOUND YET", 1200); return; }
+  end_tuned();
+  end_loop_levels();
+  if (t == t_) { let_go_of_step(); for (auto& h : held_notes_) if (h != -9999) { e_.note_off(t_, h); h = -9999; } }
+  e_.track(t).source()->all_off();
+  const auto did = e_.swap_sound(t);
+  const std::string who = "TRACK " + std::to_string(t + 1) + " · SOUND " + (e_.on_other(t) ? "B" : "A");
+  if (did == engine::Engine::Swap::NoRoom) { say("NOT ENOUGH DSP FOR ITS OTHER SOUND", 1500); return; }
+  if (t == t_) { pos_ = std::min(pos_, static_cast<int>(e_.track(t_).lane.size()) - 1); for (auto& k : knob_) k = Pickup{}; }
+  touched_ = changed_ = true;
+  say(who + (did == engine::Engine::Swap::Copied ? " · A COPY, YOURS TO CHANGE" : " · " + std::string(e_.track(t).source()->spec().name)), 1500);
+}
+
 }  // namespace magpie

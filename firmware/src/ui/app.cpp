@@ -560,10 +560,11 @@ void App::button(Button b, bool down, int64_t now) {
     if (b == Button::B2 && b2_held_) {  // EFFECTS: B2 shows the modulators, unless it was held to map one
       b2_held_ = false;
       if (b2_used_) { mod_held_ = -1; for (auto& k : knob_) k = Pickup{}; return; }
-      mod_edit_ = !mod_edit_; mod_steps_ = false;
+      if (mod_edit_) { next_mod_page(); return; }
+      mod_edit_ = true; mod_steps_ = false;
       for (auto& k : knob_) k = Pickup{};
       static constexpr const char* kSym[] = {"△", "□", "⬡", "○", "LEAN"};
-      say(mod_edit_ ? std::string("MODULATOR ") + kSym[mod_sel_] + " · ENCODER PICKS · HOLD B2, TURN A KNOB TO MAP" : "THE CHAIN", 1200);
+      say(std::string("MODULATOR ") + kSym[mod_sel_] + " · ENCODER PICKS · HOLD B2, TURN A KNOB TO MAP", 1200);
       return;
     }
     if (b == Button::B2 && view_ == View::Perform && temp_held_) {  // TEMP toggles when you let go, so the hold can set the fade
@@ -900,7 +901,13 @@ void App::b_button(int i) {
         if (i == 2) { g.unlock(); set_view(View::Effects); mod_edit_ = true; say("SET IT UP HERE · SAMPLE GOES BACK", 1400); }
         break;
       }
-      if (i < 2) turn_page(i == 0 ? -1 : 1);
+      if (i < 2) {  // two tabs. The lit one again is its next page. SHAPE starts from TOUCH, so counting presses always works
+        auto* d = dev();
+        const int n = dev_pages(d), own = own_pages(d), at = std::min(page(d), n - 1);
+        if (i == 1 && own == n) { say(std::string(d->spec().name) + " HAS NO MORE PAGES", 900); break; }
+        const int to = i == 0 ? (at < own ? (at + 1) % own : 0) : at < own || at == own ? n - 1 : at - 1;
+        if (to != at) { page_[page_key(d)] = to; for (auto& k : knob_) k = Pickup{}; }
+      }
       else if (shift()) { pos_ = 0; open_presets(); }
       else { pos_ = 0; open_list(ListState::Mode::Source); }
       break;
@@ -909,13 +916,13 @@ void App::b_button(int i) {
       auto& tr = e_.track(t_);
       if (mod_edit_) {
         auto& m = tr.mods[static_cast<size_t>(mod_sel_)];
-        if (i == 0 && m.type == engine::Modulator::Seq && !erase_) { mod_steps_ = !mod_steps_; say(mod_steps_ ? "SEQ STEPS: HIT PADS 1-12 TO SET THEM" : "SEQ STEPS OFF"); }
-        else if (i == 0) { for (auto& tg : m.targets) tg = engine::ModTarget{}; say("UNMAPPED"); }  // ERASE + B1 on a SEQ
-        if (i == 2) { m.bipolar = !m.bipolar; say(m.bipolar ? "BIPOLAR" : "UNIPOLAR"); }
+        if (i == 0) { mod_edit_ = mod_steps_ = false; for (auto& k : knob_) k = Pickup{}; }  // CHAIN
+        else if (i == 2 && (shift() || erase_)) { for (auto& tg : m.targets) tg = engine::ModTarget{}; say("UNMAPPED"); }
+        else if (i == 2) { m.bipolar = !m.bipolar; say(m.bipolar ? "BIPOLAR" : "UNIPOLAR"); }
         break;
       }
-      if (i == 0 && fx_add_) { open_chains(); break; }
-      if (i == 0) { turn_page(1); break; }  // B1 PAGE (B2 is MODS, on release)
+      if (i == 0) { if (!fx_add_) turn_page(1); break; }  // the CHAIN tab again: the effect's next page (B2 is MODS, on release)
+      if (fx_add_ && shift()) { open_chains(); break; }
       if (fx_add_) { add_at_ = static_cast<int>(e_.track(t_).lane.size()); open_list(ListState::Mode::Add); break; }  // on + ADD, B3 adds
       if (shift()) { open_presets(); break; }
       if (pos_ == 0) { open_chains(); break; }
@@ -938,17 +945,18 @@ void App::b_button(int i) {
       break;
     case View::Scene:
       if (chain_) { song_button(i); break; }
-      if (i == 0) { open_song(); break; }
+      if (i == 0) break;  // the tab I'm on
       if (i == 1 && shift()) { sound_everywhere(); break; }
-      if (i == 1) { e_.launch_quantize = (e_.launch_quantize + 1) % 3; say(std::string("LAUNCH ") + (e_.launch_quantize == 0 ? "1 BAR" : e_.launch_quantize == 1 ? "1 BEAT" : "NOW")); }
-      if (i == 2) {
+      if (i == 1) { open_song(); break; }
+      if (i == 2 && !shift()) { e_.launch_quantize = (e_.launch_quantize + 1) % 3; say(std::string("LAUNCH ") + (e_.launch_quantize == 0 ? "1 BAR" : e_.launch_quantize == 1 ? "1 BEAT" : "NOW")); }
+      if (i == 2 && shift()) {
         std::vector<int> stored;
         for (int s = 0; s < engine::kScenes; ++s) if (e_.scene_stored(s) && s != e_.playing_scene()) stored.push_back(s);
         if (!stored.empty()) { int s = stored[static_cast<size_t>(now_ % static_cast<int64_t>(stored.size()))]; e_.cue_scene(s); say("RANDOM → " + std::to_string(s + 1)); }
       }
       break;
-    case View::Mix: {  // pages like SOUND's: TRACKS, MAIN, EQ, OTT. B3 mutes the track (SHIFT: solo), or is the mix's PRESETS
-      if (i < 2) { mix_page_ = (mix_page_ + (i ? 1 : 3)) % 4; for (auto& k : knob_) k = Pickup{}; break; }
+    case View::Mix: {  // two tabs: TRACKS, and MAIN, which goes on to EQ and OTT. B3 mutes the track (SHIFT: solo), or is the mix's PRESETS
+      if (i < 2) { mix_page_ = i == 0 ? 0 : mix_page_ % 3 + 1; for (auto& k : knob_) k = Pickup{}; break; }
       if (mix_page_ > 0) { open_main_presets(); break; }
       auto& mx = e_.track(t_).mix;
       if (!shift()) { mx.mute = !mx.mute; say("TRACK " + std::to_string(t_ + 1) + (mx.mute ? " MUTED" : " ON"), 700); }
@@ -994,6 +1002,13 @@ void App::encoder(int delta) {
     if (pos_ == 0 || (pos_ == 1 && e_.track(t_).second())) { say("THE ENGINES STAY FIRST"); return; }
     const int dir = delta > 0 ? 1 : -1, to = pos_ + dir;
     if (to >= 1 && to < static_cast<int>(e_.track(t_).lane.size()) && e_.move(t_, pos_, dir)) { pos_ = to; say(std::string(dev()->spec().name) + " → " + std::to_string(pos_ + 1), 900); }
+    return;
+  }
+  if (shift() && view_ == View::Step && writing() && !e_.playing()) {  // writing step by step: how many to leave empty after each
+    static constexpr const char* kSay[] = {"NO STEPS SKIPPED", "SKIPS 1 STEP", "SKIPS 2 STEPS", "SKIPS 3 STEPS", "SKIPS AT RANDOM", "SKIPS TO SUIT THE SOUND"};
+    write_skip_ = std::clamp(write_skip_ + (delta > 0 ? 1 : -1), 0, kSkips - 1);
+    save_settings();
+    say(kSay[write_skip_], 1000);
     return;
   }
   if (shift()) { say("SHIFT + K1-K3: THE BOTTOM ROW", 900); return; }  // SHIFT is held to reach the bottom row: brushing the ENCODER then must not take me anywhere
@@ -1055,6 +1070,16 @@ void App::step_through(int dir) {
     case View::Record: g.unlock(); set_track(t_ + dir); say("RECORD INTO TRACK " + std::to_string(t_ + 1) + " · PUSH", 700); break;
     default: break;
   }
+}
+
+// MODS again: a SEQ's steps are its second page. The others have only the one.
+void App::next_mod_page() {
+  auto g = e_.lock();
+  const bool seq = e_.track(t_).mods[static_cast<size_t>(mod_sel_)].type == engine::Modulator::Seq;
+  if (!seq) { say("ENCODER: THE NEXT MODULATOR", 900); return; }
+  mod_steps_ = !mod_steps_;
+  for (auto& k : knob_) k = Pickup{};
+  if (mod_steps_) say("ITS STEPS · HIT PADS 1-12 TO SET THEM", 1200);
 }
 
 void App::encoder_push() {
@@ -1119,6 +1144,12 @@ std::vector<int> App::plist(const dsp::Device* d) const {
   }
   return out;
 }
+int App::own_pages(const dsp::Device* d) const {
+  int n = dev_pages(d) - (d->has_touch() ? 1 : 0) - (has_second_page(d) ? 1 : 0) - (has_lean_page(d) ? 1 : 0);
+  while (n > 1 && (n - 1 == envelope_page(d) || n - 1 == eq_page(d))) --n;
+  return n;
+}
+
 int App::dev_pages(const dsp::Device* d) const {
   const int n = std::max(1, (static_cast<int>(plist(d).size()) + kPerPage - 1) / kPerPage);
   return n + (d->has_touch() && (view_ == View::Sound || view_ == View::Effects) ? 1 : 0) + (has_second_page(d) ? 1 : 0) + (has_lean_page(d) ? 1 : 0);
@@ -1281,7 +1312,7 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
         if (k == 0) return KnobTarget{&m.shape, 0, bin(m.shape, engine::kLeanByCount)};
         if (k == 3) return KnobTarget{&m.curve, 0, bin(m.curve, 3)};
       }
-      if (k == 0) return KnobTarget{&m.type, 0, bin(static_cast<int>(m.type), engine::Modulator::kTypes)};
+      if (k == 0) return KnobTarget{&m.type, 0, bin(engine::Modulator::chosen(m.type), engine::Modulator::kTypes)};
       if (k == 1) return KnobTarget{&m.rate, 0, bin(m.rate, 13)};
       if (k == 2) return KnobTarget{&m.depth, 0, m.depth};
       if (k == 3) return KnobTarget{&m.shape, 0, bin(m.shape, 4)};
@@ -1420,7 +1451,8 @@ void App::absolute(surface::Control c, int value) {
           break;
         }
         if (m.type == engine::Modulator::Lean && (k == 0 || k == 3)) { (k == 0 ? m.shape : m.curve) = std::clamp(static_cast<int>(pos01 * 2.99f), 0, 2); break; }
-        if (k == 0) { m.type = static_cast<engine::Modulator::Type>(std::clamp(static_cast<int>(pos01 * (engine::Modulator::kTypes - 0.01f)), 0, engine::Modulator::kTypes - 1)); if (m.type != engine::Modulator::Seq) mod_steps_ = false; }
+        if (k == 0) { m.type = engine::Modulator::choice(std::clamp(static_cast<int>(pos01 * (engine::Modulator::kTypes - 0.01f)), 0, engine::Modulator::kTypes - 1)); if (m.type != engine::Modulator::Seq) mod_steps_ = false; }
+        if (m.type == engine::Modulator::Fader && (k == 1 || k == 3)) { say("THE FADER MOVES IT", 700); break; }
         if (k == 1) m.rate = std::clamp(static_cast<int>(pos01 * 12.99f), 0, 12);
         if (k == 2) m.depth = pos01;
         if (k == 3) m.shape = std::clamp(static_cast<int>(pos01 * 3.99f), 0, 3);
@@ -1482,19 +1514,55 @@ void App::absolute(surface::Control c, int value) {
 
 /* ---------------------------------------------------------------- the fader */
 
+int App::fader_place() const {
+  switch (view_) {
+    case View::Step: return 1;
+    case View::Perform: return 2;
+    case View::Effects: return mod_edit_ ? 4 : 3;
+    case View::Mix: return 5;
+    case View::Scene: return 6;
+    case View::Record: return 7;
+    default: return 0;
+  }
+}
+
+// The screen's own, unless what it moves isn't here: then it's the track's level, which always is.
+App::FaderJob App::fader_job() const {
+  const auto job = fader_jobs_[static_cast<size_t>(fader_place())];
+  const auto& tr = e_.track(t_);
+  if (view_ == View::Effects && mod_edit_ && tr.mods[static_cast<size_t>(mod_sel_)].type == engine::Modulator::Fader) return FaderJob::Modulator;  // it's the fader's own
+  if (job == FaderJob::Velocity && (view_ != View::Step || !engine::Engine::sequenced(tr.source()))) return FaderJob::Level;
+  if (job == FaderJob::Effect) {
+    if (view_ != View::Effects || fx_add_ || pos_ < (tr.second() ? 2 : 1) || pos_ >= static_cast<int>(tr.lane.size()) || params::param_index(tr.lane[static_cast<size_t>(pos_)]->spec(), "WET") < 0) return FaderJob::Level;
+  }
+  return job;
+}
+
 std::optional<App::KnobTarget> App::fader_target() {
-  switch (fader_job_) {
-    case FaderJob::Level: { auto& tr = e_.track(t_); return KnobTarget{&tr.mix.level_db, 0, (tr.mix.level_db + 60.0f) / 66.0f}; }
+  auto& tr = e_.track(t_);
+  auto& md = tr.mods[static_cast<size_t>(mod_sel_)];
+  switch (fader_job()) {
+    case FaderJob::Level: return KnobTarget{&tr.mix.level_db, 0, (tr.mix.level_db + 60.0f) / 66.0f};
     case FaderJob::Macro: { auto& m = e_.macros()[static_cast<size_t>(macro_sel_)]; return KnobTarget{&m.value, 0, m.value}; }
     case FaderJob::Main: return KnobTarget{&e_.main_db, 0, (e_.main_db + 24.0f) / 30.0f};
     case FaderJob::Apx: {
-      auto* s = e_.track(t_).source();
+      auto* s = tr.source();
       const int ai = s ? params::param_index(s->spec(), "APX") : -1;
       if (ai >= 0) return KnobTarget{s, ai, s->get(ai)};
       return std::nullopt;
     }
-    default: return std::nullopt;  // MORPH starts from wherever the fader is
+    case FaderJob::Morph: return KnobTarget{&morph_at_, 0, morph_at_};  // from the bottom, or brushing it would start one
+    case FaderJob::Velocity: {
+      if (held_step_ >= 0 || step_edit_ || one_picked_ || (writing() && !e_.playing())) { auto& st = sel_step(); return KnobTarget{&st.vel, 7, st.vel}; }
+      return KnobTarget{&gang_, 7, all_as_one().vel};
+    }
+    case FaderJob::Effect: { auto* d = dev(); const int w = params::param_index(d->spec(), "WET"); return KnobTarget{d, w, d->get(w)}; }
+    case FaderJob::ModAmount: return KnobTarget{&md.depth, 0, md.depth};
+    case FaderJob::ModRate: return KnobTarget{&md.rate, 0, (static_cast<float>(md.rate) + 0.5f) / 13};
+    case FaderJob::Modulator: return KnobTarget{&tr.fader, 0, tr.fader};
+    case FaderJob::Tape: return KnobTarget{&tr.tape.level, 0, tr.tape.level};
   }
+  return std::nullopt;
 }
 
 void App::fader(int value) {
@@ -1509,11 +1577,35 @@ void App::fader(int value) {
     say(k->cur > pos01 ? "FADER · PUSH UP TO CATCH" : "FADER · PULL DOWN TO CATCH", 700);
     return;
   }
-  switch (fader_job_) {
+  const auto percent = std::to_string(static_cast<int>(pos01 * 100 + 0.5f)) + "%";
+  auto& md = e_.track(t_).mods[static_cast<size_t>(mod_sel_)];
+  switch (fader_job()) {
     case FaderJob::Level: { auto& tr = e_.track(t_); tr.mix.level_db = dsp::lerp(-60.0f, 6.0f, pos01); say("FADER · LEVEL " + std::to_string(t_ + 1), 600); break; }
-    case FaderJob::Morph: e_.morph(pos01); say("MORPH " + std::to_string(static_cast<int>(pos01 * 100)) + "%", 600); break;
+    case FaderJob::Morph: e_.morph(pos01); morph_at_ = pos01 >= 0.999f ? 0 : pos01; say("MORPH " + percent, 600); break;
     case FaderJob::Macro: e_.macros()[static_cast<size_t>(macro_sel_)].value = pos01; say("FADER · MACRO " + std::to_string(macro_sel_ + 1), 600); break;
     case FaderJob::Main: e_.main_db = dsp::lerp(-24.0f, 6.0f, pos01); say("FADER · MAIN", 600); break;
+    case FaderJob::Velocity: {
+      if (held_step_ >= 0 || step_edit_ || one_picked_ || (writing() && !e_.playing())) {
+        auto& st = sel_step();
+        if (!st.on) { say("NOTHING PLAYS ON THIS STEP", 700); break; }
+        if (held_step_ >= 0) held_edited_ = true;
+        st.vel = pos01;
+        say("FADER · VELOCITY " + percent, 600);
+      } else say(set_all(0, pos01) ? "FADER · VELOCITY, EVERY STEP" : "NO STEPS TO CHANGE YET", 600);
+      break;
+    }
+    case FaderJob::Effect: { auto* d = dev(); turn_param(d, params::param_index(d->spec(), "WET"), pos01); say("FADER · " + std::string(d->spec().name) + " " + percent, 600); break; }
+    case FaderJob::ModAmount: md.depth = pos01; say("FADER · MOD AMOUNT " + percent, 600); break;
+    case FaderJob::ModRate: md.rate = std::clamp(static_cast<int>(pos01 * 12.99f), 0, 12); say("FADER · MOD RATE", 600); break;
+    case FaderJob::Modulator: {
+      auto& tr = e_.track(t_);
+      tr.fader = pos01;
+      bool any = false;
+      for (const auto& m : tr.mods) any |= m.type == engine::Modulator::Fader;
+      say(any ? "FADER MODULATOR " + percent : "NO FADER MODULATOR · SET A MODULATOR'S TYPE TO FADER", any ? 600 : 1500);
+      break;
+    }
+    case FaderJob::Tape: e_.track(t_).tape.level = pos01; say("FADER · TAPE " + percent, 600); break;
     case FaderJob::Apx: {
       auto* s = e_.track(t_).source();
       int ai = s ? params::param_index(s->spec(), "APX") : -1;
@@ -2109,6 +2201,7 @@ void App::pad(int p, bool down, int value, int64_t now) {
     bank_used_ = true; bank_at_ = now;
     if (view_ == View::Scene && p <= 8) { scene_bank_ = p - 1; say(std::string("SCENE BANK ") + "ABCDEFGH"[scene_bank_]); }
     else if (view_ != View::Scene && p <= 4) { set_track(p - 1); bank_to_sound(); }
+    else if (view_ != View::Scene && p <= 8) swap_sound(p - 5);
     return;
   }
   if (!down && view_ != View::Sound && held_notes_[static_cast<size_t>(p - 1)] != -9999) {
