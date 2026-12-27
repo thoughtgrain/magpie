@@ -444,6 +444,7 @@ class Engine {
   void stop_main_record(std::vector<float>& l, std::vector<float>& r);
   void stop_main_hold() { main_rec_ = false; main_armed = true; }  // ready, waiting for PLAY
   bool main_recording() const { return main_rec_; }
+  double main_seconds() const { return static_cast<double>(rec_l_.size()) / dsp::kSr; }  // how long so far
   bool main_full() const { return main_full_; }  // it ran out of room and stopped by itself: it still has to be saved
   // Each track into a file of its own beside it: after its fader, before MAIN, so together they're the mix.
   std::array<dsp::SinkPtr, kTracks> stems{};

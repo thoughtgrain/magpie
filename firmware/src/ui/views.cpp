@@ -11,7 +11,6 @@
 #include "ui/palette.hpp"
 
 namespace magpie {
-constexpr const char* kFaderNames[] = {"TRACK LEVEL", "SCENE MORPH", "MACRO", "APX", "MAIN LEVEL", "VELOCITY", "EFFECT'S WET", "MOD AMOUNT", "MOD RATE", "MODULATOR", "TAPE LEVEL"};
 
 using surface::Button;
 using surface::Level;
@@ -247,7 +246,7 @@ void App::scene_pad(int p, bool down) {
   if (!down) return;
   auto g = e_.lock();
   int s = scene_bank_ * 16 + p - 1;
-  if (erase_) { if (!locked_[static_cast<size_t>(s)]) { e_.clear_scene(s); say("CLEARED SCENE " + std::to_string(s + 1)); } else say("SCENE IS LOCKED"); return; }
+  if (erase_) { erase_scene(s); return; }
   if (chain_) { song_add(s); return; }
   scene_cur_ = s;
   if (e_.scene_stored(s)) go_to_scene(s);
@@ -315,47 +314,52 @@ void App::record_pad(int p, bool down) {
 void App::shift_pad(int p) {
   auto g = e_.lock();
   auto* s = e_.track(t_).source();
-  auto& pat = e_.track(t_).pattern;
   switch (p) {
     case 1: full_level_ = !full_level_; say(full_level_ ? "FULL LEVEL ON" : "FULL LEVEL OFF"); break;
-    case 2: pat.length = std::max(1, pat.length / 2); say("PATTERN " + std::to_string(pat.length) + " STEPS"); break;
-    case 3: pat.length = std::min(engine::kSteps, pat.length * 2); say("PATTERN " + std::to_string(pat.length) + " STEPS"); break;
+    case 2: case 3: case 6: case 7: case 10: case 14: g.unlock(); sequence_job(p); break;
     case 4: count_in_ = !count_in_; say(count_in_ ? "COUNT-IN ON" : "COUNT-IN OFF"); break;
-    case 5: e_.main_comp = e_.main_comp >= 0.79f ? 0.0f : e_.main_comp + 0.2f; say("MAIN COMPRESSOR " + pct(e_.main_comp)); break;
-    case 6: case 7: {
-      int si = s ? params::param_index(s->spec(), "SPEED") : -1;
-      if (si < 0) { say("SPEED: STREAM OR LOOPER"); break; }
-      const auto& ps = s->spec().params[si];
-      float sp = params::to_real(ps, s->get(si)) * (p == 6 ? 0.5f : 2.0f);
-      s->set(si, params::to_norm(ps, sp));
-      say(p == 6 ? "HALF SPEED" : "DOUBLE SPEED");
+    case 5:  // the compressor is on the whole mix's first page
+      g.unlock();
+      if (view_ != View::Mix) set_view(View::Mix);
+      mix_page_ = 1; list_ = ListState{};
+      for (auto& k : knob_) k = Pickup{};
+      say("COMPRESSOR · K2 TURNS IT UP", 1400);
       break;
-    }
     case 8: g.unlock(); open_settings(Page::Midi); break;
-    case 9: {  // FADER: this screen's job. MENU, SETTINGS, FADER has all of them
-      auto& job = fader_jobs_[static_cast<size_t>(fader_place())];
-      job = static_cast<FaderJob>((static_cast<int>(job) + 1) % kFaderJobs);
-      fader_pick_ = Pickup{};
-      save_settings();
-      say(std::string("FADER HERE · ") + kFaderNames[static_cast<int>(job)], 1200);
+    case 9: {  // FADER: the list of its jobs, on this screen's line
+      const int here = fader_place();
+      g.unlock();
+      if (list_.mode == ListState::Mode::Settings && page_open_ == Page::Fader) { auto g2 = e_.lock(); list_ = ListState{}; break; }
+      open_settings(Page::Fader);
+      auto g2 = e_.lock();
+      list_.index = here;
       break;
     }
-    case 10: e_.rec_quantize = !e_.rec_quantize; say(e_.rec_quantize ? "REC QUANTIZE ON · NOTES LAND ON STEPS" : "REC QUANTIZE OFF · NOTES KEEP THEIR TIMING"); break;
     case 11: g.unlock(); set_view(View::Record); rec_src_ = engine::kFromMain; say("RESAMPLE · SOURCE MAIN · TAP A TRACK PAD", 1400); break;
     case 12: { g.unlock(); if (view_ != View::Scene) set_view(View::Scene); auto g2 = e_.lock(); open_song(); break; }
-    case 13: g.unlock(); set_view(View::Sound); say("TRIM: START AND LENGTH ARE ON THIS PAGE"); break;
-    case 14: {  // TIME CORRECT: every note of the focused track back onto its step
-      int n = 0;
-      for (auto& row : pat.rows) for (auto& st : row) if (st.micro != 0) { st.micro = 0; ++n; }
-      say(n ? "TIME CORRECT · " + std::to_string(n) + " NOTES ONTO THE GRID" : "TIME CORRECT · ALREADY ON THE GRID");
+    case 13: {  // TRIM: the sample's START and LENGTH, wherever that engine keeps them
+      const int si = s ? params::param_index(s->spec(), "START") : -1;
+      if (si < 0) { say("TRIM: ENGINES THAT PLAY ONE SAMPLE", 1400); break; }
+      const auto list = plist(s);
+      const auto at = std::find(list.begin(), list.end(), si);
+      g.unlock();
+      if (view_ != View::Sound) set_view(View::Sound);
+      panel_ = Panel::None; list_ = ListState{};
+      auto g2 = e_.lock();
+      page_[page_key(s)] = at == list.end() ? 0 : static_cast<int>(at - list.begin()) / kPerPage;
+      for (auto& k : knob_) k = Pickup{};
+      say("TRIM · START AND LENGTH", 1000);
       break;
     }
-    case 15: {  // WARP: STREAM or STRETCH follows the tempo
-      int ti = s ? params::param_index(s->spec(), "TEMPO") : -1;
-      if (ti >= 0) { s->set(ti, 0); say("WARP · " + std::string(s->spec().name) + " FOLLOWS THE TEMPO"); }
-      else say("WARP: STREAM OR STRETCH");
+    case 15:  // MODS, from anywhere. Akai prints WARP here: STREAM and STRETCH have that as TEMPO
+      g.unlock();
+      if (view_ == View::Effects && mod_edit_) { set_view(View::Sound); break; }
+      if (view_ != View::Effects) set_view(View::Effects);
+      list_ = ListState{};
+      mod_edit_ = true; mod_steps_ = fx_add_ = false;
+      for (auto& k : knob_) k = Pickup{};
+      say("MODULATORS · ENCODER PICKS ONE", 1200);
       break;
-    }
     case 16: g.unlock(); if (view_ == View::Project) { set_view(View::Sound); break; } set_view(View::Project); g.lock(); open_list(ListState::Mode::Project); break;
     default: break;
   }
@@ -378,7 +382,9 @@ screen::Model App::model() {
     m.view = std::string("MAP ") + kGlyph[mod_held_];
     m.acts_wide = "TURN A KNOB TO MAP " + std::string(kGlyph[mod_held_]) + " · LET GO: DONE";
   }
-  if (shift() && !help_) m.acts_wide = shift_turned_ && pads_play() ? "K1-K3 BOTTOM ROW · THE PADS PLAY" : view_ == View::Step && !gen_page_ && step_sequenced() && list_.mode == ListState::Mode::None ? (writing() && !e_.playing() ? "ENCODER: SKIP STEPS · K1-K3 NEXT THREE" : step_edit_ ? "ENCODER: MOVE THIS STEP · K1-K3 NEXT THREE" : "ENCODER: MOVE THE STEPS · K1-K3 NEXT THREE") : "SHIFT: PRINTED PAD JOBS · K1-K3 NEXT THREE";
+  if (shift() && !help_) m.acts_wide = shift_turned_ && pads_play() ? "K1-K3 BOTTOM ROW · THE PADS PLAY" : view_ == View::Step && !gen_page_ && step_sequenced() && list_.mode == ListState::Mode::None ? (m.acts_wide.rfind("B3 · GEN", 0) == 0 ? "B3: GEN WRITES THE STEPS · PADS: JOBS" : step_edit_ ? "ENCODER: MOVE THIS STEP · K1-K3 NEXT THREE" : "ENCODER: MOVE THE STEPS · K1-K3 NEXT THREE") : "SHIFT: PRINTED PAD JOBS · K1-K3 NEXT THREE";
+  if (copying()) m.acts_wide = "LET GO WITHOUT A PAD · THE LIST";
+  if (stuck_[0].on) m.acts_wide = "SHIFT IS ON FOR THE NEXT ONE · SHIFT: OFF";
   // Catch: a hollow marker where each knob physically sits, until it reaches its value
   for (int col = 0; col < 3; ++col) {
     const auto& p = knob_[static_cast<size_t>(col)];
@@ -443,7 +449,7 @@ void App::sound_model(screen::Model& m) {
   std::string pads = runs_free(d) && levels_ ? (levels_type_ == 1 ? "16 LEVELS OF THE LOOP" : "THE LOOP AT 16 PITCHES") : runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : d->counts_pieces() ? (d->id() == "mosaic" ? "SORTED, 1 TO 16 · HOLD ONE" : d->id() == "shuffle" ? "HOLD A PIECE · LEAN: FASTER" : std::to_string(d->slices()) + " PIECES" + (d->slices() > 16 ? " · OCTAVE: THE NEXT 16" : "")) : "PLAY " + std::string(tr.scale > 0 && dsp::takes_scales(d->tuning()) ? dsp::scale(tr.scale).name : d->spec().name);
   if (chop_ && (d->id() == "sampler" || d->id() == "stretch")) pads = std::to_string(chop_n_) + " SLICES · CHOP";
   m.acts_wide = "PADS · " + pads + (tr.arp.on ? " · ARP" : "") + (tr.tape.empty() ? "" : " · TAPE x" + std::to_string(tr.tape.layers));
-  if (const int kept = e_.capture_count(); kept && e_.capture_track() == t_) m.acts_wide = "SEQ + LOOP: KEEP " + std::to_string(kept) + (kept == 1 ? " NOTE" : " NOTES") + " YOU PLAYED";
+  if (const int kept = e_.capture_count(); kept && e_.capture_track() == t_) m.acts_wide = "SHIFT + SEQ RECORD: KEEP " + std::to_string(kept) + (kept == 1 ? " NOTE" : " NOTES") + " YOU PLAYED";
   if (map_latch_) m.acts_wide = "TURN WHAT IT SHOULD MOVE · ENCODER: WHICH";
 }
 
@@ -607,8 +613,9 @@ screen::Model App::view_model() {  // engine lock held
   m.meter = std::min(4, static_cast<int>(e_.main_meter() * 5.0f));
   m.acts = {"", "", "", ""};
   auto& tr = e_.track(t_);
+  const auto lent = lending();  // MUTE or PAD FX held somewhere else: what the pads are, till it's let go
   const bool picking = picking_scene();
-  switch (picking ? View::Scene : view_) {
+  switch (picking ? View::Scene : lent ? *lent : view_) {
     case View::Sound: if (panel_ != Panel::None) panel_model(m); else sound_model(m); break;
     case View::Effects: effects_model(m); break;
     case View::Scene: {
@@ -633,8 +640,7 @@ screen::Model App::view_model() {  // engine lock held
         m.view = "GO TO A SCENE"; m.device.clear();
         m.b = {"—", "—", "—"}; m.b_on = -1; m.index = -1;
         for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};  // the knobs have nothing to do with it
-        const int caught = e_.capture_track() == t_ ? e_.capture_count() : 0;
-        m.acts_wide = caught ? "LOOP: KEEP THE " + std::to_string(caught) + (caught == 1 ? " NOTE" : " NOTES") + " YOU PLAYED" : "PAD: SCENE · SAMPLE OR KNOB FX: STEPS";
+        m.acts_wide = "PAD: SCENE · SAMPLE OR KNOB FX: STEPS";
       }
       break;
     }
@@ -675,7 +681,7 @@ screen::Model App::view_model() {  // engine lock held
     case View::Mix: {
       m.view = "MIX";
       m.device = "TRACK " + std::to_string(t_ + 1);
-      m.page = "1/4";
+      m.page = "1/5";
       m.b = {"TRACKS", "MAIN", shift() ? (tr.mix.solo ? "SOLO ON" : "SOLO") : tr.mix.mute ? "MUTED" : "MUTE"};
       m.b_on = 0;
       m.vis = screen::Model::Vis::Meters;
@@ -685,8 +691,8 @@ screen::Model App::view_model() {  // engine lock held
         m.items.push_back(std::string(kGlyph[t]) + std::to_string(t + 1) + (mx.mute ? " MUTE" : mx.solo ? " SOLO" : ""));
       }
       m.index = t_;
-      if (mix_page_ > 0) { main_model(m); break; }
-      {
+      if (mix_page_ > 0 && !lent) { main_model(m); break; }
+      if (!lent) {
         std::vector<screen::Cell> c = {cell("LEVEL", db(tr.mix.level_db), (tr.mix.level_db + 60) / 66), cell("PAN", bip(tr.mix.pan), tr.mix.pan * 0.5f + 0.5f),
                                        cell("FILTER", bip(tr.mix.filter), tr.mix.filter * 0.5f + 0.5f)};
         for (int k = 0; k < 3; ++k) {
@@ -710,6 +716,13 @@ screen::Model App::view_model() {  // engine lock held
   if (e_.song_on && e_.playing() && !e_.song.empty() && !chain_ && (picking || view_ == View::Sound || view_ == View::Effects || view_ == View::Perform || view_ == View::Scene || view_ == View::Mix || view_ == View::Record)) {  // how much of the song is left, wherever I am
     const int left = static_cast<int>(std::ceil(e_.song_seconds(true)));
     m.right = e_.song_loop ? "LOOP " + std::to_string(e_.song_pos() + 1) + "/" + std::to_string(e_.song.size()) : "−" + std::to_string(left / 60) + (left % 60 < 10 ? ":0" : ":") + std::to_string(left % 60);
+  }
+  if (lent && !picking) {
+    m.view = *lent == View::Mix ? "MUTE" : "PAD FX";
+    m.page.clear();
+    m.b = {"—", "—", "—"}; m.b_on = -1;
+    for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
+    m.acts_wide = *lent == View::Mix ? "PADS 1-4 MUTE 5-8 SOLO · LET GO: BACK" : "HOLD PADS 1-12 · LET GO: BACK";
   }
   if (view_ == View::Step && list_.mode != ListState::Mode::None && !picking) { m.strip.clear(); m.right = "DSP " + std::to_string(e_.project_cost()) + "%"; }  // a list over the steps: the pattern isn't what's on show
   if (list_.mode == ListState::Mode::Name) name_model(m);
@@ -746,6 +759,13 @@ screen::Model App::view_model() {  // engine lock held
       for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
       m.acts_wide = "ENCODER · CHOOSE · PUSH OR B3 · DO IT";
     }
+    if (list_.mode == ListState::Mode::Copy || list_.mode == ListState::Mode::ModType) {
+      const bool copy = list_.mode == ListState::Mode::Copy;
+      m.view = copy ? "COPY" : "MODULATOR TYPE"; m.device.clear();
+      m.b = {"BACK", "—", "CHOOSE"};
+      for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
+      m.acts_wide = copy ? "OR HOLD SHIFT + ERASE AND TAP A PAD" : "ENCODER · CHOOSE · PUSH OR B3 · DO IT";
+    }
     if (list_.mode == ListState::Mode::New) {
       m.view = "NEW PROJECT"; m.device.clear(); m.page.clear();
       m.b = {"BACK", "—", "CHOOSE"};
@@ -770,6 +790,7 @@ screen::Model App::view_model() {  // engine lock held
     }
   }
   if (erase_ && overlay_.empty()) m.overlay = "ERASE · " + erase_text();
+  if (copying() && overlay_.empty()) m.overlay = copy_text();
   return m;
 }
 
@@ -779,7 +800,7 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
   static const std::map<std::string, std::string> kB = {
     {"PAGE −", "The previous page of settings."}, {"PAGE +", "The next page of settings."}, {"ENGINE", "Choose this track's engine, or a synth from a file of your own. SHIFT: PRESETS."}, {"PRESETS", "Sounds for this engine. Turn to hear each one, push keeps it, B1 goes back."}, {"KEEP", "Keep the sound that's playing."}, {"SAVE", "Save this sound as a preset, on the card."},
     {"TURN OFF", "This effect does nothing until you turn it on again. Its settings stay."}, {"TURN ON", "This effect is off. Turn it on."},
-    {"NOTE", "The knobs change one step's note: which, how hard, how long, how often. Again for its next page."}, {"SOUND", "The knobs change the sound, on every step, or only on one that's held. Again: its next page, then the effects that are on."}, {"VALUES", "One setting across all the steps, to see and to edit. K1 or B3 picks which."}, {"NOTES", "GEN: which notes there are. Again for the next page."}, {"FEEL", "GEN: how they're played: repeats, timing and chance. Again for the next page."}, {"LOOP PART", "The part under the cursor goes round until this is pressed again."}, {"RENAME", "Give this one another name."}, {"FILL", "Plays the steps whose COND is FILL."}, {"MAP", "The knobs choose what a modulator moves. The ENCODER picks which modulator."}, {"SET UP", "This modulator's own settings: its shape, rate and amount."},
+    {"NOTE", "The knobs change one step's note: which, how hard, how long, how often. Again for its next page, and then PATTERN."}, {"PATTERN", "The whole sequence: length, speed and swing, how tightly it sits on the grid, and how recording writes it."}, {"RECORD", "Record what you hear to the card. Stopped, it waits for PLAY."}, {"STOP REC", "Stop recording and save it."}, {"CANCEL", "Don't record after all."}, {"SOUND", "The knobs change the sound, on every step, or only on one that's held. Again: its next page, then the effects that are on."}, {"VALUES", "One setting across all the steps, to see and to edit. K1 or B3 picks which."}, {"NOTES", "GEN: which notes there are. Again for the next page."}, {"FEEL", "GEN: how they're played: repeats, timing and chance. Again for the next page."}, {"LOOP PART", "The part under the cursor goes round until this is pressed again."}, {"RENAME", "Give this one another name."}, {"FILL", "Plays the steps whose COND is FILL."}, {"MAP", "The knobs choose what a modulator moves. The ENCODER picks which modulator."}, {"SET UP", "This modulator's own settings: its shape, rate and amount."},
     {"BACK", "Close the list."}, {"LOAD", "Load the highlighted item."}, {"DO IT", "Do the highlighted item."},
     {"SONG", "Tap scenes in order to chain them. SHIFT: go round one part."}, {"RANDOM", "Cue a random stored scene."}, {"SOUND TO ALL", "This track's engine and effects, as they're set now, in every scene. Each scene otherwise has its own."},
     {"LATCH", "Macros keep their value after you let go."}, {"TEMP", "Tap: start temporary changes, tap again to go back. Hold it and turn the ENCODER to set how long going back takes."},
@@ -797,11 +818,11 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"MONITOR", "Hear the input through this track."}, {"GEN", "Open GEN, this track's algorithmic sequencer."}};
   static const std::map<std::string, std::string> kButtons = {
     {"SAMPLE", "In STEPS, hold it and the pads play the sound: what you play is what a step writes. SOUND: the pads play the focused track, the knobs shape its engine. B3 or a push on an empty track picks the engine. SHIFT: INPUT CONFIG."},
-    {"SEQ RECORD", "Pads write notes and pressure, knobs write locks. A drum pattern goes round; anything else runs on until you press it again (REC LENGTH, in the MENU under RECORDING). SHIFT: record the main output."},
-    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where the knobs are for one step and not for all of them. Again: all of them. SHIFT and the ENCODER: move the steps earlier or later. Hold it and press LOOP: what you just played becomes steps, though nothing was recording. ERASE + LOOP forgets it."},
-    {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. SHIFT: FLEX BEAT."},
+    {"SEQ RECORD", "Pads write notes and pressure, knobs write locks. A drum pattern goes round; anything else runs on until you press it again (REC LENGTH, in the MENU under RECORDING). SHIFT: RECALL, which keeps the notes you just played as steps, though nothing was recording."},
+    {"SEQ", "STEPS: this track's pattern, a step to a pad, with its sound still on the knobs. Hold a step to change only that one. Again: SCENES. SHIFT: STEP EDIT, where the knobs are for one step and not for all of them. Again: all of them. SHIFT and the ENCODER: move the steps earlier or later. SHIFT and SEQ RECORD: what you just played becomes steps, though nothing was recording. ERASE + LOOP forgets it."},
+    {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. Hold it on another screen to play them from there. SHIFT: FLEX BEAT."},
     {"KNOB FX", "EFFECTS: the ENCODER picks from the chain, and the pads still play. Hold it and tap a pad to pick a slot (1-12) or modulator (13-16). SHIFT: choose the effect for the selected slot."},
-    {"MUTE", "MIX: the ENCODER picks the track, a push or B3 mutes it, SHIFT and B3 solos it. B1 is the tracks, B2 the whole mix; level, pan, filter and sends. SHIFT: unmute all."},
+    {"MUTE", "MIX: the ENCODER picks the track, a push or B3 mutes it, SHIFT and B3 solos it. B1 is the tracks, B2 the whole mix, with RECORD on its last page. Hold it on another screen and tap pads 1-4 to mute, 5-8 to solo. SHIFT: unmute all."},
     {"16 LEVELS", "Lays the pads out as a scale, with root, scale and octave on the knobs. SHIFT: TYPE, scale, velocity or tune."},
     {"CHOP", "Puts slices of the sample on the pads (SAMPLER, STRETCH). SHIFT: NOTE ON, slices held or played out."},
     {"NOTE REPEAT", "The arp. Press to latch it, or hold it to play it while held. SHIFT: triplets."},
@@ -810,8 +831,8 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"TAP TEMPO", "Tap the tempo; hold it and turn the ENCODER to set it. SHIFT: METRONOME and COUNT-IN."},
     {"PLAY", "Play from the top, with a bar of count-in when it's on and SEQ RECORD is armed. SHIFT: CONTINUE."},
     {"SAMPLE SELECT", "BROWSE the card's samples. SHIFT: save this track's sample."},
-    {"ERASE", "Hold it and tap a pad or turn a knob to clear or reset it. SHIFT: copy, then paste."},
-    {"SHIFT", "Hold it for what's printed under each control, and K1-K3's second set. SHIFT + ENCODER: the track. SHIFT + ENCODER PUSH: the MENU, or leave HELP."}};
+    {"ERASE", "Hold it and tap a pad or turn a knob to clear or reset it. SHIFT and ERASE: hold both and tap where a copy goes, or let go for a list."},
+    {"SHIFT", "Hold it for what's printed under each control, and K1-K3's second set. A dark button or pad does nothing on this track. SHIFT + ENCODER PUSH: the MENU, or leave HELP."}};
   if (id.size() == 2 && id[0] == 'B' && id[1] >= '1' && id[1] <= '3') {
     const std::string& b = base.b[static_cast<size_t>(id[1] - '1')];
     std::string key = b.size() > 3 && b.substr(b.size() - 3) == " ON" ? b.substr(0, b.size() - 3) : b;
@@ -869,10 +890,12 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
   std::array<PadLook, 16> L{};
   auto set = [&](int pad, uint32_t rgb, int tier) { L[static_cast<size_t>(pad - 1)] = {rgb, tier}; };
   const uint32_t tc = palette::kTrack[t_];
-  if (shift() && !(shift_turned_ && pads_play())) { for (int p = 1; p <= 16; ++p) set(p, kWhite, 1); return L; }
+  if (copying() && view_ != View::Step && view_ != View::Scene) { for (int t = 0; t < 4; ++t) set(t + 1, palette::kTrack[t], t == t_ ? 1 : 3); return L; }  // where a copy can go
+  if (shift() && !copying() && !(shift_turned_ && pads_play())) { for (int p = 1; p <= 16; ++p) { const int k = shift_pad_state(p); set(p, kWhite, k == 2 ? 3 : k); } return L; }  // bright: on. Dark: nothing to do on this track
   if (held_[static_cast<size_t>(Button::PadBank)]) { for (int t = 0; t < 4; ++t) { set(t + 1, palette::kTrack[t], t == t_ ? 3 : 1); if (view_ != View::Scene) set(t + 5, palette::kTrack[t], e_.on_other(t) ? 3 : e_.has_other(t) ? 2 : 1); } return L; }
   auto& tr = e_.track(t_);
-  switch (picking_scene() ? View::Scene : (view_ == View::Effects && !mod_steps_ && !fx_down_) || borrowed(now_) || writing() ? View::Sound : view_) {  // in EFFECTS the pads play, so they light the same
+  const auto lent = lending();
+  switch (picking_scene() ? View::Scene : lent ? *lent : (view_ == View::Effects && !mod_steps_ && !fx_down_) || borrowed(now_) || writing() ? View::Sound : view_) {  // in EFFECTS the pads play, so they light the same
     case View::Sound: {
       auto* s = tr.source();
       const bool chopped = chop_ && s && (s->id() == "sampler" || s->id() == "stretch");
@@ -1000,8 +1023,15 @@ void App::update_lights() {
   // TAP TEMPO blinks on the beat, but never more than 3 times a second (WCAG 2.3.1)
   bool beat = e_.playing() && e_.bpm() <= 180.0f && std::fmod(e_.beat(), 1.0) < 0.25;
   view_led(Button::TapTempo, beat);
-  led(Button::Loop, e_.capture_count() ? Level::Full : Level::Dim);  // lit: SEQ + LOOP has something to keep
+  led(Button::Loop, Level::Dim);
   for (Button b : {Button::PadBank, Button::Minus, Button::Plus, Button::Stop}) led(b, Level::Dim);
+  if (shift() && !copying()) {  // SHIFT held: bright is on, dim is there to use, dark does nothing on this track
+    for (const auto& b : surface::buttons()) {
+      if (b.id == Button::Shift || ((b.id == Button::SeqRecord || b.id == Button::SampleRecord) && sent_led_[static_cast<size_t>(b.id)] == Level::Full)) continue;  // red is only ever recording
+      const int k = shift_job_state(b.id);
+      led(b.id, k == 2 ? Level::Full : k == 1 ? Level::Dim : Level::Off);
+    }
+  }
   const int bank = view_ == View::Scene ? scene_bank_ : t_;  // PAD BANK A-D: the track; in SCENES, the scene bank
   if (sent_bank_ != bank + (view_ == View::Scene ? 100 : 0)) {
     for (int k = 0; k < 8; ++k) out_.write(surface::bank_light(k, k == bank ? Level::Full : Level::Off));
