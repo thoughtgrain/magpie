@@ -1,0 +1,45 @@
+# A piano. A felt hammer hits two or three strings that aren't quite in tune with each other, so a note falls
+# quickly while they pull together, and then hangs on quietly. Stiff strings also stretch their overtones: each
+# one is a little sharper than it should be. The numbers are measured from a Steinway. Nothing here is a recording.
+name   PIANO
+about  Hammers, strings and a big wooden board
+voices 6
+knob   HAMMER 0 to 100 start 50           # felt to hard: how many overtones
+knob   BODY   0 to 100 start 50           # how much of the wood
+knob   RING   20 to 300 start 100         # how long it rings, against the real one
+knob   KNOCK  0 to 100 start 40           # the hammer and the key
+knob   DETUNE 0 to 100 start 0            # an old piano nobody has tuned
+knob   WIDTH  0 to 100 start 50
+
+force  = 0.12 + 0.88 * hit
+stiff  = 0.00008 + note * 0.0000013                              # how much the overtones stretch
+drop   = 7.5 * (note / 55) ^ 0.66 * 100 / ring                   # dB a second: high strings die sooner
+fall   = decibels(0 - age * drop)
+hang   = decibels(0 - 14 - age * min(8, 3 + note / 120) * 100 / ring)
+
+# The first three overtones, which carry the note. Two strings each for the lowest, so they beat
+low    = limit((note / 95) ^ 4, 0.02, 1)                               # the board is too small for the deepest ones
+one    = (sine(note) * fall ^ 1.5 + sine(note * 1.0011) * hang) * low
+two    = (sine(note * 2 * (1 + stiff * 2)) * fall + sine(note * 2.0016) * hang) * limit(1.2 - note / 800, 0.12, 0.85)
+three  = sine(note * 3 * (1 + stiff * 4.5)) * (fall ^ 1.1 + hang * 0.5) * limit(0.6 - note / 1150, 0.04, 0.5)
+
+# All the ones above, in one sum: each is quieter than the one below by the same amount
+steps  = (note / 110) ^ 0.65 * (1.75 - hammer / 100) * (1.6 - 0.6 * hit) + age * 0.55   # dB between them. They go from the top down
+less   = decibels(0 - min(steps, 30))
+turn   = ramp(note * (1 + stiff * 96)) * 6.283185
+from   = ramp(note * 4 * (1 + stiff * 8)) * 6.283185
+rest   = (sin(from) - less * sin(from - turn)) / (1 - 2 * less * sin(turn + 1.570796) + less * less)
+above  = rest * (fall ^ 1.25 + hang * 0.35) * limit(0.24 * (110 / note) ^ 0.75, 0.012, 0.42) * (0.45 + hammer / 90) * (0.4 + 0.6 * hit)
+
+# The hammer landing, and the board answering
+tap    = bandpass(noise(), limit(note * 3, 350, 2600), 25) * 0.001 ^ (age / 0.035) * knock * 0.0035 * hit
+thud   = lowpass(noise(), 190) * 0.001 ^ (age / 0.11) * knock * 0.009 * hit
+string = one + two + three + above + tap
+board  = bandpass(string + thud, 115, 35) * 0.7 + bandpass(string + thud, 235, 30) * 0.6 + bandpass(string, 480, 25) * 0.35
+sum    = (string * 0.62 + board * body * 0.013 + thud * 0.4) * force * limit(age / 0.0012, 0, 1) * envelope(0, 1, 100, 130)
+
+# DETUNE: the same strings again, a moment later and drifting
+worn   = delay(sum, 0.011 + 0.0011 * sin(time * 3.1), 0) * detune / 100
+place  = limit((note - 260) / 1100, -0.3, 0.45) * width / 100     # low notes to the left, as you'd hear them sitting down
+left   = soft((sum + worn) * (1 - place)) * 0.7
+right  = soft((sum + worn * 0.7) * (1 + place)) * 0.7

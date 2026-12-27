@@ -4351,6 +4351,110 @@ set RELEASE 1600
 set LEVEL -2.5
 
 )PRESET",
+  R"PRESET(# PIANO: from a concert grand to a bar at closing time.
+from PIANO.SYN
+
+)PRESET"
+  R"PRESET(name GRAND PIANO
+is KEYS
+set HAMMER 50
+set BODY 50
+set RING 100
+set KNOCK 40
+set DETUNE 0
+set WIDTH 50
+
+)PRESET"
+  R"PRESET(name BALLAD GRAND
+is KEYS
+set HAMMER 30
+set BODY 62
+set RING 130
+set KNOCK 28
+set DETUNE 0
+set WIDTH 60
+
+)PRESET"
+  R"PRESET(name BRIGHT GRAND
+is KEYS
+set HAMMER 82
+set BODY 38
+set RING 95
+set KNOCK 50
+set DETUNE 0
+set WIDTH 60
+
+)PRESET"
+  R"PRESET(name CONCERT HALL
+is KEYS
+set HAMMER 58
+set BODY 55
+set RING 170
+set KNOCK 35
+set DETUNE 0
+set WIDTH 100
+
+)PRESET"
+  R"PRESET(name UPRIGHT PIANO
+is KEYS
+set HAMMER 56
+set BODY 78
+set RING 62
+set KNOCK 70
+set DETUNE 14
+set WIDTH 20
+
+)PRESET"
+  R"PRESET(name FELT PIANO
+is KEYS
+set HAMMER 4
+set BODY 72
+set RING 70
+set KNOCK 92
+set DETUNE 8
+set WIDTH 30
+
+)PRESET"
+  R"PRESET(name HONKY-TONK
+is KEYS
+set HAMMER 76
+set BODY 45
+set RING 60
+set KNOCK 65
+set DETUNE 100
+set WIDTH 35
+
+)PRESET"
+  R"PRESET(name OLD PARLOR
+is KEYS
+set HAMMER 42
+set BODY 85
+set RING 45
+set KNOCK 85
+set DETUNE 55
+set WIDTH 15
+
+)PRESET"
+  R"PRESET(name JAZZ CLUB
+is KEYS
+set HAMMER 62
+set BODY 60
+set RING 75
+set KNOCK 55
+set DETUNE 4
+set WIDTH 40
+
+)PRESET"
+  R"PRESET(name HOUSE STABS
+is KEYS
+set HAMMER 95
+set BODY 25
+set RING 40
+set KNOCK 55
+set DETUNE 10
+set WIDTH 45
+
+)PRESET",
   R"PRESET(# REEDS: a Wurlitzer, from soft to growling.
 from REEDS.SYN
 
@@ -10289,6 +10393,52 @@ plates = going * sin(turn + 1.570796) * (1.8 * at / near ^ 2 + 0.1 / near) * 1.3
 hammer = bandpass(noise(), 900, 20) * 0.001 ^ (age / 0.025) * hit * knock * 0.004
 wave   = 1 - trem * 0.0045 * (1 + sine(speed))
 out    = soft((plates / most ^ 0.62 + hammer) * 1.3) * wave * envelope(1, 1, 100, 70)
+)MODULE"},
+  {"piano.syn", R"MODULE(# A piano. A felt hammer hits two or three strings that aren't quite in tune with each other, so a note falls
+# quickly while they pull together, and then hangs on quietly. Stiff strings also stretch their overtones: each
+# one is a little sharper than it should be. The numbers are measured from a Steinway. Nothing here is a recording.
+name   PIANO
+about  Hammers, strings and a big wooden board
+voices 6
+knob   HAMMER 0 to 100 start 50           # felt to hard: how many overtones
+knob   BODY   0 to 100 start 50           # how much of the wood
+knob   RING   20 to 300 start 100         # how long it rings, against the real one
+knob   KNOCK  0 to 100 start 40           # the hammer and the key
+knob   DETUNE 0 to 100 start 0            # an old piano nobody has tuned
+knob   WIDTH  0 to 100 start 50
+
+force  = 0.12 + 0.88 * hit
+stiff  = 0.00008 + note * 0.0000013                              # how much the overtones stretch
+drop   = 7.5 * (note / 55) ^ 0.66 * 100 / ring                   # dB a second: high strings die sooner
+fall   = decibels(0 - age * drop)
+hang   = decibels(0 - 14 - age * min(8, 3 + note / 120) * 100 / ring)
+
+# The first three overtones, which carry the note. Two strings each for the lowest, so they beat
+low    = limit((note / 95) ^ 4, 0.02, 1)                               # the board is too small for the deepest ones
+one    = (sine(note) * fall ^ 1.5 + sine(note * 1.0011) * hang) * low
+two    = (sine(note * 2 * (1 + stiff * 2)) * fall + sine(note * 2.0016) * hang) * limit(1.2 - note / 800, 0.12, 0.85)
+three  = sine(note * 3 * (1 + stiff * 4.5)) * (fall ^ 1.1 + hang * 0.5) * limit(0.6 - note / 1150, 0.04, 0.5)
+
+# All the ones above, in one sum: each is quieter than the one below by the same amount
+steps  = (note / 110) ^ 0.65 * (1.75 - hammer / 100) * (1.6 - 0.6 * hit) + age * 0.55   # dB between them. They go from the top down
+less   = decibels(0 - min(steps, 30))
+turn   = ramp(note * (1 + stiff * 96)) * 6.283185
+from   = ramp(note * 4 * (1 + stiff * 8)) * 6.283185
+rest   = (sin(from) - less * sin(from - turn)) / (1 - 2 * less * sin(turn + 1.570796) + less * less)
+above  = rest * (fall ^ 1.25 + hang * 0.35) * limit(0.24 * (110 / note) ^ 0.75, 0.012, 0.42) * (0.45 + hammer / 90) * (0.4 + 0.6 * hit)
+
+# The hammer landing, and the board answering
+tap    = bandpass(noise(), limit(note * 3, 350, 2600), 25) * 0.001 ^ (age / 0.035) * knock * 0.0035 * hit
+thud   = lowpass(noise(), 190) * 0.001 ^ (age / 0.11) * knock * 0.009 * hit
+string = one + two + three + above + tap
+board  = bandpass(string + thud, 115, 35) * 0.7 + bandpass(string + thud, 235, 30) * 0.6 + bandpass(string, 480, 25) * 0.35
+sum    = (string * 0.62 + board * body * 0.013 + thud * 0.4) * force * limit(age / 0.0012, 0, 1) * envelope(0, 1, 100, 130)
+
+# DETUNE: the same strings again, a moment later and drifting
+worn   = delay(sum, 0.011 + 0.0011 * sin(time * 3.1), 0) * detune / 100
+place  = limit((note - 260) / 1100, -0.3, 0.45) * width / 100     # low notes to the left, as you'd hear them sitting down
+left   = soft((sum + worn) * (1 - place)) * 0.7
+right  = soft((sum + worn * 0.7) * (1 + place)) * 0.7
 )MODULE"},
   {"duckecho.efx", R"MODULE(# An echo that gets out of the way while you play, and comes up in the gaps.
 # How it's built: docs, chapter 18.
