@@ -348,6 +348,96 @@ set DAMP 65
 set WET 35
 
 )PRESET",
+  R"PRESET(# ANALOG
+from ANALOG
+
+)PRESET"
+  R"PRESET(name THREE KNOBS
+set TIME 1/8
+set FDBK 40
+set DRIVE 20
+set MOD 0
+set WET 30
+
+)PRESET"
+  R"PRESET(name DARK DUB
+set TIME 3/16
+set FDBK 68
+set DRIVE 45
+set TONE -35
+set MOD 15
+set RATE 0.3
+set WET 36
+
+)PRESET"
+  R"PRESET(name SLAP
+set TIME 1/32
+set FDBK 12
+set DRIVE 30
+set TONE 20
+set MOD 0
+set WET 34
+
+)PRESET"
+  R"PRESET(name CHORUS ECHO
+set TIME 1/8
+set FDBK 38
+set DRIVE 15
+set MOD 60
+set RATE 0.8
+set SPREAD WIDE
+set WET 34
+
+)PRESET"
+  R"PRESET(name SIDE TO SIDE
+set TIME 1/8
+set FDBK 55
+set DRIVE 25
+set TONE 10
+set MOD 20
+set SPREAD PING
+set WET 32
+
+)PRESET"
+  R"PRESET(name LONG AND DIM
+set TIME 1/4
+set FDBK 60
+set DRIVE 30
+set TONE -10
+set MOD 30
+set RATE 0.2
+set SPREAD WIDE
+set WET 32
+
+)PRESET"
+  R"PRESET(name SEASICK
+set TIME 3/16
+set FDBK 50
+set DRIVE 30
+set MOD 100
+set RATE 2.5
+set WET 38
+
+)PRESET"
+  R"PRESET(name PUSHED HARD
+set TIME 1/8
+set FDBK 60
+set DRIVE 90
+set TONE 15
+set MOD 10
+set WET 34
+
+)PRESET"
+  R"PRESET(name RUNS AWAY
+set TIME 3/16
+set FDBK 96
+set DRIVE 60
+set TONE -20
+set MOD 20
+set RATE 0.4
+set WET 28
+
+)PRESET",
   R"PRESET(# CHORUS
 from CHORUS
 
@@ -2267,6 +2357,85 @@ set WET 30
   R"PRESET(name LOW GROWL
 set SHIFT -12
 set WET 40
+
+)PRESET",
+  R"PRESET(# SPRING
+from SPRING
+
+)PRESET"
+  R"PRESET(name AMP TANK
+set DECAY 2.0
+set TENSION 50
+set CHIRP 60
+set DAMP 30
+set DRIVE 10
+set WET 28
+
+)PRESET"
+  R"PRESET(name SURF
+set DECAY 3.2
+set TENSION 40
+set CHIRP 85
+set DAMP 10
+set DRIVE 35
+set WIDTH 60
+set WET 40
+
+)PRESET"
+  R"PRESET(name SNARE SPLASH
+set DECAY 1.2
+set TENSION 70
+set CHIRP 70
+set DAMP 15
+set DRIVE 25
+set WET 30
+
+)PRESET"
+  R"PRESET(name DUB TANK
+set DECAY 4.0
+set TENSION 30
+set CHIRP 75
+set DAMP 35
+set DRIVE 30
+set WIDTH 100
+set WET 38
+
+)PRESET"
+  R"PRESET(name SMALL AND TIGHT
+set DECAY 0.7
+set TENSION 90
+set CHIRP 40
+set DAMP 25
+set WET 24
+
+)PRESET"
+  R"PRESET(name LOOSE COILS
+set DECAY 3.0
+set TENSION 5
+set CHIRP 95
+set DAMP 25
+set DRIVE 15
+set WIDTH 100
+set WET 36
+
+)PRESET"
+  R"PRESET(name WARM ORGAN
+set DECAY 2.4
+set TENSION 55
+set CHIRP 45
+set DAMP 60
+set PRE DLY 12
+set WET 26
+
+)PRESET"
+  R"PRESET(name ALL SPRING
+set DECAY 2.6
+set TENSION 35
+set CHIRP 80
+set DAMP 15
+set DRIVE 20
+set WIDTH 100
+set WET 85
 
 )PRESET",
   R"PRESET(# TAPE DLY

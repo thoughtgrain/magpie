@@ -1769,7 +1769,7 @@ void Engine::set_lane(Track& tr, const std::vector<SceneDevice>& want) {
 
 // Effects that go on sounding after the music stops. The rest would only add their own noise.
 static bool rings(std::string_view id) {
-  for (const char* x : {"echo", "resonator", "delay", "tapedly", "room", "plate", "reverb", "ambient", "comb"}) if (id == x) return true;
+  for (const char* x : {"echo", "resonator", "delay", "tapedly", "analog", "spring", "room", "plate", "reverb", "ambient", "comb"}) if (id == x) return true;
   if (const auto* m = modules::Library::get().find(id)) return !m->synth && (m->delays > 0 || m->halls > 0);
   return false;
 }

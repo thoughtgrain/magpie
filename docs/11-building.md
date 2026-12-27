@@ -120,7 +120,7 @@ The slow part is a matrix of every knob and pad on every engine, so it's cut up 
 
 ### The source tree
 
-MAGPIE is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits 11 devices and 23 effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. The whole design is built; the table is in [`firmware/README.md`](../firmware/README.md#how-its-built).
+MAGPIE is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits 11 devices and 25 effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. The whole design is built; the table is in [`firmware/README.md`](../firmware/README.md#how-its-built).
 
 The parts that matter for the design:
 
@@ -154,7 +154,7 @@ All of these are built, and it runs on a real unit.
 | **M2 · The lane** | GRAINS, RESONATOR, DRIVE, ECHO; reorder and bypass; the budget and a measured DSP meter | built |
 | **M3 · Views** | 128 scenes with the fader morph, Mix with routing, Perform, Mod | built |
 | **M4 · Instruments** | STRIKE, LATTICE, APX, Keys, Step | built |
-| **M5 · The rest** | 23 inserts, WAVETABLE, SWARM, STRETCH, HELP, projects, main recording, TEMP, copy and paste, undo | built |
+| **M5 · The rest** | 25 inserts, WAVETABLE, SWARM, STRETCH, HELP, projects, main recording, TEMP, copy and paste, undo | built |
 | **M6 · Stock parity** | The interaction redesign on the stock grammar, EMPTY tracks, external MIDI (notes, pressure, CCs, MIDI LEARN, program change, clock in and out, thru), MIDI CONFIG, INPUT CONFIG, METRONOME, COUNT-IN, CONTINUE, RECALL, FLEX BEAT, 16 LEVELS TYPE, CHOP NOTE ON, REC QUANTIZE, TIME CORRECT, WARP, takeover, the MENU and pad-free paths | built |
 | **M7 · Hands and songs** | TOUCH (force, hold and pressure on STRIKE and the synths), TAPE, scenes that hold steps and tapes, SONG with bars and an end, scenes and song saved with the project, undo for takes, MTC and position-locked sync | built |
 | **M8 · Sections** | Engines, effects, modulators and samples per scene, 2ND (a second sound that comes in on a hold or a lean), pressure in steps, takes as long as they're played, 8-bar patterns | built |
