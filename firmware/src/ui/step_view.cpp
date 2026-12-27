@@ -922,14 +922,14 @@ void App::step_model(screen::Model& m) {
   if (step_more_ == 2) {  // the step's note from start to end, and how hard it's leaned on
     fill_six(m, {cell("PRESS", st.lean ? std::to_string(st.lean) : "OFF", static_cast<float>(st.lean) / 100), cell("SHAPE", engine::kLeans[std::clamp(st.lean_shape, 0, engine::kLeanCount - 1)], -1),
                  cell("LENGTH", length_text(st), static_cast<float>(st.gate) / (engine::kGateCount - 1)),
-                 strike || src->id() == "stretch" ? screen::Cell{} : cell("TRANSPOSE", all_as_one().on ? "~" + note_name(static_cast<int>(std::lround(row_pitch()))) : "—", std::clamp((row_pitch() - (src->tuning() >= 0 ? -12.0f : 36.0f)) / 48.0f, 0.0f, 1.0f))}, 0);
+                 strike || src->id() == "stretch" ? screen::Cell{} : cell("TUNE ALL", all_as_one().on ? "~" + note_name(static_cast<int>(std::lround(row_pitch()))) : "—", std::clamp((row_pitch() - (src->tuning() >= 0 ? -12.0f : 36.0f)) / 48.0f, 0.0f, 1.0f))}, 0);
     blank({0, 1, 2});
     m.vis = screen::Model::Vis::Press;
     for (size_t i = 0; i < m.dv.wave.size(); ++i) m.dv.wave[i] = st.on ? st.pressure(static_cast<float>(i) / static_cast<float>(m.dv.wave.size() - 1)) : 0;
     const double len = static_cast<double>(st.steps());
     m.index = static_cast<int>(std::ceil(len));
     m.visual_big = (all ? std::string("ALL STEPS") : "STEP " + std::to_string(shown + 1)) + " · " + (!st.on ? "OFF" : st.lean == 0 ? "NO PRESSURE" : strike && len <= 1 ? "A TAP: TOO SHORT TO LEAN" : "PRESSURE OVER " + length_text(st) + (len > 1 ? " STEPS" : " STEP"));
-    if (at < 0) m.acts_wide = "ENCODER: STEP · OR SEQ RECORD AND LEAN";
+    if (at < 0) m.acts_wide = all ? "K1: PRESSURE · SHIFT + K1: TUNE EVERY NOTE" : "ENCODER: STEP · OR SEQ RECORD AND LEAN";
     return;
   }
   fill_six(m, six, 0);
