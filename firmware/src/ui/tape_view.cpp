@@ -17,8 +17,8 @@
 namespace magpie {
 
 namespace {
-std::string bars_text(double beats) {
-  const int b = static_cast<int>(std::lround(beats / 4));
+std::string bars_text(double beats, double bar) {
+  const int b = static_cast<int>(std::lround(beats / bar));
   return std::to_string(b) + (b == 1 ? " BAR" : " BARS");
 }
 }  // namespace
@@ -46,7 +46,7 @@ void App::press_tape(bool back_to_sound) {
   const int layers = e_.track(t).tape.layers;
   g.unlock();
   if (back_to_sound) set_view(View::Sound);
-  const std::string what = "PRESSED " + bars_text(p.beats) + (layers > 1 ? " · LAYER " + std::to_string(layers) : "");
+  const std::string what = "PRESSED " + bars_text(p.beats, e_.bar()) + (layers > 1 ? " · LAYER " + std::to_string(layers) : "");
   if (view_ == View::Record) say(what + " · THE STEPS ARE ON THE TAPE NOW · B2 LIFT BRINGS THEM BACK", 2600);
   else say(what + " · PLAY OVER IT · LOOP SHOWS THE TAPE", 2600);
 }
@@ -81,14 +81,15 @@ void App::load_to(const std::string& path) {
   }
   size_t used;
   float bpm;
-  { auto g = e_.lock(); used = files::memory_in_use(e_); bpm = e_.bpm(); }
+  double bar;
+  { auto g = e_.lock(); used = files::memory_in_use(e_); bpm = e_.bpm(); bar = e_.bar(); }
   auto got = files::prepare_sample(path, false, files::kMemoryBudget > used ? files::kMemoryBudget - used : 0, 0);
   auto g = e_.lock();
   if (!got.sample) { say("LOAD FAILED: " + got.error, 2500); return; }
   const double secs = static_cast<double>(got.sample->frames()) / dsp::kSr;
-  const int bars = engine::bars_for_file(secs, bpm);
+  const int bars = engine::bars_for_file(secs, bpm, bar);
   e_.load_tape(t, got.sample, bars);
-  const double st = 12.0 * std::log2(secs / (bars * 240.0 / static_cast<double>(bpm)));  // like tape: fitting it changes the pitch
+  const double st = 12.0 * std::log2(secs / (bars * 60.0 * bar / static_cast<double>(bpm)));  // like tape: fitting it changes the pitch
   char b[80];
   std::snprintf(b, sizeof b, "TAPE · %s · %d BAR%s%s", name.c_str(), bars, bars == 1 ? "" : "S", std::fabs(st) < 0.05 ? "" : (st > 0 ? " · PITCH +" : " · PITCH "));
   std::string m = b;
@@ -114,11 +115,11 @@ void App::tape_model(screen::Model& m) {
   m.device = "TRACK " + std::to_string(t_ + 1) + (s ? " · " + std::string(s->spec().name) : "");
   m.b = {tr.mix.monitor ? "MONITOR ON" : "MONITOR", tp.empty() && !tp.was ? "—" : "LIFT", shift() && !tp.empty() ? "TO KIT" : "PRESS"};
   m.b_on = tr.mix.monitor ? 0 : -1;
-  const auto bars = bars_text(e_.press_beats(t_));
+  const auto bars = bars_text(e_.press_beats(t_), e_.bar());
   if (tp.empty()) {
     m.vis = screen::Model::Vis::Text;
     m.visual_big = s && s->recording() ? "RECORDING" : "THE TAPE IS EMPTY";
-    m.visual_lines = {"PRESS turns what this track just played", "into a loop, and frees it for a new sound:", "the last " + std::to_string(static_cast<int>(std::lround(e_.press_beats(t_) / 4))) + " bars become this track's loop."};
+    m.visual_lines = {"PRESS turns what this track just played", "into a loop, and frees it for a new sound:", "the last " + std::to_string(static_cast<int>(std::lround(e_.press_beats(t_) / e_.bar()))) + " bars become this track's loop."};
   } else {
     if (wave_of_ != tp.audio.get()) {  // the peaks, once per tape
       wave_of_ = tp.audio.get();
@@ -133,8 +134,8 @@ void App::tape_model(screen::Model& m) {
     m.vis = screen::Model::Vis::Tape;
     m.dv.wave = wave_;
     m.dv.mark[0] = static_cast<float>(tp.at);
-    m.index = static_cast<int>(std::lround(tp.beats / 4));
-    m.visual_big = "TAPE · " + bars_text(tp.beats) + " · " + std::to_string(tp.layers) + (tp.layers == 1 ? " LAYER" : " LAYERS");
+    m.index = static_cast<int>(std::lround(tp.beats / e_.bar()));
+    m.visual_big = "TAPE · " + bars_text(tp.beats, e_.bar()) + " · " + std::to_string(tp.layers) + (tp.layers == 1 ? " LAYER" : " LAYERS");
   }
   const int lv = static_cast<int>(std::lround(tp.level * 100));
   const int bi = e_.press_bars == 0 ? 0 : e_.press_bars == 1 ? 1 : e_.press_bars == 2 ? 2 : e_.press_bars == 4 ? 3 : 4;

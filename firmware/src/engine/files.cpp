@@ -462,11 +462,12 @@ Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once) {
   };
   std::ostringstream o;
   {
+    int meter;
     float bpm, main_db, main_comp, main_limit;
     dsp::MainTone tone;
     std::string tone_name;
-    { auto g = e.lock(); bpm = e.bpm(); main_db = e.main_db; main_comp = e.main_comp; main_limit = e.main_limit; tone = e.main_tone; tone_name = e.main_name; }
-    o << "magpie 4\nbpm " << bpm << "\nmain " << main_db << " " << main_comp << " " << main_limit << "\ntone";
+    { auto g = e.lock(); bpm = e.bpm(); meter = e.meter(); main_db = e.main_db; main_comp = e.main_comp; main_limit = e.main_limit; tone = e.main_tone; tone_name = e.main_name; }
+    o << "magpie 4\nbpm " << bpm << (meter ? "\nmeter " + std::to_string(meter) : "") << "\nmain " << main_db << " " << main_comp << " " << main_limit << "\ntone";
     for (float x : tone.eq) o << " " << x;
     o << " " << tone.amount << " " << tone.bass << " " << tone.width << " " << tone.warmth << " " << tone_name << "\nott " << tone.ott << " " << tone.ott_time << " " << tone.ott_color << "\n";
   o << "scales 2\n";
@@ -657,12 +658,14 @@ bool load_project(engine::Engine& e, const std::string& name, std::string* error
   { auto pads = engine::Engine::make_pads(0); e.swap_pads(pads); }  // what they all played before there was a choice
   e.song.clear(); e.song_on = false; e.key_root = -1;
   e.forget_others();
+  e.set_meter(0);
   for (int k = 0; k < engine::kTracks; ++k) { e.track(k).pattern = engine::Pattern{}; e.track(k).scale = -1; e.track(k).rec_from = engine::kFromInput; e.track(k).open = false; e.track(k).home = -1; e.track(k).lean.fill(0); e.track(k).mods[engine::kLeanMod] = engine::fresh_mods()[engine::kLeanMod]; e.track(k).arp = engine::Arp{}; e.track(k).gen = engine::Gen{}; e.clear_tape(k); e.track(k).tape.was = nullptr; e.track(k).under.clear(); }
   while (std::getline(f, line)) {
     std::istringstream in(line);
     std::string key;
     in >> key;
     if (key == "bpm") { float b; in >> b; e.set_bpm(b); }
+    else if (key == "meter") { int v = 0; in >> v; e.set_meter(v); }
     else if (key == "main") { in >> e.main_db >> e.main_comp; float x; e.main_limit = in >> x && std::isfinite(x) ? std::clamp(x, 0.0f, 1.0f) : 1.0f; }  // from before there was a LIMIT: it was always rounding, so it opens sounding the same
     else if (key == "ott") {
       float a, time, c;

@@ -760,10 +760,11 @@ void App::step_minus_plus(int dir) {
   auto& pat = e_.track(t_).pattern;
   const int len = pat.length, pages = std::max(1, (len + engine::kPageSteps - 1) / engine::kPageSteps);
   const int to = std::clamp(step_page_ + dir, 0, pages - 1);
-  if (dir < 0 && erase_) {  // ERASE + -: the last sixteen come off
-    if (len <= engine::kPageSteps) { say("16 STEPS OR FEWER: NOTHING TO TAKE OFF"); return; }
+  const int per = e_.bar() == 4 ? engine::kPageSteps : std::clamp(static_cast<int>(std::lround(e_.bar() / static_cast<double>(pat.step_beats()))), 1, engine::kSteps);  // sixteen at a time, or a bar of a METER that isn't 4/4
+  if (dir < 0 && erase_) {  // ERASE + -: the last of them come off
+    if (len <= per) { say(per == engine::kPageSteps ? "16 STEPS OR FEWER: NOTHING TO TAKE OFF" : "A BAR OR LESS: NOTHING TO TAKE OFF"); return; }
     keep_steps("LENGTH");
-    pat.length = (len - 1) / engine::kPageSteps * engine::kPageSteps;
+    pat.length = (len - 1) / per * per;
     step_sel_ = std::min(step_sel_, pat.length - 1);
     step_page_ = std::min(step_page_, (pat.length - 1) / engine::kPageSteps);
     say(std::to_string(pat.length) + " STEPS NOW · SHIFT + − UNDOES", 1500);
@@ -772,11 +773,11 @@ void App::step_minus_plus(int dir) {
   if (to == step_page_) {
     if (dir < 0) { say("THE FIRST STEPS", 900); return; }
     if (len >= engine::kSteps) { say(std::to_string(engine::kSteps) + " STEPS IS THE LONGEST", 1200); return; }
-    if (!longer_ask_) { longer_ask_ = true; say("THESE ARE THE LAST · + AGAIN ADDS 16 STEPS", 3000); return; }  // the question waits: nothing here has to be quick
+    if (!longer_ask_) { longer_ask_ = true; say("THESE ARE THE LAST · + AGAIN ADDS " + (per == engine::kPageSteps ? std::string("16") : "A BAR: " + std::to_string(per)) + " STEPS", 3000); return; }  // the question waits: nothing here has to be quick
     longer_ask_ = false;
     keep_steps("LENGTH");
-    pat.length = std::min(engine::kSteps, pages * engine::kPageSteps + engine::kPageSteps);
-    step_page_ = pages;
+    pat.length = std::min(engine::kSteps, per == engine::kPageSteps ? pages * engine::kPageSteps + engine::kPageSteps : (len + per - 1) / per * per + per);
+    step_page_ = per == engine::kPageSteps ? pages : (pat.length - 1) / engine::kPageSteps;
     if (held_step_ >= 0) held_edited_ = true;
     else { step_sel_ = step_page_ * engine::kPageSteps; for (auto& k : knob_) k = Pickup{}; }
     say(std::to_string(pat.length) + " STEPS NOW", 1200);
@@ -822,7 +823,7 @@ void App::step_model(screen::Model& m) {
   const bool by_step = writing() && !e_.playing();
   const int shown = shown_step();
   char bars[24];
-  { const double n = pat.length * pat.step_beats() / 4.0; std::snprintf(bars, sizeof bars, std::fabs(n - std::round(n)) < 0.01 ? "%.0f BAR%s" : "%.2f BAR%s", n, n == 1 ? "" : "S"); }
+  { const double n = static_cast<double>(pat.length) * static_cast<double>(pat.step_beats()) / e_.bar(); std::snprintf(bars, sizeof bars, std::fabs(n - std::round(n)) < 0.01 ? "%.0f BAR%s" : "%.2f BAR%s", n, n == 1 ? "" : "S"); }
   m.device = whole_thing ? bars : all ? (strike ? drum : "NOTES") : one ? (by_step && held_step_ < 0 ? "NEXT" : step_text(looking)) : sound;  // which tab it is, the tabs say
   m.page = step_note_ ? std::to_string(step_more_ + 1) + "/3" : std::to_string(pg_now + 1) + "/" + std::to_string(n_pages);
   const bool sh = shift();

@@ -61,6 +61,7 @@ std::string item_text(const screen::Model& m) {
   std::string s = in_words(m.items[i]);
   if (i < m.notes.size() && !m.notes[i].empty()) s += ", " + in_words(m.notes[i]);
   if (i < m.flags.size() && (m.flags[i] & 2)) s += ", not enough D S P";
+  if (m.vis == screen::Model::Vis::List && i < m.flags.size() && (m.flags[i] & 4)) s += ", favorite";
   return s + ", " + std::to_string(i + 1) + " of " + std::to_string(m.items.size());
 }
 std::string page_text(const std::string& p) {

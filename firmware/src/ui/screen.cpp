@@ -411,6 +411,11 @@ void lane_boxes(Canvas& c, const Model& m) {
   }
 }
 
+void star(Canvas& c, int x, int y, uint32_t ink) {  // a favorite
+  static constexpr const char* kStar[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..#####..", ".###.###.", ".#.....#."};
+  for (int r = 0; r < 9; ++r) for (int k = 0; k < 9; ++k) if (kStar[r][k] == '#') c.fill({x + k, y + r, 1, 1}, ink);
+}
+
 void list(Canvas& c, const Model& m) {
   const int rh = 16, rows = std::clamp((kParamsY - kVy) / rh, 1, 5);  // four with the chain above it: a fifth would be under the settings
   int n = static_cast<int>(m.items.size());
@@ -422,7 +427,9 @@ void list(Canvas& c, const Model& m) {
     bool on = i == m.index, off = f & 2;
     if (on) c.fill({kVx - 4, y, kVw + 8, rh}, P::kInk);
     std::string label = fit(m.items[static_cast<size_t>(i)], 28) + ((f & 1) ? " <" : "");
-    text::draw(c, kVx, y, label, on ? P::kBg : (off ? P::kDim : P::kInk), Font::Label);
+    const int dent = (f & 4) ? 13 : 0;
+    if (dent) star(c, kVx, y + 3, on ? P::kBg : P::kInk);
+    text::draw(c, kVx + dent, y, label, on ? P::kBg : (off ? P::kDim : P::kInk), Font::Label);
     if (i < static_cast<int>(m.notes.size())) {
       std::string note = fit(m.notes[static_cast<size_t>(i)], 10);
       text::draw(c, kVx + kVw - text::width(Font::Label, note), y, note, on ? P::kBg : P::kDim, Font::Label);
@@ -945,7 +952,9 @@ void large_list(Canvas& c, const Model& m) {
     const uint32_t ink = on ? P::kBg : no ? P::kDim : P::kInk;
     const std::string note = i < m.notes.size() ? m.notes[i] : "";
     const int nw = text::width(Font::Label, note), room = (display::kWidth - 24 - (nw ? nw + 8 : 0)) / text::cell_width(Font::Value);
-    text::draw(c, 12, y + 6, fit(m.items[i], room), ink, Font::Value);
+    const bool fav = i < m.flags.size() && (m.flags[i] & 4);
+    if (fav) star(c, 12, y + 12, ink);
+    text::draw(c, fav ? 27 : 12, y + 6, fit(m.items[i], fav ? room - 1 : room), ink, Font::Value);
     text::draw(c, display::kWidth - 12 - nw, y + 10, note, ink, Font::Label);
   }
 }

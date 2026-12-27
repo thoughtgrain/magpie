@@ -45,7 +45,7 @@ const std::vector<MenuGroup>& menu() {
       {"SAMPLES AND TAPE", "RECORDING", {{"RECALL", "S+SMP REC", 105}, {"RESAMPLE", "S+PAD 11", 11}, {"TRIM", "S+PAD 13", 13}, {"REVERSE", "S+LOOP", 159}, {"SAVE THE SAMPLE", "S+SMP SEL", 160},
           {"PRESS TO TAPE", "LOOP x2", 109}, {"LIFT FROM TAPE", "SMP REC,B2", 110}, {"TAPE TO KIT", "RECORD,S+B3", 132}}},
       {"MIX", "THE WHOLE SONG", {{"EQ: THE WHOLE MIX", "MUTE, B2x2", 128}, {"MAIN PRESETS", "MUTE, B2, B3", 129}, {"MAIN COMPRESSOR", "S+PAD 5", 5}, {"OTT", "MUTE, B2x3", 130}}},
-      {"SETTINGS", "KEPT ON THE CARD", {{"TEXT AND TOUCH", "SCREEN, PADS", 121}, {"METRONOME", "S+TAP", 103}, {"RECORDING", "LENGTH, STEMS", 141}, {"FADER", "EACH SCREEN", 142}, {"INPUT CONFIG", "S+SAMPLE", 102},
+      {"SETTINGS", "KEPT ON THE CARD", {{"TEXT AND TOUCH", "SCREEN, PADS", 121}, {"METRONOME", "S+TAP", 103}, {"METER: 3/4, 7/8", "S+TAP", 162}, {"RECORDING", "LENGTH, STEMS", 141}, {"FADER", "EACH SCREEN", 142}, {"INPUT CONFIG", "S+SAMPLE", 102},
           {"MIDI CONFIG", "S+PAD 8", 101}}},
       {"SYSTEM", "CARD, POWER", {{"READ MODULES AGAIN", "", 115}, {"MEASURE DSP", "", 120}, {"BACK TO AKAI'S OS", "HOLD S+STOP", 116}, {"SWITCH OFF", "POWER", 135}}},
   };
@@ -136,6 +136,9 @@ std::vector<App::Setting> App::settings(Page p) {  // engine lock held
       for (int l = 0; l <= 10; ++l) lv.push_back(std::to_string(l * 10) + "%");
       choice("LEVEL", lv, [this] { return static_cast<int>(std::lround(e_.metro_level * 10)); }, [this](int v) { e_.metro_level = static_cast<float>(v) / 10.0f; });
       choice("COUNT-IN", {"OFF", "1 BAR"}, [this] { return count_in_ ? 1 : 0; }, [this](int v) { count_in_ = v; });
+      std::vector<std::string> meters;
+      for (const auto& mt : engine::kMeters) meters.push_back(mt.name);
+      choice("METER", meters, [this] { return e_.meter(); }, [this](int v) { e_.set_meter(v); });
       break;
     }
   }
@@ -239,6 +242,7 @@ void App::menu_do(int code) {
     case 101: open_settings(Page::Midi); break;
     case 102: open_settings(Page::Input); break;
     case 103: open_settings(Page::Metronome); break;
+    case 162: { open_settings(Page::Metronome); auto g = e_.lock(); list_.index = 3; break; }  // METER
     case 121: open_settings(Page::Ease); break;
     case 141: open_settings(Page::Record); break;
     case 142: open_settings(Page::Fader); break;
@@ -354,6 +358,7 @@ void App::save_settings() {  // engine lock held
   o << "newtracks " << engine::Engine::classic_tracks << '\n';
   o << "ease " << large_ << ' ' << pad_touch_ << '\n';
   o << "hands " << tap_shift_ << ' ' << full_level_ << ' ' << step_rows_ << '\n';
+  o << "hear " << e_.preview_level << '\n';
   o << "speak " << midi_.speak << '\n';
   o << "fader"; for (auto j : fader_jobs_) o << ' ' << static_cast<int>(j);
   o << "\nskip " << write_skip_ << '\n';
@@ -380,6 +385,7 @@ void App::load_settings() {
     if (key == "midi" || key == "port" || key == "learn") midi_.from_text(line);
     else if (key == "takeover2") { int a = 0, b = 0; if (ls >> a >> b) { take_knobs_ = static_cast<Takeover>(std::clamp(a, 0, 2)); take_fader_ = static_cast<Takeover>(std::clamp(b, 0, 2)); } }
     else if (key == "takeover") { int a = 0, b = 0; if (ls >> a >> b) { if (a > 0) take_knobs_ = static_cast<Takeover>(std::min(a, 2)); if (b > 0) take_fader_ = static_cast<Takeover>(std::min(b, 2)); } }  // before SCALED was the default, 0 only meant nobody had chosen
+    else if (key == "hear") { float v; if (ls >> v && std::isfinite(v)) e_.preview_level = std::clamp(v, 0.0f, 1.0f); }
     else if (key == "metronome") { int on = 0, ci = 0, rq = 1; float lv = 0.5f; if (ls >> on >> lv >> ci >> rq) { e_.metronome = on; e_.metro_level = std::clamp(lv, 0.0f, 1.0f); count_in_ = ci; e_.rec_quantize = rq; int len = 0; if (ls >> len) e_.rec_length = std::clamp(len, 0, 2); int st = 0; if (ls >> st) stems_on_ = std::clamp(st, 0, 2); int fo = 3; if (ls >> fo) follow_ = std::clamp(fo, 0, 4); } }
     else if (key == "newtracks") { int c = 0; if (ls >> c) engine::Engine::classic_tracks = c; }
     else if (key == "ease") { int big = 0, feel = 1; if (ls >> big >> feel) { large_ = big; pad_touch_ = std::clamp(feel, 0, 2); } }

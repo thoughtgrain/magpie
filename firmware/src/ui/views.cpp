@@ -73,15 +73,18 @@ void App::set_scale(int i) {  // engine lock held
 void App::loop_level(int p) {
   auto* s = e_.track(t_).source();
   auto& was = loop_was_[static_cast<size_t>(t_)];
-  const int sp = params::param_index(s->spec(), "SPEED"), lv = params::param_index(s->spec(), "LEVEL");
-  if (sp < 0 || lv < 0) return;
-  if (was.d != s) was = LoopWas{s, s->get(sp), s->get(lv), 0};
+  const int sp = params::param_index(s->spec(), "SPEED"), lv = params::param_index(s->spec(), "LEVEL"), hc = params::param_index(s->spec(), "HIGH CUT");
+  if (sp < 0 || lv < 0 || hc < 0) return;
+  if (was.d != s) was = LoopWas{s, s->get(sp), s->get(lv), s->get(hc), 0};
   was.pad = p;
   char b[32];
   if (levels_type_ == 1) {
     const float db = params::to_real(s->spec().params[lv], was.level) + 20.0f * std::log10(static_cast<float>(p) / 16.0f);
     s->set(lv, params::to_norm(s->spec().params[lv], db));
     std::snprintf(b, sizeof b, "LEVEL %d/16", p);
+  } else if (levels_type_ == 3) {
+    s->set(hc, was.cut * static_cast<float>(p - 1) / 15.0f);
+    std::snprintf(b, sizeof b, "FILTER %d/16", p);
   } else {
     const int from = p - 8;
     const int semis = levels_type_ == 2 ? from : 12 * keys_oct_ + dsp::scale_note(e_.track(t_).scale_now(), -1, from);
@@ -99,6 +102,7 @@ void App::end_loop_levels() {  // engine lock held
     if (was.d && was.d == s) {
       s->set(params::param_index(s->spec(), "SPEED"), was.speed);
       s->set(params::param_index(s->spec(), "LEVEL"), was.level);
+      s->set(params::param_index(s->spec(), "HIGH CUT"), was.cut);
     }
     was = LoopWas{};
   }
@@ -143,8 +147,10 @@ void App::sound_pad(int p, bool down, float vel) {
     return;
   }
   int note = keys_note(p);
-  if (levels_ && levels_type_ > 0 && s->id() != "strike") {  // 16 LEVELS VELOCITY or TUNE: one note, sixteen ways
+  if (levels_ && levels_type_ > 0 && s->id() != "strike") {  // 16 LEVELS VELOCITY, TUNE or FILTER: one note, sixteen ways
     const int base = last_key_note_ != -9999 && last_key_note_ != engine::kNoNote ? last_key_note_ : keys_note(1);
+    if (levels_type_ == 3) { filter_hit(p, base, vel); held_notes_[i] = base; held_vel_[i] = vel; return; }
+    if (levels_type_ == 1) end_tuned();  // FILTER's last pad doesn't stay for these
     if (levels_type_ == 2 && s->counts_pieces()) { tune_hit(p - 9, base, vel); held_notes_[i] = base; held_vel_[i] = vel; return; }  // note + 1 is the next piece
     if (levels_type_ == 1) { note = base; vel = static_cast<float>(p) / 16.0f; }
     else note = base + (p - 9);
@@ -153,9 +159,9 @@ void App::sound_pad(int p, bool down, float vel) {
     last_key_text_ = levels_type_ == 1 ? "VELOCITY " + std::to_string(static_cast<int>(vel * 127)) : "TUNE " + std::string(p - 9 >= 0 ? "+" : "") + std::to_string(p - 9);
     return;
   }
-  if (levels_ && levels_type_ == 2 && s->id() == "strike") {  // the last drum at sixteen pitches
+  if (levels_ && levels_type_ >= 2 && s->id() == "strike") {  // the last drum at sixteen pitches, or sixteen brightnesses
     const int drum = last_key_note_ != -9999 && last_key_note_ != engine::kNoNote ? ((last_key_note_ % 8) + 8) % 8 : 0;
-    tune_hit(p - 9, drum, vel);
+    if (levels_type_ == 3) filter_hit(p, drum, vel); else tune_hit(p - 9, drum, vel);
     held_notes_[i] = drum; held_vel_[i] = vel;
     return;
   }
@@ -187,13 +193,31 @@ void App::tune_hit(int semis, int note, float vel) {  // engine lock held
   if (st) st->select(note);
   const int k = params::param_index(s->spec(), st ? "TUNE" : "PITCH"), voice = st ? note : -1;
   if (k < 0) { play_note(note, vel); return; }
-  if (tuned_.d != s || tuned_.param != k || tuned_.voice != voice) { end_tuned(); if (st) st->select(note); tuned_ = Tuned{s, k, voice, s->get(k), s->get(k)}; }
   const auto& p = s->spec().params[k];
-  tuned_.now = semis ? params::to_norm(p, std::clamp(params::to_real(p, tuned_.was) + static_cast<float>(semis), p.lo, p.hi)) : tuned_.was;
-  s->set(k, tuned_.now);
-  play_note(note, vel);
-  if (const int at = e_.recorded_step(t_, note); at >= 0 && semis) e_.track(t_).pattern.set_lock(at, 0, k, voice, tuned_.now);
+  const float from = tuned_.d == s && tuned_.param == k && tuned_.voice == voice ? tuned_.was : s->get(k);
+  level_hit(k, voice, semis ? params::to_norm(p, std::clamp(params::to_real(p, from) + static_cast<float>(semis), p.lo, p.hi)) : from, note, vel);
   last_key_text_ = (st ? std::string(params::kStrikeVoices[note].name) : "PIECE " + std::to_string(note + 1)) + " · TUNE " + (semis >= 0 ? "+" : "") + std::to_string(semis);
+}
+// FILTER: the same note at sixteen brightnesses. It's the sound's own HIGH CUT, which every engine has. Pad 16 is where
+// it's set now, and each one down closes it further.
+void App::filter_hit(int p, int note, float vel) {  // engine lock held
+  auto* s = e_.track(t_).source();
+  auto* st = dynamic_cast<dsp::Strike*>(s);
+  if (st) st->select(note);
+  const int k = params::param_index(s->spec(), "HIGH CUT"), voice = st ? note : -1;
+  if (k < 0) { play_note(note, vel); last_key_text_ = "NO FILTER ON THIS SOUND"; return; }
+  const float from = tuned_.d == s && tuned_.param == k && tuned_.voice == voice ? tuned_.was : s->get(k);
+  level_hit(k, voice, from * static_cast<float>(p - 1) / 15.0f, note, vel);
+  last_key_text_ = (st ? std::string(params::kStrikeVoices[note].name) + " · " : "") + "FILTER " + std::to_string(p) + "/16 · " + s->text(k);
+}
+void App::level_hit(int param, int voice, float to, int note, float vel) {  // engine lock held
+  auto* s = e_.track(t_).source();
+  auto* st = dynamic_cast<dsp::Strike*>(s);
+  if (tuned_.d != s || tuned_.param != param || tuned_.voice != voice) { end_tuned(); if (st) st->select(voice); tuned_ = Tuned{s, param, voice, s->get(param), s->get(param)}; }
+  tuned_.now = to;
+  s->set(param, to);
+  play_note(note, vel);
+  if (const int at = e_.recorded_step(t_, note); at >= 0 && to != tuned_.was) e_.track(t_).pattern.set_lock(at, 0, param, voice, to);
 }
 void App::end_tuned() {  // engine lock held
   if (!tuned_.d) return;
@@ -446,7 +470,7 @@ void App::sound_model(screen::Model& m) {
   if (on_lean(d)) { m.view = "LEAN"; m.dv = dsp::Visual{}; lean_picture(m); }
   if (on_second(d)) { m.view = "2ND"; m.dv = dsp::Visual{}; second_visual(m.dv); }
   if (runs_free(d)) m.dv.flags |= tr.rec_from << 16;  // the recording source, for the picture (bits 16+)
-  std::string pads = runs_free(d) && levels_ ? (levels_type_ == 1 ? "16 LEVELS OF THE LOOP" : "THE LOOP AT 16 PITCHES") : runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : d->counts_pieces() ? (d->id() == "mosaic" ? "SORTED, 1 TO 16 · HOLD ONE" : d->id() == "shuffle" ? "HOLD A PIECE · LEAN: FASTER" : std::to_string(d->slices()) + " PIECES" + (d->slices() > 16 ? " · OCTAVE: THE NEXT 16" : "")) : "PLAY " + std::string(tr.scale > 0 && dsp::takes_scales(d->tuning()) ? dsp::scale(tr.scale).name : d->spec().name);
+  std::string pads = runs_free(d) && levels_ ? (levels_type_ == 1 ? "16 LEVELS OF THE LOOP" : levels_type_ == 3 ? "THE LOOP, 16 BRIGHTNESSES" : "THE LOOP AT 16 PITCHES") : runs_free(d) ? "16 SLICES" : d->id() == "strike" ? "VOICES 1-8 · ACCENTED 9-16" : d->counts_pieces() ? (d->id() == "mosaic" ? "SORTED, 1 TO 16 · HOLD ONE" : d->id() == "shuffle" ? "HOLD A PIECE · LEAN: FASTER" : std::to_string(d->slices()) + " PIECES" + (d->slices() > 16 ? " · OCTAVE: THE NEXT 16" : "")) : "PLAY " + std::string(tr.scale > 0 && dsp::takes_scales(d->tuning()) ? dsp::scale(tr.scale).name : d->spec().name);
   if (chop_ && (d->id() == "sampler" || d->id() == "stretch")) pads = std::to_string(chop_n_) + " SLICES · CHOP";
   m.acts_wide = "PADS · " + pads + (tr.arp.on ? " · ARP" : "") + (tr.tape.empty() ? "" : " · TAPE x" + std::to_string(tr.tape.layers));
   if (const int kept = e_.capture_count(); kept && e_.capture_track() == t_) m.acts_wide = "SHIFT + SEQ RECORD: KEEP " + std::to_string(kept) + (kept == 1 ? " NOTE" : " NOTES") + " YOU PLAYED";
@@ -472,7 +496,7 @@ void App::panel_model(screen::Model& m) {
   }
   const int ri = s ? params::param_index(s->spec(), "ROOT") : -1, ai = s ? params::param_index(s->spec(), "APX") : -1;
   const int vi = s ? params::param_index(s->spec(), "LEVEL") : -1;
-  static constexpr const char* kTypes[] = {"16 LEVELS", "16 LEVELS · VEL", "16 LEVELS · TUNE"};
+  static constexpr const char* kTypes[] = {"16 LEVELS", "16 LEVELS · VEL", "16 LEVELS · TUNE", "16 LEVELS · FILTER"};
   m.view = kTypes[levels_type_];
   m.device = s ? s->spec().name : "";
   const bool strike = s && s->id() == "strike", fits = s && !strike && !s->counts_pieces() && dsp::takes_scales(s->tuning());
@@ -480,16 +504,17 @@ void App::panel_model(screen::Model& m) {
   m.b = {"OCT −", "OCT +", shift() && fits ? "ALL TRACKS" : is_tuned(s) ? "TUNING" : "—"};
   m.vis = screen::Model::Vis::Text;
   m.visual_big = last_key_text_.empty() ? "PLAY THE PADS" : last_key_text_;
-  m.visual_lines = {runs_free(s) ? std::string(levels_type_ == 1 ? "Pad 16 is as loud as it was." : "Pad 8 is as it was. Speed and pitch move together.") : is_tuned(s) ? std::string("Tuning: ") + params::kTuningNames[s->tuning()] : s && s->id() == "strike" ? "Pads 1-8 voices, 9-16 accented." : "",
+  m.visual_lines = {runs_free(s) ? std::string(levels_type_ == 1 ? "Pad 16 is as loud as it was." : levels_type_ == 3 ? "Pad 16 is as bright as it was." : "Pad 8 is as it was. Speed and pitch move together.") : is_tuned(s) ? std::string("Tuning: ") + params::kTuningNames[s->tuning()] : s && s->id() == "strike" ? "Pads 1-8 voices, 9-16 accented." : "",
                     runs_free(s) ? "The loop stays where the last pad put it." : s && s->counts_pieces() ? "OCT + is the next sixteen pieces." : "Pressure adds APX."};
-  if (fits && !(runs_free(s) && levels_type_ == 1)) m.visual_lines.insert(m.visual_lines.begin(), std::string(dsp::scale(sc).name) + ": " + dsp::scale_text(sc));
+  if (levels_type_ == 3 && !runs_free(s)) m.visual_lines = {"The last note you played, sixteen ways.", "Pad 16 is as bright as it is now.", "Lower pads are darker."};
+  if (fits && levels_type_ != 3 && !(runs_free(s) && levels_type_ == 1)) m.visual_lines.insert(m.visual_lines.begin(), std::string(dsp::scale(sc).name) + ": " + dsp::scale_text(sc));
   std::erase(m.visual_lines, std::string());
   fill_six(m, {ri >= 0 ? cell("ROOT", s->text(ri), s->get(ri)) : screen::Cell{},
                fits ? cell("SCALE", dsp::scale(sc).cell, static_cast<float>(sc) / (dsp::kScaleCount - 1)) : s && !strike && !s->counts_pieces() ? cell("SCALE", "OWN", -1) : screen::Cell{},
                cell("OCTAVE", (keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), static_cast<float>(keys_oct_ + 2) / 6),
                cell("VELOCITY", full_level_ ? "FULL" : "PLAYED", full_level_ ? 1.0f : 0.0f), vi >= 0 ? cell("LEVEL", s->text(vi), s->get(vi)) : screen::Cell{},  // where they are on SOUND
                ai >= 0 ? cell("APX", s->text(ai), s->get(ai)) : screen::Cell{}}, 0);
-  m.acts_wide = levels_type_ == 0 ? "PADS · THE SCALE · 16 LEVELS AGAIN: OFF" : levels_type_ == 1 ? "PADS · 16 VELOCITIES OF THE LAST NOTE" : "PADS · −8 TO +7 FROM THE LAST NOTE";
+  m.acts_wide = levels_type_ == 0 ? "PADS · THE SCALE · 16 LEVELS AGAIN: OFF" : levels_type_ == 1 ? "PADS · 16 VELOCITIES OF THE LAST NOTE" : levels_type_ == 3 ? "PADS · THE LAST NOTE, DARK TO BRIGHT" : "PADS · −8 TO +7 FROM THE LAST NOTE";
 }
 
 // The whole chain, left to right as the sound goes through it, with what's on filled in.
@@ -710,6 +735,13 @@ screen::Model App::view_model() {  // engine lock held
     case View::Project: case View::Browser:
       m.view = view_ == View::Project ? "PROJECT" : "BROWSE";
       m.b = {"BACK", "—", view_ == View::Project ? "DO IT" : "LOAD"};
+      if (view_ == View::Browser) {
+        char secs[16];
+        if (file_secs_ >= 60) std::snprintf(secs, sizeof secs, "%d:%02d", static_cast<int>(file_secs_) / 60, static_cast<int>(file_secs_) % 60);
+        else std::snprintf(secs, sizeof secs, "%.1f S", static_cast<double>(file_secs_));
+        fill_six(m, {cell("HEAR", e_.preview_level > 0 ? pct(e_.preview_level) : "OFF", e_.preview_level), file_secs_ > 0 ? cell("LENGTH", secs, -1) : screen::Cell{}, cell("TEMPO", bpm, -1)}, 0);
+        break;
+      }
       fill_six(m, {cell("DSP", pct(e_.load()), e_.load()), cell("BUDGET", std::to_string(e_.project_cost()) + "%", static_cast<float>(e_.project_cost()) / 100), cell("TEMPO", bpm, -1)}, 0);
       break;
   }
@@ -740,6 +772,8 @@ screen::Model App::view_model() {  // engine lock held
     m.b_on = -1;
     if (chain_locks_ || list_.mode == ListState::Mode::Pads) for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};  // nothing here for a knob to turn
     m.acts_wide = chain_locks_ && list_.index == 0 && list_.ids[0] == "+" ? "PUSH · NAME IT AND KEEP IT" : chain_locks_ ? "TURN TO HEAR THEM · PUSH KEEPS" : list_.mode == ListState::Mode::Pads ? "TURN TO HEAR THEM · HOLD PADS 1-12" : "ENCODER OR −/+ · CHOOSE · PUSH OR B3 · LOAD";
+    if (list_.mode == ListState::Mode::Browser && !list_.ids.empty() && !list_.ids[0].empty()) m.acts_wide = "TURN TO HEAR THEM · PUSH OR B3 · LOAD";
+    if (list_.mode == ListState::Mode::Presets && !chain_locks_ && !found_.empty()) { m.b[1] = shift() ? (mine ? "RENAME" : "—") : kinds_differ() ? "KIND" : "—"; m.acts_wide = shift() ? "SHIFT + PUSH · KEEP AS A FAVORITE" : "TURN TO HEAR THEM · PUSH OR B3 · KEEP"; }
     if (list_.mode == ListState::Mode::Export) {
       m.view = "EXPORT"; m.device.clear(); m.page.clear();
       m.b = {"BACK", "—", "CHOOSE"};
@@ -823,7 +857,8 @@ std::string App::help_text(const std::string& id, const screen::Model& base) {
     {"PAD FX", "PERFORM: twelve macros under pressure, and the engine's actions. Hold it on another screen to play them from there. SHIFT: FLEX BEAT."},
     {"KNOB FX", "EFFECTS: the ENCODER picks from the chain, and the pads still play. Hold it and tap a pad to pick a slot (1-12) or modulator (13-16). SHIFT: choose the effect for the selected slot."},
     {"MUTE", "MIX: the ENCODER picks the track, a push or B3 mutes it, SHIFT and B3 solos it. B1 is the tracks, B2 the whole mix, with RECORD on its last page. Hold it on another screen and tap pads 1-4 to mute, 5-8 to solo. SHIFT: unmute all."},
-    {"16 LEVELS", "Lays the pads out as a scale, with root, scale and octave on the knobs. SHIFT: TYPE, scale, velocity or tune."},
+    {"16 LEVELS", "Lays the pads out as a scale, with root, scale and octave on the knobs. SHIFT: TYPE, scale, velocity, tune or filter."},
+    {"KIND", "Only the basses, or the kits, or the ones you've starred: each press is the next kind. SHIFT and a push stars one."}, {"HEAR", "How loud a file plays before you load it. All the way down is off."},
     {"CHOP", "Puts slices of the sample on the pads (SAMPLER, STRETCH). SHIFT: NOTE ON, slices held or played out."},
     {"NOTE REPEAT", "The arp. Press to latch it, or hold it to play it while held. SHIFT: triplets."},
     {"PAD BANK", "Picks the track, A to D. Hold it and tap pad 1-4 to jump. In SCENES it picks the scene bank."},
@@ -912,7 +947,7 @@ std::array<App::PadLook, 16> App::pad_looks() {  // engine lock held
           else if (is_tuned(s)) { const int note = keys_note(p); root = ((note % per) + per) % per == 0; }
           else root = (p - 1) % 7 == 0;
         }
-        if (runs_free(s) && levels_) { set(p, tc, p == loop_was_[static_cast<size_t>(t_)].pad ? 3 : p == (levels_type_ == 1 ? 16 : 8) ? 2 : 1); continue; }
+        if (runs_free(s) && levels_) { set(p, tc, p == loop_was_[static_cast<size_t>(t_)].pad ? 3 : p == (levels_type_ == 1 || levels_type_ == 3 ? 16 : 8) ? 2 : 1); continue; }
         set(p, held && e_.seq_rec && (e_.playing() || writing()) ? palette::kRecPad : tc, held ? 3 : root ? 2 : 1);  // red: being recorded
       }
       break;
@@ -1020,8 +1055,16 @@ void App::update_lights() {
   view_led(Button::SeqRecord, e_.main_recording() || e_.main_armed || e_.seq_rec);
   view_led(Button::SampleRecord, view_ == View::Record || (s && s->recording()));
   view_led(Button::SampleSelect, view_ == View::Browser);
+  auto on_beat = [&] {  // where the meter's beats fall: 7/8 is two, two and three
+    const auto& mt = engine::kMeters[static_cast<size_t>(e_.meter())];
+    const double in = std::fmod(e_.beat(), mt.beats) / mt.click;
+    if (mt.click >= 1) return std::fmod(in, 1.0) < 0.25;
+    double since = in;
+    for (int gr : mt.groups) if (in >= gr) since = in - gr;
+    return since < 0.5;
+  };
   // TAP TEMPO blinks on the beat, but never more than 3 times a second (WCAG 2.3.1)
-  bool beat = e_.playing() && e_.bpm() <= 180.0f && std::fmod(e_.beat(), 1.0) < 0.25;
+  bool beat = e_.playing() && e_.bpm() <= 180.0f && on_beat();
   view_led(Button::TapTempo, beat);
   led(Button::Loop, Level::Dim);
   for (Button b : {Button::PadBank, Button::Minus, Button::Plus, Button::Stop}) led(b, Level::Dim);

@@ -136,14 +136,14 @@ void App::slices_to_steps() {
   if (!s || (s->id() != "slicer" && s->id() != "crumbs") || !s->sample()) { say("SLICES TO STEPS: SLICER AND CRUMBS", 1800); return; }
   s->look();
   const size_t frames = s->sample()->frames();
-  const int bars = dsp::loop_bars(frames, e_.bpm()), steps = std::min(engine::kSteps, bars * 16);
+  const int bars = dsp::loop_bars(frames, e_.bpm(), static_cast<float>(e_.bar())), in_bar = static_cast<int>(std::lround(e_.bar() * 4)), steps = std::min(engine::kSteps, bars * in_bar);
   keep_track("SLICES TO STEPS");
   let_go_of_step();
   engine::Pattern p;
   p.length = steps;
   int n = 0;
   for (int k = 0; k < s->slices(); ++k) {
-    const double at = s->piece(k).from / static_cast<double>(frames) * bars * 16;
+    const double at = s->piece(k).from / static_cast<double>(frames) * bars * in_bar;
     const int q = static_cast<int>(std::lround(at)), off = std::clamp(static_cast<int>(std::lround((at - q) * 24)), -12, 12);
     if (q >= steps) continue;
     for (auto& row : p.rows) {  // two on one step: one above the other

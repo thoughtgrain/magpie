@@ -11,14 +11,14 @@ from pathlib import Path
 
 STEPS = "steps screens:steps gen gen_print gen_engines first_time"
 MAP = [  # the first that fits, most particular first
-    ("firmware/modules/", "modules organ file_drums"),
-    ("firmware/src/ui/song_view", "song same_scene twelve_bars"), ("firmware/src/ui/racks_view", "effects_rework"), ("firmware/src/ui/name_view", "presets"), ("firmware/src/ui/copy_view", "shortcuts"), ("firmware/src/ui/pattern_view", "shortcuts playing_more"), ("firmware/src/ui/hands", "shortcuts"), ("firmware/src/engine/engine", "click"),
+    ("firmware/modules/", "modules organ file_drums gen_engines"),
+    ("firmware/src/ui/song_view", "song same_scene twelve_bars"), ("firmware/src/ui/racks_view", "effects_rework"), ("firmware/src/ui/name_view", "presets"), ("firmware/src/ui/copy_view", "shortcuts"), ("firmware/src/ui/pattern_view", "shortcuts playing_more"), ("firmware/src/ui/hands", "shortcuts"), ("firmware/src/engine/engine", "click meter"),
     ("firmware/src/engine/racks", "effects_rework"),
     ("firmware/src/ui/step_view", STEPS), ("firmware/src/ui/values_view", STEPS), ("firmware/src/ui/gen_view", STEPS),
     ("firmware/src/ui/erase_view", "erase"), ("firmware/src/ui/tape_view", "tape screens:record"),
     ("firmware/src/ui/main_view", "main_tone sound_eq ott"),
     ("firmware/src/dsp/tone", "main_tone sound_eq ott"),
-    ("firmware/src/ui/preset_view", "presets kinds fx_presets"), ("firmware/presets/", "presets kinds fx_presets"), ("firmware/gen/presets", "presets kinds fx_presets"), ("firmware/src/ui/second_view", "second_sound screens:sound"),
+    ("firmware/src/ui/preset_view", "presets kinds fx_presets hear_and_find"), ("firmware/presets/", "presets kinds fx_presets"), ("firmware/gen/presets", "presets kinds fx_presets"), ("firmware/src/ui/second_view", "second_sound screens:sound"),
     ("firmware/src/ui/lean_view", "lean screens:sound"), ("firmware/src/ui/envelope_view", "envelopes screens:sound"),
     ("firmware/src/ui/arp_view", "arp first_time"), ("firmware/src/engine/arp", "arp first_time"), ("firmware/src/ui/settings_view", "settings_work parity"),
     ("firmware/src/ui/export_view", "export"), ("firmware/src/engine/export", "export"), ("firmware/src/engine/disk", "export file_samples stems"), ("firmware/src/dsp/tone", "sound_eq export"), ("firmware/src/ui/keep_view", "autosave stems"), ("firmware/src/ui/bounce_view", "kit bounce"), ("firmware/src/engine/bounce", "kit bounce"), ("firmware/src/dsp/slicers", "slicers devices_stable"), ("firmware/src/dsp/sources", "slicers kit engine_audio devices_stable touch envelopes apx"), ("firmware/src/ui/speak", "words"), ("firmware/src/ui/measure", "app"), ("firmware/src/ui/pictures", "words"),

@@ -327,6 +327,7 @@ void App::tick(int64_t now) {
     auto g = e_.lock();
     if (!e_.playing() && step_sequenced() && !gen_page_ && e_.track(t_).pattern.rows[static_cast<size_t>(step_row())][static_cast<size_t>(held_step_)].on) hear_step(true);
   }
+  hear_file(now);
   draw_wave();
   run_pads();
   {
@@ -381,7 +382,7 @@ void App::housekeeping() {
 
 void App::say_take(int t) {  // engine lock held
   const auto& pat = e_.track(t).pattern;
-  const int bars = static_cast<int>(std::lround(pat.length * pat.step_beats() / 4));
+  const int bars = static_cast<int>(std::lround(static_cast<double>(pat.length) * static_cast<double>(pat.step_beats()) / e_.bar()));
   say("TAKE · " + std::to_string(bars) + (bars == 1 ? " BAR" : " BARS") + (e_.playing() ? ", GOING ROUND" : "") + " · SHIFT + − UNDOES", 1800);
 }
 
@@ -641,8 +642,9 @@ void App::button(Button b, bool down, int64_t now) {
       set_view(View::Mix); break;
     case Button::Levels16:
       if (sh) {  // TYPE, as on stock: the pads play a scale, one note at 16 velocities, or 16 tunings of it
-        static constexpr const char* kTypes[] = {"SCALE", "VELOCITY", "TUNE"};
-        levels_type_ = (levels_type_ + 1) % 3;
+        static constexpr const char* kTypes[] = {"SCALE", "VELOCITY", "TUNE", "FILTER"};
+        levels_type_ = (levels_type_ + 1) % 4;
+        { auto g = e_.lock(); end_loop_levels(); }  // whatever the last kind moved goes back
         if (!levels_) toggle_panel(Panel::Levels);
         if (levels_) say(std::string("16 LEVELS · ") + kTypes[levels_type_] + (levels_type_ == 0 ? "" : " · OF THE LAST NOTE PLAYED"), 1400);
         break;
@@ -794,7 +796,7 @@ void App::button(Button b, bool down, int64_t now) {
         if (writing() && !e_.playing()) { for (auto& k : knob_) k = Pickup{}; say("PLAY A NOTE OR A CHORD: IT GOES IN STEP " + std::to_string(step_sel_ + 1) + ", THEN ON TO THE NEXT", 2400); break; }
         if (e_.seq_rec && e_.runs_on(t_)) { say(e_.playing() ? "REC · RUNS ON UNTIL YOU PRESS REC AGAIN" : "REC ARMED · PRESS PLAY · RUNS ON UNTIL REC AGAIN", 1800); break; }
         const auto& pat = e_.track(t_).pattern;
-        const double bars = pat.length * pat.step_beats() / 4.0;
+        const double bars = static_cast<double>(pat.length) * static_cast<double>(pat.step_beats()) / e_.bar();
         char len[24];
         std::snprintf(len, sizeof len, std::fabs(bars - std::round(bars)) < 0.01 ? "%.0f" : "%.2f", bars);  // notes past the end wrap round, so say where it is
         say(e_.seq_rec ? std::string(e_.playing() ? "REC · " : "REC ARMED · PRESS PLAY · ") + len + (bars == 1 ? " BAR" : " BARS") + (e_.playing() ? " · PLAY PADS, TURN KNOBS" : "") : "REC OFF", 1400);
@@ -806,7 +808,7 @@ void App::button(Button b, bool down, int64_t now) {
       auto g = e_.lock();
       if (sh) { e_.resume(); say("CONTINUE", 700); break; }  // CONTINUE: from where it stopped
       if (e_.playing()) break;
-      e_.play(count_in_ && e_.seq_rec ? 4 : 0);  // COUNT-IN counts a bar in before recording
+      e_.play(count_in_ && e_.seq_rec ? e_.bar() : 0);  // COUNT-IN counts a bar in before recording
       if (e_.count_in_left() > 0) say("COUNT-IN", 900);
       break;
     }
@@ -854,6 +856,7 @@ void App::b_button(int i) {
   }
   if (list_.mode != ListState::Mode::None) {
     if (list_.mode == ListState::Mode::Pads && i == 0) { list_ = ListState{}; end_pads(false); say(std::string(engine::kPadSets[e_.pad_set()].name) + " IS BACK", 900); return; }
+    if (i == 1 && list_.mode == ListState::Mode::Presets && !chain_locks_ && !found_.empty() && !shift()) { next_kind(); return; }
     if (i == 1 && (list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main)) { rename_selected(); return; }
     if (i == 0 && list_.mode == ListState::Mode::Menu) { menu_back(); return; }
     if (i == 0 && list_.mode == ListState::Mode::Main) end_main(false);
@@ -1098,6 +1101,7 @@ void App::encoder_push() {
   if (shift()) {  // SHIFT + ENCODER PUSH: the MENU (HELP first); in HELP, it leaves
     if (help_) { help_ = false; help_hit_.clear(); help_title_.clear(); help_body_.clear(); say("HELP OFF"); return; }
     if (list_.mode == ListState::Mode::Menu) { list_ = ListState{}; return; }
+    { auto g = e_.lock(); if (list_.mode == ListState::Mode::Presets && !chain_locks_) { star_preset(); return; } }
     open_menu();
     return;
   }
@@ -1293,6 +1297,7 @@ std::optional<App::KnobTarget> App::knob_target(int col) {
   auto* s = tr.source();
   const int k = slot(col);
   switch (view_) {
+    case View::Browser: return k == 0 ? std::optional<KnobTarget>(KnobTarget{&e_.preview_level, 0, e_.preview_level}) : std::nullopt;
     case View::Sound:
       if (panel_ == Panel::Arp) return arp_knob_target(col);
       if (panel_ == Panel::Levels) {
@@ -1388,7 +1393,9 @@ void App::absolute(surface::Control c, int value) {
   }
   if (list_.mode == ListState::Mode::Settings) { if (col == 0) settings_knob(pos01); return; }
   if (list_.mode == ListState::Mode::Name) { if (col == 0 && std::fabs(delta) > 0) name_knob(pos01); return; }
-  if (list_.mode != ListState::Mode::None && (list_.mode != ListState::Mode::Presets || chain_locks_)) return;  // the screen is a list: what the knobs would change is hidden behind it
+  const bool files = view_ == View::Browser && list_.mode == ListState::Mode::Browser;
+  if (files && slot(col) != 0) return;
+  if (list_.mode != ListState::Mode::None && !files && (list_.mode != ListState::Mode::Presets || chain_locks_)) return;  // the screen is a list: what the knobs would change is hidden behind it
   if (shift() && pads_play() && std::fabs(delta) > 0) shift_turned_ = true;  // reaching the bottom row: the pads play, so I can hear it
   if (view_ == View::Effects && b2_held_) { b2_used_ = true; mod_held_ = mod_sel_; map_turn(col, delta); return; }  // B2 held: map the selected modulator
   if (view_ == View::Mix && b2_held_) { b2_used_ = true; map_mix(slot(col), delta); return; }
@@ -1433,6 +1440,7 @@ void App::absolute(surface::Control c, int value) {
   const int k = slot(col);
   auto at = [&](int lo, int hi) { return lo + static_cast<int>(std::lround(pos01 * static_cast<float>(hi - lo))); };
   switch (view_) {
+    case View::Browser: if (k == 0) { e_.preview_level = pos01 < 0.02f ? 0.0f : pos01; if (e_.preview_level > 0 && !file_on_) file_due_ = now_ + 150; } break;
     case View::Sound: {
       if (panel_ == Panel::Arp) { arp_knob(col, pos01); break; }
       if (panel_ == Panel::Levels) {
@@ -1586,7 +1594,9 @@ void App::fader(int value) {
   if (help_) { explain("FADER", "FADER"); return; }
   auto g = e_.lock();
   if (list_.mode != ListState::Mode::None && (view_ == View::Project || view_ == View::Browser) && !list_.items.empty()) {  // lists scroll
+    const int was = list_.index;
     list_.index = std::clamp(static_cast<int>(std::lround(pos01 * static_cast<float>(list_.items.size() - 1))), 0, static_cast<int>(list_.items.size()) - 1);
+    if (list_.index != was) hear_list();
     return;
   }
   if (auto k = fader_target(); k && k->key && !catches(fader_pick_, *k, pos01, take_fader_)) {
@@ -1850,8 +1860,8 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       if (pos_ == 1) list_.title = "SECOND SOUNDS";
       if (pos_ == 0) {  // by what it's for, first: I know I want a bass before I know which engine makes one
         list_.title = "SOUNDS AND ENGINES";
-        for (const char* kind : {"YOURS", "KIT", "BASS", "LEAD", "PAD", "KEYS", "PLUCK", "MALLET", "BREAK", "TEXTURE"}) {
-          const size_t n = modules::Library::get().of_kind(kind).size();
+        for (const char* kind : {"FAVORITE", "YOURS", "KIT", "BASS", "LEAD", "PAD", "KEYS", "PLUCK", "MALLET", "BREAK", "TEXTURE"}) {
+          const size_t n = of_kind(kind).size();
           if (!n) continue;
           const std::string k = kind;
           list_.items.push_back(k == "YOURS" || k == "KEYS" ? k : k == "BASS" ? "BASSES" : k + "S"); list_.ids.push_back("?" + k);

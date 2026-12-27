@@ -67,8 +67,8 @@ void tape_read(const dsp::Sample& s, double beats, double at, float& l, float& r
 
 // Bars a loop should have: the shortest of 1, 2, 4 or 8 that a pattern this long fits
 // into a whole number of times.
-int bars_for(double pattern_beats);
+int bars_for(double pattern_beats, double bar = 4);
 // Bars for a file this long at this tempo: the power of two nearest to its own speed.
-int bars_for_file(double seconds, float bpm);
+int bars_for_file(double seconds, float bpm, double bar = 4);
 
 }  // namespace magpie::engine

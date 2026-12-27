@@ -58,7 +58,7 @@ void App::clear_track() {
   for (int& n : held_notes_) if (n != -9999) { e_.note_off(t_, n); n = -9999; }
   if (!tr.tape.empty()) { e_.clear_tape(t_); undo_.back().tape = true; }
   e_.restore(with_fresh_effects(e_.sound_of(t_), true));
-  tr.pattern = engine::Pattern{};
+  tr.pattern = e_.fresh_pattern();
   tr.gen = engine::Gen{};
   tr.scale = -1;
   const bool playing = tr.mix.playing;

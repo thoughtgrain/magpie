@@ -164,6 +164,7 @@ void App::name_done() {  // the lock isn't held
       if (!rename_file(".preset")) return;
       modules::Library::get().scan_presets(presets);
       open_presets();
+      if (const std::string eng(dev()->id()); stars_.erase(eng + " " + name_.old)) { stars_.insert(eng + " " + name); save_stars(); fill_presets(); }  // still a favorite
       for (size_t i = 0; i < list_.ids.size(); ++i) if (list_.ids[i] == name) list_.index = static_cast<int>(i);
       hear_preset();
       break;

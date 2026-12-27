@@ -142,7 +142,7 @@ void App::song_push() {  // engine lock held
   if (song_sel_ >= n) { song_add(e_.playing_scene()); return; }
   const bool playing = e_.playing();
   e_.song_jump(song_sel_);
-  if (!playing) e_.play(count_in_ ? 4 : 0);
+  if (!playing) e_.play(count_in_ ? e_.bar() : 0);
   say("PART " + std::to_string(song_sel_ + 1) + (playing ? " FROM THE NEXT BAR" : ""), 1000);
 }
 

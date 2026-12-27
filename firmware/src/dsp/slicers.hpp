@@ -16,7 +16,7 @@ namespace magpie::dsp {
 std::shared_ptr<const Cuts> find_cuts(const Sample& s);
 SamplePtr make_init_loop();  // a bar of STRIKE at 120, so they have something to cut from the start
 inline bool cuts_samples(std::string_view id) { return id == "slicer" || id == "shuffle" || id == "mosaic" || id == "crumbs"; }
-int loop_bars(size_t frames, float bpm);  // 1, 2, 4 or 8: whichever makes the loop's own tempo nearest the song's
+int loop_bars(size_t frames, float bpm, float bar = 4);  // 1, 2, 4 or 8: whichever makes the loop's own tempo nearest the song's
 
 struct Piece { double from = 0, to = 0; float bright = 0, loud = 0; };
 
@@ -100,8 +100,8 @@ class Shuffle final : public Slicing {
   size_t next_ = 0;
   static constexpr int kNone = -9999;
   bool stuck() const { return held_ != kNone && held_ != kTheLoop; }
-  int held_ = kNone, per_ = 16;
-  float lean_ = 0, vel_ = 1, bpm_ = 120;
+  int held_ = kNone, per_ = 16, bar_ = 16;
+  float lean_ = 0, vel_ = 1, bpm_ = 120, beats_ = 4;
   bool plain_ = false;
   int64_t at_ = -1;      // the sub-step it's on
   double free_ = 0;      // its own clock, for a pad held while the song's stopped

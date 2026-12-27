@@ -65,8 +65,8 @@ std::shared_ptr<const Cuts> find_cuts(const Sample& s) {
   return out;
 }
 
-int loop_bars(size_t frames, float bpm) {
-  const double bars = static_cast<double>(frames) / static_cast<double>(kSr) * static_cast<double>(bpm) / 240.0;
+int loop_bars(size_t frames, float bpm, float bar) {
+  const double bars = static_cast<double>(frames) / static_cast<double>(kSr) * static_cast<double>(bpm) / (60.0 * static_cast<double>(bar));
   return 1 << std::clamp(static_cast<int>(std::lround(std::log2(std::max(0.01, bars)))), 0, 3);
 }
 
@@ -259,13 +259,14 @@ Shuffle::Shuffle() : Slicing(*params::find("shuffle")) {
 }
 
 void Shuffle::cut() {
-  const int choice = vi(bars_), bars = choice ? 1 << (choice - 1) : loop_bars(buf_l_.size(), bpm_);
+  const int choice = vi(bars_), bars = choice ? 1 << (choice - 1) : loop_bars(buf_l_.size(), bpm_, beats_);
   int per = 8 << vi(pieces_);
-  while (per * bars > kMax) per /= 2;  // 64 pieces at most: a longer loop gets longer ones
-  per_ = per;
-  if (!stale(per * 100 + bars)) return;
+  auto in_bar = [&] { return std::max(1, static_cast<int>(std::lround(static_cast<float>(per) * beats_ / 4))); };  // fewer in a bar of three
+  while (in_bar() * bars > kMax) per /= 2;  // 64 pieces at most: a longer loop gets longer ones
+  per_ = per; bar_ = in_bar();
+  if (!stale(bar_ * 100 + bars)) return;
   if (buf_l_.empty()) { n_ = 0; return; }
-  cut_even(per * bars);
+  cut_even(bar_ * bars);
   // A loop played by hand isn't on the grid. A cut with a hit close to it moves onto the hit
   const Cuts* c = ready_ ? sample_->cuts.get() : nullptr;
   const double wide = static_cast<double>(buf_l_.size()) / n_ * 0.3;
@@ -296,7 +297,7 @@ Shuffle::Move Shuffle::move_at(int64_t k) const {
   if (plain_) return m;
   const int every = vi(every_), keep = vi(keep_), beat = std::max(1, per_ / 4);
   const int64_t kk = every >= 4 ? k : ((k % (static_cast<int64_t>(n_) << every)) + (static_cast<int64_t>(n_) << every)) % (static_cast<int64_t>(n_) << every);
-  if ((keep == 1 && place % per_ == 0) || (keep == 2 && place % beat == 0) || (keep == 3 && place % (per_ / 2) == 0)) return m;  // what's kept, so there's always somewhere to stand
+  if ((keep == 1 && place % bar_ == 0) || (keep == 2 && place % beat == 0) || (keep == 3 && place % std::max(1, bar_ / 2) == 0)) return m;  // what's kept, so there's always somewhere to stand
   const auto seed = static_cast<uint32_t>(std::lround(v(seed_)));
   if (chance(seed, kk, 1) < pct(skip_)) { m.skip = true; return m; }
   if (chance(seed, kk, 2) < pct(swap_)) {  // mostly from the same place in another beat, which keeps a kick near a kick
@@ -319,7 +320,7 @@ void Shuffle::action(int i, bool down, float p) {
 }
 
 void Shuffle::process(float* l, float* r, int n, const Ctx& c) {
-  bpm_ = c.bpm;
+  bpm_ = c.bpm; beats_ = c.bar;
   cut();
   if (buf_l_.empty() || n_ < 1) return;
   std::array<float, kBlock> a{}, b{};

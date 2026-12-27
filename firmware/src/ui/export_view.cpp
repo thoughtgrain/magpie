@@ -22,7 +22,7 @@ void App::open_export() {
   const bool song = !e_.song.empty(), going = exporting_.joinable();
   int bars = 0;
   for (const auto& p : e_.song) bars += p.bars;
-  const int secs = static_cast<int>(static_cast<float>(bars) * 240.0f / e_.bpm() + 0.5f);
+  const int secs = static_cast<int>(static_cast<float>(bars * e_.bar()) * 60.0f / e_.bpm() + 0.5f);
   const std::string secs2 = std::to_string(secs % 60);
   list_ = ListState{};
   list_.mode = ListState::Mode::Export;
