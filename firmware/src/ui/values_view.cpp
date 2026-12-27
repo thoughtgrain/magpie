@@ -4,7 +4,7 @@
 //   K1, B3        which setting
 //   pads, ENCODER which step. A pad never adds a step or takes one away here
 //   K2            that step's value
-//   K3            the value the other steps have
+//   K3            the value the other steps have; for a note value, every step by as much
 //   ERASE + pad   that step as the rest; ERASE + K2: all of them
 #include <algorithm>
 #include <cmath>
@@ -239,9 +239,10 @@ void App::value_model(screen::Model& m) {
   const auto& st = row[static_cast<size_t>(s)];
   const auto* l = d ? pat.find_lock(s, v.pos, v.param, voice) : nullptr;
   const float now = d ? (l ? l->value : d->get(v.param)) : note_get(st, v.param);
+  const engine::Step row_all = d ? engine::Step{} : all_as_one();
   fill_six(m, {screen::Cell{d ? (voice >= 0 ? std::string(params::kStrikeVoices[voice].name) : std::string(d->spec().name).substr(0, 9)) : step_row() || tr.source()->id() == "strike" ? std::string(params::kStrikeVoices[step_row()].name) + " NOTE" : "NOTE", label, static_cast<float>(n) / static_cast<float>(all.size() - 1)},
                screen::Cell{"STEP " + std::to_string(s + 1), !plays && !l ? "—" : d ? params::format(d->spec().params[v.param], now) + (l ? "*" : "") : note_text(st, v.param), !plays && !l ? -1 : now},
-               d ? screen::Cell{"THE REST", d->text(v.param), d->get(v.param)} : screen::Cell{}}, 0);
+               d ? screen::Cell{"THE REST", d->text(v.param), d->get(v.param)} : row_all.on ? screen::Cell{"EVERY", note_text(row_all, v.param), note_get(row_all, v.param)} : screen::Cell{"EVERY", "—", -1}}, 0);
   m.active_row = 0;
   m.acts_wide = plays ? "K1 WHICH · PADS OR ENCODER: STEP · K2 SETS"
                       : (tr.source()->id() == "strike" && v.pos <= 0 ? "NO " + std::string(params::kStrikeVoices[step_row()].name) + " HERE" : "NOTHING PLAYS HERE") + " · PUSH ADDS " + hand_text();
