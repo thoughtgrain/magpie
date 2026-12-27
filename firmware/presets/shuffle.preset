@@ -137,6 +137,57 @@ set SKIP 20
 set SMOOTH 4
 set SEED 27
 
+name KEEP THE DOWNBEAT
+is BREAK
+set SWAP 35
+set REPEAT 10
+set REVERSE 0
+set SKIP 5
+set KEEP FIRST
+set EVERY 4
+set SEED 15
+
+name BACKBEAT STAYS
+is BREAK
+set SWAP 50
+set REPEAT 12
+set REVERSE 5
+set SKIP 10
+set KEEP BEATS
+set EVERY 2
+set SEED 24
+
+name LIGHT ROLLS
+is BREAK
+set SWAP 5
+set REPEAT 20
+set REVERSE 0
+set SKIP 0
+set KEEP BEATS
+set EVERY 4
+set SEED 31
+
+name HOUSE LOOP EDIT
+is BREAK
+set SWAP 25
+set REPEAT 5
+set REVERSE 0
+set SKIP 15
+set KEEP BEATS
+set PIECES 8
+set EVERY 8
+set SEED 13
+
+name ALWAYS THE SAME
+is BREAK
+set SWAP 30
+set REPEAT 12
+set REVERSE 5
+set SKIP 5
+set KEEP 1+3
+set EVERY NEVER
+set SEED 19
+
 # One thing at a time
 name ONLY ROLLS
 is BREAK

@@ -669,7 +669,7 @@ screen::Model App::view_model() {  // engine lock held
     if (list_.mode == ListState::Mode::Source && (m.view == "EQ" || m.view == "TOUCH" || m.view == "2ND")) m.view = "SOUND";  // the list is the sound's, whichever of its pages it opened from
     m.page = std::to_string(list_.index + 1) + "/" + std::to_string(list_.items.size());
     const auto li = static_cast<size_t>(std::max(0, list_.index));
-    const bool mine = (list_.mode == ListState::Mode::Project && li < list_.ids.size() && list_.ids[li] != "+" && list_.ids[li] != "SD") || (list_.mode == ListState::Mode::Presets && li < found_.size() && found_[li] && found_[li]->yours) ||
+    const bool mine = (list_.mode == ListState::Mode::Project && li < list_.ids.size() && list_.ids[li] != "+" && list_.ids[li] != "*" && list_.ids[li] != "SD") || (list_.mode == ListState::Mode::Presets && li < found_.size() && found_[li] && found_[li]->yours) ||
                       (chain_locks_ && li > 0 && li <= own_chains_.size()) || (list_.mode == ListState::Mode::Main && li > 0 && li <= mains_.size() && !mains_[li - 1].file.empty());
     m.b = {"BACK", mine ? "RENAME" : "—", list_.mode == ListState::Mode::Pads ? "KEEP" : list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main ? (list_.index == 0 && !list_.ids.empty() && (list_.ids[0] == "+" || list_.mode == ListState::Mode::Main) ? "SAVE" : "KEEP") : list_.mode == ListState::Mode::Browser || list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Menu ? "DO IT" : "LOAD"};
     if (list_.mode == ListState::Mode::Browser) { m.b = {"BACK", "TO: " + load_name(load_to_), "LOAD"}; }
@@ -695,10 +695,17 @@ screen::Model App::view_model() {  // engine lock held
       for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
       m.acts_wide = "ENCODER · CHOOSE · PUSH OR B3 · DO IT";
     }
+    if (list_.mode == ListState::Mode::New) {
+      m.view = "NEW PROJECT"; m.device.clear(); m.page.clear();
+      m.b = {"BACK", "—", "CHOOSE"};
+      for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
+      m.acts_wide = "ENCODER · CHOOSE · PUSH OR B3 · DO IT";
+    }
     if (list_.mode == ListState::Mode::Menu) {
       m.view = "MENU";
       for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
-      m.acts_wide = "ENCODER · CHOOSE · PUSH · DO IT";
+      m.acts_wide = menu_group_ < 0 ? "ENCODER · CHOOSE · PUSH · OPEN" : "ENCODER · CHOOSE · PUSH · DO IT";
+      if (menu_group_ < 0) m.b[2] = "OPEN";
     }
     if (list_.mode == ListState::Mode::Settings) {
       m.view = list_.title;  // the page's name, then where the cursor is

@@ -100,7 +100,7 @@ class App {
   struct Pickup { const void* target = nullptr; int idx = -1; float last = -1; bool locked = false; float cur = 0; float val = 0; };
   struct KnobTarget { const void* key = nullptr; int idx = 0; float cur = 0; };  // cur: the value now, 0-1
   struct ListState {
-    enum class Mode { None, Source, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export, Name, Pads } mode = Mode::None;
+    enum class Mode { None, Source, Insert, Add, Browser, Project, Menu, Settings, Presets, Main, Tuning, Table, Recover, Power, Export, Name, Pads, New } mode = Mode::None;
     std::vector<std::string> items, notes, ids;
     std::vector<int> flags;
     int index = 0, pos = 0;
@@ -219,7 +219,7 @@ class App {
   void update_lights();
   void fader(int value);
   // settings pages and the MENU (settings_view.cpp)
-  enum class Page { Midi, Input, Metronome, Ease };
+  enum class Page { Midi, Input, Metronome, Ease, Record };
   struct Setting {
     std::string label;
     int count = 0;                       // 0: an action, done with push or B3
@@ -311,6 +311,13 @@ class App {
   void settings_knob(float pos01);       // K1: the selected setting, directly
   void open_menu();
   void menu_select(int i);
+  void menu_do(int code);
+  void menu_back();
+  int menu_group_ = -1;  // which group of the MENU is open, or -1: the groups
+  void ask_new();              // NEW PROJECT: save this one first?
+  void new_project();
+  bool new_after_ = false;     // I asked for it to be saved first
+  std::string blank_;          // a project as MAGPIE starts with it
   void recall_take();                    // SHIFT + SAMPLE RECORD
   void next_tuning();
   // TOUCH: SOUND's last page on engines that have it. TAPE: the focused track's loop.
@@ -393,6 +400,9 @@ class App {
   void name_knob(float pos01);
   void name_move(int by);
   void name_delete();
+  bool name_random() const;
+  void name_roll();
+  uint32_t roll_ = 0x51ed27u;
   void name_done();
   void name_model(screen::Model& m);
   void rename_selected();

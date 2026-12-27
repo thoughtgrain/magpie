@@ -599,10 +599,11 @@ bool write(const Packed& p, std::string* error) {
 
 bool save_project(engine::Engine& e, const std::string& name, std::string* error) { return write(pack(e, name), error); }
 
-bool load_project(engine::Engine& e, const std::string& name, std::string* error) {
+bool load_project(engine::Engine& e, const std::string& name, std::string* error, const std::string* blank) {
   std::vector<uint8_t> raw;
-  if (!read_all(projects_dir() + "/" + name + "/project.txt", raw)) { if (error) *error = "no project called " + name; return false; }
-  {  // synths and effects that came with it and aren't on this card
+  if (blank) raw.assign(blank->begin(), blank->end());
+  else if (!read_all(projects_dir() + "/" + name + "/project.txt", raw)) { if (error) *error = "no project called " + name; return false; }
+  if (!blank) {  // synths and effects that came with it and aren't on this card
     auto& lib = modules::Library::get();
     const std::string dir = projects_dir() + "/" + name + "/modules";
     for (const char* end : {".syn", ".efx", ".drm"})

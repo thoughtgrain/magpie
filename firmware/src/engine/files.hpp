@@ -71,6 +71,6 @@ struct SavedAudio { std::map<const dsp::Sample*, std::pair<std::weak_ptr<const d
 Packed pack(engine::Engine& e, const std::string& name, SavedAudio* once = nullptr);
 bool write(const Packed& p, std::string* error);
 bool save_project(engine::Engine& e, const std::string& name, std::string* error);  // call WITHOUT the engine locked: it takes it a piece at a time
-bool load_project(engine::Engine& e, const std::string& name, std::string* error);  // call with the engine locked
+bool load_project(engine::Engine& e, const std::string& name, std::string* error, const std::string* blank = nullptr);  // call with the engine locked. BLANK: from this text, not the card
 
 }  // namespace magpie::files

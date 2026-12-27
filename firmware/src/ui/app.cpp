@@ -34,7 +34,9 @@ void App::explain(const std::string& id, const std::string& title) {
   help_body_ = help_text(id, base);
 }
 
-void App::start() { scan_modules(); load_settings(); if (engine::Engine::classic_tracks && !touched_) { auto g = e_.lock(); e_.dress_tracks(true); } offer_recovery(); update_lights(); }
+void App::start() {
+  if (blank_.empty()) blank_ = files::pack(e_, "").text;  // before anything is opened: what NEW PROJECT goes back to
+  scan_modules(); load_settings(); if (engine::Engine::classic_tracks && !touched_) { auto g = e_.lock(); e_.dress_tracks(true); } offer_recovery(); update_lights(); }
 
 void App::shutdown() {
   if (trace_) for (const auto& [what, n] : phantoms_) std::fprintf(stderr, "magpie: nobody did these, %d times: %s\n", n, what.c_str());
@@ -828,12 +830,14 @@ void App::b_button(int i) {
     if (i == 1) { name_delete(); return; }
     if (i == 2) { g.unlock(); name_done(); return; }
     list_ = ListState{};
+    new_after_ = false;
     if (name_.what == Naming::What::SaveProject || name_.what == Naming::What::RenameProject) { view_ = View::Project; open_list(ListState::Mode::Project); }
     return;
   }
   if (list_.mode != ListState::Mode::None) {
     if (list_.mode == ListState::Mode::Pads && i == 0) { list_ = ListState{}; end_pads(false); say(std::string(engine::kPadSets[e_.pad_set()].name) + " IS BACK", 900); return; }
     if (i == 1 && (list_.mode == ListState::Mode::Project || list_.mode == ListState::Mode::Presets || list_.mode == ListState::Mode::Main)) { rename_selected(); return; }
+    if (i == 0 && list_.mode == ListState::Mode::Menu) { menu_back(); return; }
     if (i == 0 && list_.mode == ListState::Mode::Main) end_main(false);
     if (i == 0 && list_.mode == ListState::Mode::Recover) say("IT'S IN PROJECT, AS RECOVERED", 2000);
     if (i == 0 && list_.mode == ListState::Mode::Presets && preset_was_) {  // back to the sound I had
@@ -1765,6 +1769,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       list_.title = "PROJECT";
       if (!project_.empty()) { list_.items.push_back("SAVE " + project_); list_.ids.push_back("="); list_.notes.push_back(""); list_.flags.push_back(0); }
       list_.items.push_back("SAVE AS NEW"); list_.ids.push_back("+"); list_.notes.push_back(""); list_.flags.push_back(0);
+      list_.items.push_back("NEW PROJECT"); list_.ids.push_back("*"); list_.notes.push_back("START AGAIN"); list_.flags.push_back(0);
       list_.items.push_back("SD CARD ACCESS"); list_.ids.push_back("SD"); list_.notes.push_back("STOCK"); list_.flags.push_back(0);
       for (auto& f : files::list_dir(files::projects_dir(), "\x01")) {
         if (f.back() != '/') continue;
@@ -1773,7 +1778,7 @@ void App::open_list(ListState::Mode mode) {  // engine lock held by the caller
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: case ListState::Mode::Export: case ListState::Mode::Name: case ListState::Mode::Pads: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: case ListState::Mode::Export: case ListState::Mode::Name: case ListState::Mode::Pads: case ListState::Mode::New: break;
   }
   if (mode == ListState::Mode::Add || mode == ListState::Mode::Insert) list_.index = 1;  // the first effect: CHAINS is one click up
   for (size_t i = 0; i < list_.flags.size(); ++i) if (list_.flags[i] & 1) list_.index = static_cast<int>(i);
@@ -1855,6 +1860,15 @@ void App::list_select() {
     return;
   }
   if (list_.mode == ListState::Mode::Recover) { list_ = ListState{}; recover(id); return; }
+  if (list_.mode == ListState::Mode::New) {
+    list_ = ListState{};
+    if (id == "no") { new_project(); return; }
+    new_after_ = true;  // when it's saved
+    if (project_.empty()) { open_name(Naming::What::SaveProject, files::free_name(files::projects_dir(), "PROJECT-", ""), ""); return; }
+    g.unlock();
+    save_project_as(project_);
+    return;
+  }
   if (list_.mode == ListState::Mode::Pads) { const std::string name = list_.items[i]; list_ = ListState{}; end_pads(true); say(name + " · AMOUNT IS K3, FOR ONE PAD AT A TIME", 1800); return; }
   if (id == "CHAINS") { open_chains(); return; }
   if (list_.mode == ListState::Mode::Export) { list_ = ListState{}; g.unlock(); if (id == "stop") export_stop_ = true; else if (!id.empty()) start_export(id); return; }
@@ -1982,6 +1996,7 @@ void App::list_select() {
     case ListState::Mode::Project: {
       view_ = prev_view_;
       std::string err;
+      if (id == "*") { g.unlock(); ask_new(); return; }
       if (id == "+") { open_name(Naming::What::SaveProject, files::free_name(files::projects_dir(), "PROJECT-", ""), ""); }
       else if (id == "=") { g.unlock(); save_project_as(project_); }
       else {
@@ -1994,7 +2009,7 @@ void App::list_select() {
       }
       break;
     }
-    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: case ListState::Mode::Export: case ListState::Mode::Name: case ListState::Mode::Pads: break;
+    case ListState::Mode::None: case ListState::Mode::Menu: case ListState::Mode::Settings: case ListState::Mode::Presets: case ListState::Mode::Main: case ListState::Mode::Recover: case ListState::Mode::Power: case ListState::Mode::Export: case ListState::Mode::Name: case ListState::Mode::Pads: case ListState::Mode::New: break;
   }
 }
 

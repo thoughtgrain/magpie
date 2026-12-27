@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cstdio>
 #include <sstream>
+#include <utility>
 
 #include <sys/stat.h>
 
@@ -19,6 +20,12 @@ std::string tidy(std::string s) {
   s.erase(0, std::min(s.find_first_not_of(' '), s.size()));
   return s;
 }
+// Two plain words for a project that hasn't got a name yet: nothing here can come out rude, whichever two meet, and
+// the longest pair fits in the sixteen letters there are.
+constexpr const char* kFirst[] = {"AMBER", "AUTUMN", "BLUE", "BRIGHT", "CALM", "CEDAR", "CLEAR", "COBALT", "COPPER", "CORAL", "DISTANT", "DUSTY", "EARLY", "EASY", "EVENING", "FOGGY", "GENTLE", "GOLDEN",
+    "GREEN", "HIDDEN", "INDIGO", "IVORY", "LATE", "LITTLE", "LOST", "LUNAR", "MELLOW", "MORNING", "NORTH", "OLIVE", "OPEN", "PAPER", "QUIET", "RAINY", "RUSTY", "SILVER", "SLOW", "SOLAR", "SUNNY", "VELVET", "WARM", "WINTER"};
+constexpr const char* kSecond[] = {"ARCADE", "ATLAS", "AVENUE", "BIRD", "BRIDGE", "CANYON", "CINEMA", "CLOUD", "COMET", "DRIVE", "ECHO", "FIELD", "FOREST", "GARDEN", "GLASS", "HARBOR", "ISLAND", "LAKE", "LANTERN",
+    "LETTER", "MACHINE", "MAP", "MIRROR", "MOTEL", "OCEAN", "ORBIT", "PARADE", "PIANO", "PLANET", "RADIO", "RIVER", "ROCKET", "SIGNAL", "STATION", "STORM", "STREET", "SUMMER", "TRAIN", "VALLEY", "WINDOW"};
 bool there(const std::string& path) { struct stat sb {}; return ::stat(path.c_str(), &sb) == 0; }
 }  // namespace
 
@@ -56,8 +63,23 @@ void App::name_move(int by) {  // engine lock held
   const int most = static_cast<int>(std::min(n.text.size(), n.most - 1));
   n.at = static_cast<size_t>(std::clamp(static_cast<int>(n.at) + by, 0, most));
 }
+// B2, for a project, before a letter's been touched: another name, for as often as it's pressed.
+bool App::name_random() const { return (name_.what == Naming::What::SaveProject || name_.what == Naming::What::RenameProject) && !shift() && (name_.fresh || name_.text.empty()); }
+void App::name_roll() {  // engine lock held
+  auto& n = name_;
+  for (int tries = 0; tries < 20; ++tries) {
+    roll_ = roll_ * 1664525u + 1013904223u + static_cast<uint32_t>(now_);
+    std::string next = std::string(kFirst[(roll_ >> 8) % std::size(kFirst)]) + " " + kSecond[(roll_ >> 18) % std::size(kSecond)];
+    if (next.size() > n.most || next == n.text || there(files::projects_dir() + "/" + next)) continue;
+    n.text = std::move(next);
+    break;
+  }
+  n.at = n.text.size();
+  n.fresh = true;  // a turn still starts over, and −/+ keeps it to change
+}
 void App::name_delete() {  // engine lock held
   auto& n = name_;
+  if (name_random()) { name_roll(); return; }
   if (n.fresh || shift()) { n.text.clear(); n.at = 0; n.fresh = false; return; }
   if (n.at >= n.text.size() && n.at > 0) --n.at;
   if (n.at < n.text.size()) n.text.erase(n.at, 1);
@@ -82,8 +104,8 @@ void App::name_model(screen::Model& m) {
   for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
   m.rows[0][0] = {"LETTER", end ? "—" : n.text[n.at] == ' ' ? "SPACE" : std::string(1, n.text[n.at]), at < 0 ? -1 : static_cast<float>(at) / static_cast<float>(all - 1)};
   m.active_row = 0;
-  m.b = {"BACK", shift() || n.fresh ? "CLEAR" : "DELETE", "DONE"}; m.b_on = -1;
-  m.acts_wide = "TURN: LETTER · PUSH: NEXT · −/+ MOVE";
+  m.b = {"BACK", name_random() ? "RANDOM" : shift() || n.fresh ? "CLEAR" : "DELETE", "DONE"}; m.b_on = -1;
+  m.acts_wide = name_random() ? "B2: ANOTHER NAME · TURN TO WRITE ONE" : "TURN: LETTER · PUSH: NEXT · −/+ MOVE";
 }
 
 void App::name_done() {  // the lock isn't held
@@ -161,7 +183,7 @@ void App::rename_selected() {  // engine lock held
   if (i >= list_.ids.size()) return;
   if (list_.mode == ListState::Mode::Project) {
     const std::string id = list_.ids[i] == "=" ? project_ : list_.ids[i];
-    if (id == "+" || id == "SD" || id.empty()) return;
+    if (id == "+" || id == "*" || id == "SD" || id.empty()) return;
     open_name(W::RenameProject, id, id);
     name_.fresh = false;
   } else if (chain_locks_) {
@@ -195,7 +217,37 @@ void App::save_project_as(const std::string& name) {  // takes the lock a piece 
   const bool ok = files::save_project(e_, name, &err);
   auto g = e_.lock();
   if (ok) project_ = name;
+  if (std::exchange(new_after_, false) && ok) { new_project(); say("SAVED " + name + " · THIS IS A NEW PROJECT", 2500); return; }
   say(ok ? "SAVED " + name : "SAVE FAILED: " + err, 2500);
+}
+
+/* ---------------------------------------------------------------- NEW PROJECT */
+
+void App::ask_new() {
+  if (working()) return;
+  auto g = e_.lock();
+  if (view_ == View::Project) view_ = prev_view_;
+  if (!touched_) { new_project(); return; }  // nothing's been done that could be lost
+  list_ = ListState{};
+  list_.mode = ListState::Mode::New;
+  list_.items = {project_.empty() ? "SAVE THIS ONE FIRST" : "SAVE " + project_ + " FIRST", "START WITHOUT SAVING"};
+  list_.notes = {"", ""};
+  list_.ids = {"yes", "no"};
+  list_.flags = {0, 0};
+}
+
+void App::new_project() {  // engine lock held
+  std::string err;
+  e_.stop();
+  if (!files::load_project(e_, "", &err, &blank_)) { say("COULDN'T START A NEW ONE: " + err, 3000); return; }
+  if (engine::Engine::classic_tracks) e_.dress_tracks(true);
+  project_.clear();
+  page_.clear(); pos_ = 0; t_ = 0; step_sel_ = step_page_ = 0; wrote_ = -1;
+  undo_.clear(); redo_.clear(); edit_target_ = nullptr;
+  view_ = View::Sound;
+  touched_ = changed_ = false;
+  for (auto& k : knob_) k = Pickup{};
+  say("A NEW PROJECT", 1500);
 }
 
 }  // namespace magpie

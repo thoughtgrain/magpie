@@ -498,8 +498,380 @@ set TONE 60
 set SNAP 50
 set LEVEL -4
 
+name DISCO KIT
+is KIT
+set APX 0
+set DRIVE 6
+set COMP 30
+drum 1
+set MODEL ANALOG
+set TUNE 2
+set DECAY 260
+set TONE 45
+set SNAP 60
+set LEVEL 2
+drum 2
+set MODEL 909
+set TUNE 1
+set DECAY 240
+set TONE 60
+set SNAP 70
+set LEVEL 0
+drum 3
+set MODEL CONGA
+set TUNE 0
+set DECAY 320
+set TONE 50
+set SNAP 50
+set LEVEL -2
+drum 4
+set MODEL CLICK
+set TUNE 4
+set DECAY 40
+set TONE 70
+set SNAP 60
+set LEVEL -5
+drum 5
+set MODEL METAL
+set TUNE 2
+set DECAY 50
+set TONE 70
+set SNAP 50
+set LEVEL -4
+drum 6
+set MODEL METAL
+set TUNE 2
+set DECAY 420
+set TONE 70
+set SNAP 45
+set LEVEL -4
+drum 7
+set MODEL BURST
+set TUNE 1
+set DECAY 260
+set TONE 65
+set SNAP 60
+set LEVEL -2
+drum 8
+set MODEL COWBEL
+set TUNE 2
+set DECAY 240
+set TONE 60
+set SNAP 40
+set LEVEL -7
+
+name BOOM BAP
+is KIT
+set APX 0
+set DRIVE 28
+set COMP 45
+drum 1
+set MODEL ANALOG
+set TUNE -2
+set DECAY 340
+set TONE 28
+set SNAP 45
+set LEVEL 3
+drum 2
+set MODEL NOISE
+set TUNE -2
+set DECAY 230
+set TONE 38
+set SNAP 65
+set LEVEL 1
+drum 3
+set MODEL MODAL
+set TUNE -3
+set DECAY 420
+set TONE 35
+set SNAP 30
+set LEVEL -1
+drum 4
+set MODEL WOOD
+set TUNE -1
+set DECAY 60
+set TONE 45
+set SNAP 40
+set LEVEL -4
+drum 5
+set MODEL NOISE
+set TUNE -2
+set DECAY 60
+set TONE 45
+set SNAP 40
+set LEVEL -5
+drum 6
+set MODEL NOISE
+set TUNE -2
+set DECAY 340
+set TONE 45
+set SNAP 35
+set LEVEL -6
+drum 7
+set MODEL ROOM
+set TUNE -2
+set DECAY 260
+set TONE 40
+set SNAP 50
+set LEVEL -2
+drum 8
+set MODEL BELL
+set TUNE -4
+set DECAY 420
+set TONE 35
+set SNAP 30
+set LEVEL -8
+
+name GARAGE KIT
+is KIT
+set APX 0
+set DRIVE 10
+set COMP 30
+drum 1
+set MODEL ANALOG
+set TUNE 1
+set DECAY 200
+set TONE 50
+set SNAP 70
+set LEVEL 3
+drum 2
+set MODEL 909
+set TUNE 3
+set DECAY 130
+set TONE 65
+set SNAP 80
+set LEVEL 1
+drum 3
+set MODEL CONGA
+set TUNE 3
+set DECAY 180
+set TONE 60
+set SNAP 55
+set LEVEL -2
+drum 4
+set MODEL WOOD
+set TUNE 5
+set DECAY 45
+set TONE 75
+set SNAP 60
+set LEVEL -2
+drum 5
+set MODEL METAL
+set TUNE 4
+set DECAY 35
+set TONE 75
+set SNAP 55
+set LEVEL -4
+drum 6
+set MODEL METAL
+set TUNE 3
+set DECAY 260
+set TONE 70
+set SNAP 45
+set LEVEL -5
+drum 7
+set MODEL SNAP
+set TUNE 2
+set DECAY 140
+set TONE 65
+set SNAP 60
+set LEVEL -1
+drum 8
+set MODEL BELL
+set TUNE 5
+set DECAY 200
+set TONE 60
+set SNAP 40
+set LEVEL -7
+
+name DRUM AND BASS
+is KIT
+set APX 0
+set DRIVE 22
+set COMP 50
+drum 1
+set MODEL ANALOG
+set TUNE 2
+set DECAY 170
+set TONE 55
+set SNAP 85
+set LEVEL 2
+drum 2
+set MODEL 909
+set TUNE 4
+set DECAY 170
+set TONE 62
+set SNAP 90
+set LEVEL 1
+drum 3
+set MODEL MODAL
+set TUNE 2
+set DECAY 260
+set TONE 50
+set SNAP 50
+set LEVEL -2
+drum 4
+set MODEL CLICK
+set TUNE 3
+set DECAY 40
+set TONE 65
+set SNAP 70
+set LEVEL -4
+drum 5
+set MODEL METAL
+set TUNE 3
+set DECAY 40
+set TONE 65
+set SNAP 55
+set LEVEL -5
+drum 6
+set MODEL METAL
+set TUNE 3
+set DECAY 300
+set TONE 65
+set SNAP 50
+set LEVEL -5
+drum 7
+set MODEL ROOM
+set TUNE 3
+set DECAY 180
+set TONE 60
+set SNAP 60
+set LEVEL -3
+drum 8
+set MODEL ZAP
+set TUNE 0
+set DECAY 200
+set TONE 50
+set SNAP 50
+set LEVEL -9
+
+name REGGAETON KIT
+is KIT
+set APX 0
+set DRIVE 14
+set COMP 35
+drum 1
+set MODEL 808
+set TUNE 1
+set DECAY 420
+set TONE 40
+set SNAP 65
+set LEVEL 2
+drum 2
+set MODEL NOISE
+set TUNE 4
+set DECAY 120
+set TONE 60
+set SNAP 85
+set LEVEL 0
+drum 3
+set MODEL CONGA
+set TUNE 2
+set DECAY 260
+set TONE 50
+set SNAP 60
+set LEVEL -1
+drum 4
+set MODEL WOOD
+set TUNE 3
+set DECAY 60
+set TONE 60
+set SNAP 60
+set LEVEL -2
+drum 5
+set MODEL NOISE
+set TUNE 3
+set DECAY 45
+set TONE 60
+set SNAP 45
+set LEVEL -5
+drum 6
+set MODEL NOISE
+set TUNE 3
+set DECAY 260
+set TONE 60
+set SNAP 40
+set LEVEL -6
+drum 7
+set MODEL SNAP
+set TUNE 1
+set DECAY 160
+set TONE 60
+set SNAP 65
+set LEVEL -1
+drum 8
+set MODEL COWBEL
+set TUNE 3
+set DECAY 200
+set TONE 60
+set SNAP 45
+set LEVEL -7
+
+name AMBIENT KIT
+is KIT
+set APX 0
+set DRIVE 0
+set COMP 10
+drum 1
+set MODEL SUB
+set TUNE -3
+set DECAY 900
+set TONE 15
+set SNAP 5
+set LEVEL 2
+drum 2
+set MODEL BRUSH
+set TUNE -1
+set DECAY 420
+set TONE 35
+set SNAP 20
+set LEVEL 0
+drum 3
+set MODEL MODAL
+set TUNE -5
+set DECAY 1200
+set TONE 30
+set SNAP 15
+set LEVEL -1
+drum 4
+set MODEL WOOD
+set TUNE -3
+set DECAY 160
+set TONE 40
+set SNAP 20
+set LEVEL -2
+drum 5
+set MODEL NOISE
+set TUNE -3
+set DECAY 120
+set TONE 35
+set SNAP 15
+set LEVEL -5
+drum 6
+set MODEL NOISE
+set TUNE -4
+set DECAY 900
+set TONE 30
+set SNAP 10
+set LEVEL -7
+drum 7
+set MODEL ROOM
+set TUNE -3
+set DECAY 600
+set TONE 35
+set SNAP 25
+set LEVEL -3
+drum 8
+set MODEL BELL
+set TUNE -2
+set DECAY 1400
+set TONE 40
+set SNAP 15
+set LEVEL -8
+
 # And the ones that show what this engine is good at.
-name 808 STATE
+name LONG 808
 is KIT
 set APX 0
 set DRIVE 15

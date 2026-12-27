@@ -24,28 +24,6 @@ set LEVEL -1.5
 touch HOLD 0
 touch PRESS 0
 
-name FAT BASS
-is BASS
-set APX 0
-set PHASE M 0
-set ANIMATE DRIFT
-set A.RATE 4/1
-set TABLE SAW
-set SWARM 3
-set DETUNE 9
-set NOISE 0
-set OCTAVE -1
-set BLEND 40
-set RETRIG ON
-set ENVELOPE ADSR
-set ATTACK 2
-set DECAY 350
-set SUSTAIN 65
-set RELEASE 100
-set LEVEL -2.5
-touch HOLD 0
-touch PRESS 0
-
 name SAW LEAD
 is LEAD
 set APX 0
@@ -154,48 +132,6 @@ touch HOLD 0
 touch PRESS 25
 touch INTO BRIGHT
 
-name POLY SYNTH
-is KEYS
-set APX 0
-set PHASE M 0
-set ANIMATE DRIFT
-set A.RATE 4/1
-set TABLE SAW
-set SWARM 2
-set DETUNE 10
-set NOISE 0
-set OCTAVE +0
-set BLEND 50
-set ENVELOPE ADSR
-set ATTACK 3
-set DECAY 600
-set SUSTAIN 50
-set RELEASE 300
-set LEVEL -0.5
-touch HOLD 0
-touch PRESS 0
-
-name BRASS SECTION
-is KEYS
-set APX 0
-set PHASE M 0
-set ANIMATE DRIFT
-set A.RATE 4/1
-set TABLE SAW
-set SWARM 4
-set DETUNE 11
-set NOISE 1
-set OCTAVE +0
-set BLEND 55
-set ENVELOPE ADSR
-set ATTACK 40
-set DECAY 400
-set SUSTAIN 75
-set RELEASE 180
-set LEVEL 1
-touch HOLD 0
-touch PRESS 0
-
 name TRANCE PLUCK
 is PLUCK
 set APX 0
@@ -217,6 +153,211 @@ set RELEASE 240
 set LEVEL -2.5
 touch HOLD 0
 touch PRESS 0
+
+name FAT BASS
+is BASS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE PULSE
+set POS 50
+set SWARM 5
+set DETUNE 18
+set NOISE 2
+set OCTAVE -2
+set BLEND 65
+set RETRIG ON
+set ATTACK 0
+set DECAY 600
+set SUSTAIN 80
+set RELEASE 140
+set LEVEL 2
+touch HOLD 0
+touch PRESS 60
+touch INTO GROWL
+
+name POLY SYNTH
+is KEYS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE PULSE
+set POS 25
+set SWARM 3
+set DETUNE 14
+set NOISE 0
+set OCTAVE +0
+set BLEND 60
+set ATTACK 2
+set DECAY 380
+set SUSTAIN 20
+set RELEASE 260
+set LEVEL 6
+touch HOLD 0
+touch PRESS 0
+
+name BRASS SECTION
+is KEYS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE FORMNT
+set POS 30
+set SWARM 5
+set DETUNE 12
+set NOISE 3
+set OCTAVE +0
+set BLEND 60
+set ATTACK 70
+set DECAY 700
+set SUSTAIN 85
+set RELEASE 160
+set LEVEL 2.5
+touch HOLD 0
+touch PRESS 60
+touch INTO BRIGHT
+
+name HOOVER
+is LEAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE PULSE
+set POS 80
+set SWARM 11
+set DETUNE 60
+set NOISE 4
+set OCTAVE -1
+set BLEND 90
+set ATTACK 40
+set DECAY 900
+set SUSTAIN 90
+set RELEASE 300
+set LEVEL 3.5
+touch HOLD 0
+touch PRESS 70
+touch INTO VIBRTO
+
+name CHORD STAB
+is KEYS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE SAW
+set SWARM 9
+set DETUNE 26
+set NOISE 6
+set OCTAVE +0
+set BLEND 80
+set ATTACK 0
+set DECAY 160
+set SUSTAIN 0
+set RELEASE 120
+set LEVEL 5.5
+touch HOLD 0
+touch PRESS 0
+
+name PWM ENSEMBLE
+is PAD
+set APX 0
+set PHASE M 0
+set ANIMATE BOUNCE
+set A.RATE 2/1
+set ENVELOPE ADSR
+set TABLE PULSE
+set POS 45
+set SWARM 4
+set DETUNE 11
+set NOISE 2
+set OCTAVE +0
+set BLEND 55
+set ATTACK 260
+set DECAY 1500
+set SUSTAIN 85
+set RELEASE 900
+set LEVEL 2.5
+touch HOLD 20
+touch PRESS 25
+touch INTO BRIGHT
+
+name VOICES PAD
+is PAD
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE VOCAL
+set POS 25
+set SWARM 6
+set DETUNE 15
+set NOISE 8
+set OCTAVE +0
+set BLEND 70
+set ATTACK 700
+set DECAY 2000
+set SUSTAIN 90
+set RELEASE 1800
+set LEVEL 2.5
+touch HOLD 20
+touch PRESS 40
+touch INTO BRIGHT
+
+name SOFT PLUCK SWARM
+is PLUCK
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE GLASS
+set POS 25
+set SWARM 4
+set DETUNE 10
+set NOISE 0
+set OCTAVE +0
+set BLEND 50
+set ATTACK 0
+set DECAY 420
+set SUSTAIN 0
+set RELEASE 380
+set LEVEL -4.5
+touch HOLD 0
+touch PRESS 0
+
+name OCTAVE BASS
+is BASS
+set APX 0
+set PHASE M 0
+set ANIMATE DRIFT
+set A.RATE 4/1
+set ENVELOPE ADSR
+set TABLE GLASS
+set POS 55
+set SWARM 2
+set DETUNE 6
+set NOISE 0
+set OCTAVE -2
+set BLEND 60
+set RETRIG ON
+set ATTACK 0
+set DECAY 240
+set SUSTAIN 30
+set RELEASE 90
+set LEVEL 0
+touch HOLD 0
+touch PRESS 50
+touch INTO OCTAVE
 
 # And the ones that show what this engine is good at.
 name BIG SAW
@@ -307,7 +448,7 @@ touch INTO SWELL
 touch HOLD 40
 touch PRESS 70
 
-name CROWD
+name CROWD OF SAWS
 is ODD
 set TABLE VOCAL
 set POS 50
