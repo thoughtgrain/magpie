@@ -131,8 +131,10 @@ inline constexpr const char* kLeanCurves[] = {"SOFT", "EVEN", "HARD"};
 struct ModTarget { int pos = -1; int param = -1; float amount = 0; };  // pos = lane position
 
 struct Modulator {
-  enum Type { Wave, Random, Follow, Adsr, Seq, Lean } type = Wave;
-  static constexpr int kTypes = 5;  // the ones to choose from: LEAN is always the fifth modulator, and only it
+  enum Type { Wave, Random, Follow, Adsr, Seq, Lean, Fader } type = Wave;
+  static constexpr int kTypes = 6;  // the ones to choose from: LEAN is always the fifth modulator, and only it
+  static constexpr Type choice(int i) { return i >= 5 ? Fader : static_cast<Type>(i < 0 ? 0 : i); }
+  static constexpr int chosen(Type t) { return t == Fader ? 5 : static_cast<int>(t); }
   int shape = 0;          // WAVE: sine, triangle, saw, square. LEAN: what counts, see LeanBy
   int rate = 7;           // index into the division list (1/4)
   int curve = 1;          // LEAN: index into kLeanCurves
@@ -187,6 +189,7 @@ struct Spare { std::unique_ptr<dsp::Device> d; bool stale = false; };  // stale:
 // An effect that's switched off, in the chain while a PERFORM pad is held.
 struct Lent { const dsp::Device* d = nullptr; int cost = 0; float want = 0, send = 0; int rung = 0; int quiet = 0; };
 struct Track {
+  float fader = 0;           // where the FADER modulator is, 0 to 1
   std::array<Lent, params::kLaneMax + kPadFxMax> lent{};
   std::vector<std::unique_ptr<dsp::Device>> pad_fx;  // the PAD FX set's own effects: heard while a pad is held, never in the chain
   std::array<int, 16> direct = [] { std::array<int, 16> a{}; a.fill(kNoNote); return a; }();  // notes begun without the arp, so they end without it
@@ -373,6 +376,17 @@ class Engine {
   void put_back(const std::vector<SceneSound>& was);
   SceneSound sound_of(int t);              // the focused scene's sound on a track, for undo
   void restore(const SceneSound& s);
+  // Every track has another sound beside the one it's playing: one's heard at a time, so it costs nothing until it's
+  // called for. NoRoom: it would take more DSP than there is.
+  enum class Swap { Copied, Swapped, NoRoom };
+  Swap swap_sound(int t);
+  bool has_other(int t) const { return !others_.devices[static_cast<size_t>(t)].empty(); }
+  bool on_other(int t) const { return on_other_[static_cast<size_t>(t)]; }
+  void forget_others() { others_ = Scene{}; on_other_.fill(false); for (auto& d : dropped_) d = {}; }
+  const Scene& others() const { return others_; }
+  Scene& others() { return others_; }  // for files, with the flags below
+  void set_on_other(int t, bool b) { on_other_[static_cast<size_t>(t)] = b; }
+  int recorded_step(int t, int note) const;  // where the note that's still held was written, or -1
   // LEAN's own six. Turning one up switches its effect on if it was off; false: no DSP for it.
   bool set_lean(int t, int to, float amount);
   // Housekeeping for the UI thread: recordings that need a copy, spares that need clearing.
@@ -534,6 +548,10 @@ class Engine {
 
   std::mutex m_;
   std::array<Track, kTracks> tracks_;
+  Scene others_;
+  std::array<bool, kTracks> on_other_{};
+  struct Dropped { int scene = -1; std::vector<std::pair<int, Lock>> locks; };  // steps' own values for the sound that isn't in
+  std::array<Dropped, kTracks> dropped_;
   std::vector<Scene> scenes_{static_cast<size_t>(kScenes)};  // on the heap: 128 of them are megabytes
   std::array<float, dsp::kBlock> main_prev_l_{}, main_prev_r_{};  // last period's main output (RESAMPLE from MAIN)
   Scene temp_, temp_from_;

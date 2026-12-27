@@ -189,6 +189,19 @@ class App {
   // cursor, the numbers blinked to dashes and back with every note.
   int shown_step();
   int shown_row();
+  // NOTE with no step held or picked: the knobs move every step that plays, each by as much, so what's different between them stays.
+  bool all_steps() const;
+  engine::Step all_as_one() const;             // what they come to: the average
+  bool set_all(int which, float pos01);        // false: there are none
+  struct Gang { int64_t at = -10000; int t = -1, row = -1, which = -1; float from = 0; std::array<float, engine::kSteps> was{}; } gang_;
+  bool one_picked_ = false;                    // the ENCODER went to one step
+  int write_skip_ = 0;                         // SEQ RECORD, stopped: steps left empty after each. 4: RANDOM, 5: TO SUIT
+  int next_step(int idx, int len);
+  static constexpr int kSkips = 6;
+  void swap_sound(int t);                      // PAD BANK + pads 5-8
+  struct Tuned { dsp::Device* d = nullptr; int param = -1, voice = -1; float was = 0, now = 0; } tuned_;  // 16 LEVELS, TUNE on a drum or a piece
+  void tune_hit(int semis, int note, float vel);
+  void end_tuned();
   int wrote_ = -1, wrote_t_ = -1, wrote_row_ = 0;
   int lock_voice(const dsp::Device* d, int idx) const;
   void step_knob(int col, float pos01, float delta);
@@ -222,7 +235,7 @@ class App {
   void update_lights();
   void fader(int value);
   // settings pages and the MENU (settings_view.cpp)
-  enum class Page { Midi, Input, Metronome, Ease, Record };
+  enum class Page { Midi, Input, Metronome, Ease, Record, Fader };
   struct Setting {
     std::string label;
     int count = 0;                       // 0: an action, done with push or B3
@@ -544,7 +557,14 @@ class App {
   bool full_level_ = false, count_in_ = false, chop_ = false, levels_ = false;
   int chop_n_ = 16;               // CHOP: slices on the pads (4, 8 or 16)
   // The fader keeps one job everywhere, picked with SHIFT + pad 9 (FADER), as on stock.
-  enum class FaderJob { Level, Morph, Macro, Apx, Main } fader_job_ = FaderJob::Level;
+  // The fader has a job for each screen, and any of them can be any of these.
+  enum class FaderJob { Level, Morph, Macro, Apx, Main, Velocity, Effect, ModAmount, ModRate, Modulator, Tape };
+  static constexpr int kFaderJobs = 11, kFaderPlaces = 8;  // SOUND, STEPS, PERFORM, EFFECTS, MODS, MIX, SCENES, RECORD
+  static constexpr std::array<FaderJob, kFaderPlaces> kFaderStart{FaderJob::Level, FaderJob::Velocity, FaderJob::Macro, FaderJob::Effect, FaderJob::ModAmount, FaderJob::Level, FaderJob::Morph, FaderJob::Tape};
+  std::array<FaderJob, kFaderPlaces> fader_jobs_ = kFaderStart;
+  int fader_place() const;
+  FaderJob fader_job() const;
+  float morph_at_ = 0;  // where the last MORPH was left
   std::string help_hit_, help_title_, help_body_;
   ListState list_;
   std::string overlay_;

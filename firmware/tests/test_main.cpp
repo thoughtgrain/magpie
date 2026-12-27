@@ -4223,7 +4223,7 @@ void test_write_held_drum() {
   // the arp's SLOWER is slower
   { Rig a; a.app.start(); a.send(tap(Button::NoteRepeat)); auto rate = [&] { return a.app.model().rows[0][1].value; }; CHECK(rate() == "1/16"); a.send(tap(Button::B1)); a.send(tap(Button::B1)); CHECK(rate() == "1/8"); a.send(tap(Button::B2)); CHECK(rate() == "1/8T"); }
   // from TOUCH, STEPS has the drum's sound on the knobs, not the last page it happens to have
-  r.send(tap(Button::Sample)); r.send(tap(Button::B1)); CHECK(r.app.model().view == "TOUCH"); r.send(tap(Button::Seq)); CHECK(r.app.model().rows[0][0].label == "DRUM");
+  r.send(tap(Button::Sample)); r.send(tap(Button::B2)); CHECK(r.app.model().view == "TOUCH"); r.send(tap(Button::Seq)); CHECK(r.app.model().rows[0][0].label == "DRUM");
 }
 
 // SAMPLE in a file: any number, each with a name; picked, played, kept by scenes and saved.
@@ -4826,6 +4826,79 @@ void test_new_project() {
   }
 }
 
+// The fader's jobs, steps left empty while writing, every step at once, the other sound, and TUNE on drums and pieces.
+void test_playing_more() {
+  auto sh = [](std::vector<uint8_t> v) { return join({down(Button::Shift), std::move(v), up(Button::Shift)}); };
+  const std::vector<uint8_t> cw = {0xB0, 100, 1}, ccw = {0xB0, 100, 127};
+  auto slide = [](Rig& r, int from, int to) { for (int v = from; v != to; v += to > from ? 1 : -1) r.send({0xB0, 20, static_cast<uint8_t>(v)}, 4); r.send({0xB0, 20, static_cast<uint8_t>(to)}, 4); };
+  auto turn = [](Rig& r, int k, int from, int to) { for (int v = from; v != to; v += to > from ? 1 : -1) r.send({0xB0, static_cast<uint8_t>(16 + k), static_cast<uint8_t>(v)}, 4); r.send({0xB0, static_cast<uint8_t>(16 + k), static_cast<uint8_t>(to)}, 4); };
+  std::vector<float> l(dsp::kBlock), rr(dsp::kBlock);
+  {  // the fader: this screen's own job
+    Rig r; { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); r.e.add(0, "reverb"); auto& p = r.e.track(0).pattern; p = engine::Pattern{}; p.rows[0][0].on = p.rows[0][4].on = true; p.rows[0][0].vel = 0.9f; p.rows[0][4].vel = 0.5f; }
+    slide(r, 0, 127); slide(r, 127, 60); { auto g = r.e.lock(); CHECK(r.e.track(0).mix.level_db < -20); }  // SOUND: the level
+    const float level = r.e.track(0).mix.level_db;
+    r.send(tap(Button::KnobFx)); if (r.app.model().device.find("REVERB") == std::string::npos) r.send(cw); if (r.app.model().device == "+ ADD") r.send(ccw); CHECK(r.app.model().device.find("REVERB") != std::string::npos);
+    slide(r, 0, 127); slide(r, 127, 100);
+    auto* rv = r.e.track(0).lane[1].get(); const int wet = params::param_index(rv->spec(), "WET"); CHECK(std::fabs(rv->get(wet) - 100.0f / 127) < 0.02f && r.e.track(0).mix.level_db == level);
+    r.send(tap(Button::B2)); slide(r, 0, 127); slide(r, 127, 30); CHECK(std::fabs(r.e.track(0).mods[0].depth - 30.0f / 127) < 0.02f);  // a modulator: its amount
+    // a modulator that is the fader
+    { auto g = r.e.lock(); auto& m = r.e.track(0).mods[0]; m.type = engine::Modulator::Fader; m.depth = 1; m.bipolar = false; m.targets[0] = engine::ModTarget{1, wet, -1.0f}; }
+    CHECK(r.app.model().device.find("FADER") != std::string::npos);
+    slide(r, 0, 127); for (int k = 0; k < 60; ++k) r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock);
+    CHECK(r.e.track(0).fader == 1 && rv->mod[static_cast<size_t>(wet)] < -0.95f);
+    // STEPS: the velocities, keeping how they differ
+    r.send(tap(Button::Seq)); if (r.app.model().b_on != 0) r.send(tap(Button::B1)); slide(r, 127, 0); slide(r, 0, 38);
+    { auto g = r.e.lock(); const auto& p = r.e.track(0).pattern; CHECK(std::fabs(p.rows[0][0].vel - p.rows[0][4].vel - 0.4f) < 0.02f || p.rows[0][4].vel == 0); }
+    r.send(sh(pad(9))); CHECK(r.app.overlay().rfind("FADER HERE", 0) == 0);
+    r.send(tap(Button::Seq)); { auto g = r.e.lock(); r.e.store_scene(0); r.e.store_scene(1); } r.send({0xB0, 20, 90}); CHECK(r.app.overlay().find("CATCH") != std::string::npos);  // MORPH doesn't start by being brushed
+  }
+  {  // no step held: all of them, by as much each
+    Rig r; { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); auto& p = r.e.track(0).pattern; p = engine::Pattern{}; for (int i : {0, 3, 6}) p.rows[0][static_cast<size_t>(i)].on = true; p.rows[0][0].prob = 100; p.rows[0][3].prob = 60; p.rows[0][6].prob = 50; }
+    r.send(tap(Button::Seq)); r.send(tap(Button::B1)); auto m = r.app.model(); CHECK(m.view == "ALL STEPS" && m.rows[1][0].value == "~70%");
+    r.send(down(Button::Shift)); turn(r, 0, 89, 38); r.send(up(Button::Shift));
+    auto chance = [&](int i) { auto g = r.e.lock(); return r.e.track(0).pattern.rows[0][static_cast<size_t>(i)].prob; };
+    CHECK(chance(0) == 60 && chance(3) == 20 && chance(6) == 10);
+    r.send(down(Button::Shift)); turn(r, 0, 38, 89); r.send(up(Button::Shift)); CHECK(chance(0) == 100 && chance(3) == 60 && chance(6) == 50);  // and back to where each one was
+    r.send(sh(tap(Button::Minus)));
+    r.send(cw); CHECK(r.app.model().view == "STEP 1"); r.send(ccw); CHECK(r.app.model().view == "ALL STEPS");  // the ENCODER picks one, and lets go of it
+    r.send({0x99, surface::kPadNotes[3], 100}); r.send(down(Button::Shift)); turn(r, 0, 76, 127); r.send(up(Button::Shift)); r.send({0x89, surface::kPadNotes[3], 0}); CHECK(chance(3) == 100 && chance(6) == 50);  // held: only it
+  }
+  {  // steps left empty between, and drums that find their places
+    Rig r; { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); r.e.track(0).pattern = engine::Pattern{}; r.e.track(0).pattern.length = 16; }
+    r.send(tap(Button::Seq)); r.send(tap(Button::SeqRecord)); r.send(sh(cw)); CHECK(r.app.overlay() == "SKIPS 1 STEP");
+    for (int k = 0; k < 3; ++k) r.send(pad(1 + k));
+    { auto g = r.e.lock(); const auto& row = r.e.track(0).pattern.rows[0]; CHECK(row[0].on && !row[1].on && row[2].on && !row[3].on && row[4].on); }
+    for (int k = 0; k < 5; ++k) r.send(sh(cw)); CHECK(r.app.overlay() == "SKIPS TO SUIT THE SOUND");
+    { auto g = r.e.lock(); r.e.replace(0, 0, "strike"); r.e.track(0).pattern = engine::Pattern{}; r.e.track(0).pattern.length = 16; }
+    for (int d : {1, 5, 2, 5, 2}) r.send(pad(d));
+    { auto g = r.e.lock(); const auto& p = r.e.track(0).pattern; int bd = -1; for (int i = 0; i < 16; ++i) if (p.rows[0][static_cast<size_t>(i)].on) bd = i; CHECK(bd == 0 || bd == 6 || bd == 8 || bd == 10);
+      int hats = 0; for (int i = 0; i < 16; ++i) if (p.rows[4][static_cast<size_t>(i)].on) { ++hats; CHECK(i % 2 == 0); } CHECK(hats == 2 && p.rows[1][4].on && p.rows[1][12].on); }
+    for (int k = 0; k < 5; ++k) r.send(sh(ccw));
+  }
+  {  // the other sound: a copy first, then back and forth, with the steps' own values, kept in the project
+    std::filesystem::remove_all(files::projects_dir());
+    Rig r; { auto g = r.e.lock(); r.e.replace(1, 0, "lattice"); r.e.track(1).pattern = engine::Pattern{}; r.e.track(1).pattern.rows[0][2].on = true; r.e.track(1).source()->set(1, 0.31f); r.e.track(1).pattern.set_lock(2, 0, 1, -1, 0.7f); }
+    const auto other = join({down(Button::PadBank), pad(6), up(Button::PadBank)});
+    r.send(other); { auto g = r.e.lock(); CHECK(r.e.on_other(1) && r.e.has_other(1) && !r.e.has_other(0) && r.e.track(1).source()->id() == "lattice"); CHECK(r.e.replace(1, 0, "wavetable")); }
+    r.send(other); { auto g = r.e.lock(); CHECK(!r.e.on_other(1) && r.e.track(1).source()->id() == "lattice" && std::fabs(r.e.track(1).source()->get(1) - 0.31f) < 1e-4f && r.e.track(1).pattern.rows[0][2].on); }
+    r.send(other); { auto g = r.e.lock(); CHECK(r.e.track(1).source()->id() == "wavetable"); }
+    r.send(other); { auto g = r.e.lock(); const auto* lk = r.e.track(1).pattern.find_lock(2, 0, 1, -1); CHECK(lk == nullptr || r.e.track(1).source()->id() == "lattice"); }
+    std::string err; CHECK(files::save_project(r.e, "OTHER", &err));
+    engine::Engine e2; { auto g = e2.lock(); CHECK(files::load_project(e2, "OTHER", &err) && e2.has_other(1) && !e2.has_other(0) && !e2.on_other(1) && e2.others().devices[1][0].id == "wavetable");
+      CHECK(e2.swap_sound(1) == engine::Engine::Swap::Swapped && e2.track(1).source()->id() == "wavetable"); }
+    { auto g = r.e.lock(); r.e.play(); } for (int k = 0; k < 40; ++k) { r.send(other); for (int b = 0; b < 20; ++b) { r.e.render(l.data(), rr.data(), nullptr, nullptr, dsp::kBlock); for (float x : l) CHECK(std::isfinite(x) && std::fabs(x) <= 1.0f); } }
+  }
+  {  // 16 LEVELS, TUNE: a drum and a piece of a loop at sixteen pitches, and a step keeps the one it was played at
+    Rig r; { auto g = r.e.lock(); r.e.replace(0, 0, "strike"); r.e.track(0).pattern = engine::Pattern{}; }
+    auto* st = r.e.track(0).source(); const int tn = params::param_index(st->spec(), "TUNE"); r.send(pad(3)); const float was = st->get(tn);
+    r.send(sh(tap(Button::Levels16))); r.send(sh(tap(Button::Levels16))); CHECK(r.app.levels_type() == 2);
+    r.send(pad(16)); CHECK(std::fabs(params::to_real(st->spec().params[tn], st->get(tn)) - params::to_real(st->spec().params[tn], was) - 7) < 0.1f); r.send(pad(9)); CHECK(std::fabs(st->get(tn) - was) < 1e-4f);
+    r.send(tap(Button::SeqRecord)); r.send(tap(Button::Play)); r.send(pad(12)); { auto g = r.e.lock(); bool kept = false; for (const auto& step : r.e.track(0).pattern.locks) for (const auto& x : step) kept |= x.pos == 0 && x.param == tn; CHECK(kept); }
+    r.send(tap(Button::Levels16)); CHECK(std::fabs(st->get(tn) - was) < 1e-4f);  // off: the drum is as it was
+  }
+  std::filesystem::remove(files::sd_root() + "/MAGPIE/settings.txt");  // the next test starts as MAGPIE comes
+}
+
 void test_default_project() {
   engine::Engine e;
   auto g = e.lock();
@@ -4995,7 +5068,7 @@ void test_reported() {
   {  // STEPS: three tabs that say what the knobs change, and the pads follow what's playing until I'm busy
     Rig r; r.app.start(); { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); r.e.set_bpm(120); r.e.track(0).pattern = engine::Pattern{}; r.e.track(0).pattern.length = 32; r.e.track(0).bypass[4] = false; }
     r.send(tap(Button::Seq)); auto m = r.app.model(); CHECK(m.view == "ALL STEPS" && m.device == "LATTICE" && m.b[0] == "NOTE" && m.b[1] == "SOUND" && m.b[2] == "VALUES" && m.b_on == 1);
-    r.send(tap(Button::B1)); m = r.app.model(); CHECK(m.view == "STEP 1" && m.b_on == 0 && m.page == "1/3" && m.rows[0][0].label == "NOTE"); r.send(tap(Button::B1)); CHECK(r.app.model().page == "2/3");
+    r.send(tap(Button::B1)); m = r.app.model(); CHECK(m.view == "ALL STEPS" && m.b_on == 0 && m.page == "1/3" && m.rows[0][0].label == "NOTE"); r.send(tap(Button::B1)); CHECK(r.app.model().page == "2/3");
     r.send(tap(Button::B3)); CHECK(r.app.model().b_on == 2); r.send(tap(Button::B2)); CHECK(r.app.model().b_on == 1);
     std::string seen; for (int k = 0; k < 12; ++k) { r.send(tap(Button::B2)); seen += r.app.model().device + " "; } CHECK(seen.find("ECHO") != std::string::npos && seen.find("DRIVE") == std::string::npos && seen.rfind("LATTICE") > seen.find("ECHO"));
     const auto play = [&](double s) { for (int k = 0; k < static_cast<int>(s * 20); ++k) { peak_of(r.e, 0.05); r.app.tick(r.t += 50); } };
@@ -5143,7 +5216,7 @@ void test_effects_rework() {
     std::ofstream(files::presets_dir() + "/LOST.chain") << "name LOST\neffect echo\neffect nothere.efx\n";
     std::ofstream(files::presets_dir() + "/ODD.chain") << "name ODD\r\nset DRIVE 5\neffect drive\nset NOPE 3\nset DRIVE 9999\neffect drive\n effect strike\n";
     if (r.app.model().device != "+ ADD") r.send(turn(1));
-    r.send(tap(Button::B1)); choose("LOST");
+    r.send(join({down(Button::Shift), tap(Button::B3), up(Button::Shift)})); choose("LOST");
     CHECK(r.e.fx_count(1) == 0 && r.app.model().notes[static_cast<size_t>(r.app.model().index)] == "NEEDS NOTHERE.EFX");
     r.send(tap(Button::B1)); CHECK(r.e.fx_count(1) == 0);
   }
@@ -5362,7 +5435,7 @@ void test_steps_and_capture() {
   {  // a synth: its notes, how long they are, and which steps hold one from before
     Rig r; r.app.start();
     { auto g = r.e.lock(); r.e.replace(0, 0, "lattice"); auto& p = r.e.track(0).pattern; p = engine::Pattern{}; p.rows[0][0].on = true; p.rows[0][4].on = true; p.rows[0][4].note = 3; p.rows[0][4].chord[0] = 5; p.rows[0][4].span = 3; }
-    r.send(tap(Button::Seq)); r.send(tap(Button::B1));
+    r.send(tap(Button::Seq)); r.send(tap(Button::B1)); CHECK(r.app.model().view == "ALL STEPS" && r.app.model().rows[0][0].value == "MIXED"); r.send(turn(1));  // one click: only the step I'm at
     auto m = r.app.model(); CHECK(m.view == "STEP 1" && m.device == "C3" && m.grid_lo == "C3" && m.grid_notes.size() == 16 && m.grid_notes[0][0] == 0 && m.grid_notes[1][0] == -1);
     r.send(turn(4)); m = r.app.model(); CHECK(m.device == "D#3 F3" && m.right == "3 LONG" && m.grid_notes[4][1] == 100 && m.grid_notes[4][0] == m.grid_notes[6][0] && m.grid_notes[7][0] == -1);
     r.send(turn(1)); m = r.app.model(); CHECK(m.device == "D#3 F3 HELD" && m.acts_wide.find("HELD FROM STEP 5") == 0 && m.rows[0][1].value == "—");
@@ -5384,7 +5457,7 @@ void test_steps_and_capture() {
   }
   {  // drums: every one on the step, the one I'm on first
     Rig r; r.app.start();
-    r.send(tap(Button::Seq)); r.send(tap(Button::B1)); r.send(turn(4));
+    r.send(tap(Button::Seq)); r.send(tap(Button::B1)); r.send(turn(5));
     auto m = r.app.model(); CHECK(m.device == "BD SD" || m.device == "SD" || m.device.find("SD") != std::string::npos);
     CHECK(m.grid_labels.size() == 8 && m.grid_labels[1] == "SD" && m.b[1] == "BD" && m.rows[0][0].label == "DRUM" && m.rows[0][0].value == "BD");
   }
@@ -5435,7 +5508,7 @@ void test_steps_and_capture() {
 
 int main(int argc, char** argv) {
   if (std::getenv("CLASSIC")) engine::Engine::classic_tracks = true;
-  const std::map<std::string, void (*)()> some = {{"accents", test_accents}, {"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"random_mod", test_random_mod}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}, {"new_project", test_new_project}};
+  const std::map<std::string, void (*)()> some = {{"accents", test_accents}, {"twelve_bars", test_twelve_bars}, {"organ", test_organ}, {"file_drums", test_file_drums}, {"same_scene", test_same_scene}, {"steps_and_capture", test_steps_and_capture}, {"effects_rework", test_effects_rework}, {"reported", test_reported}, {"gen_engines", test_gen_engines}, {"first_time", test_first_time}, {"kinds", test_kinds}, {"sound_eq", test_sound_eq}, {"main_tone", test_main_tone}, {"ott", test_ott}, {"renamed", test_renamed}, {"write_held_drum", test_write_held_drum}, {"file_samples", test_file_samples}, {"file_pictures", test_file_pictures}, {"encoder_with_pad", test_encoder_with_pad}, {"fx_presets", test_fx_presets}, {"scales", test_scales}, {"erase", test_erase}, {"midi_and_panel", test_midi_and_panel}, {"params", test_params}, {"tuning", test_tuning}, {"devices_stable", test_devices_stable}, {"engine_lanes", test_engine_lanes}, {"engine_audio", test_engine_audio}, {"files", test_files}, {"app", test_app}, {"sequencer", test_sequencer}, {"temp_and_lists", test_temp_and_lists}, {"add_after", test_add_after}, {"resample", test_resample}, {"arp", test_arp}, {"zoom", test_zoom}, {"loading", test_loading}, {"looper_limit", test_looper_limit}, {"stream_takes", test_stream_takes}, {"gen", test_gen}, {"gen_print", test_gen_print}, {"midi_router", test_midi_router}, {"parity", test_parity}, {"midi_sync", test_midi_sync}, {"touch", test_touch}, {"tape", test_tape}, {"song", test_song}, {"whole_track", test_whole_track}, {"kit", test_kit}, {"bounce", test_bounce}, {"autosave", test_autosave}, {"stems", test_stems}, {"power", test_power}, {"export", test_export}, {"slicers", test_slicers}, {"scene_sounds", test_scene_sounds}, {"second_sound", test_second_sound}, {"lean", test_lean}, {"random_mod", test_random_mod}, {"presets", test_presets}, {"words", test_words}, {"settings_work", test_settings_work}, {"user_files", test_user_files}, {"tails_and_saving", test_tails_and_saving}, {"envelopes", test_envelopes}, {"flow", test_flow}, {"steps", test_steps}, {"apx", test_apx}, {"button_pass", test_button_pass}, {"modules", test_modules}, {"default_project", test_default_project}, {"new_project", test_new_project}, {"playing_more", test_playing_more}};
   std::vector<std::string> want(argv + 1, argv + argc);
   if (want == std::vector<std::string>{"--list"}) {  // what tests/run.py hands out. The screens are in pieces, because they take as long as the rest together
     for (const auto& [name, go] : some) std::printf("%s\n", name.c_str());

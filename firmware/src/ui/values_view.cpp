@@ -11,6 +11,7 @@
 
 #include "core/params.hpp"
 #include "dsp/sources.hpp"
+#include "dsp/scales.hpp"
 #include "ui/app.hpp"
 
 namespace magpie {
@@ -51,7 +52,65 @@ std::string note_text(const engine::Step& s, int which) {
     default: return s.lean ? std::to_string(s.lean) : "OFF";
   }
 }
+constexpr int kNote = 100;  // which note, for set_all
 }  // namespace
+
+/* ---------------------------------------------------------------- every step at once */
+
+bool App::all_steps() const {
+  return view_ == View::Step && step_note_ && !step_vals_ && !gen_page_ && held_step_ < 0 && !step_edit_ && !one_picked_ && !(e_.seq_rec && !e_.playing());
+}
+
+engine::Step App::all_as_one() const {
+  const auto& pat = e_.track(t_).pattern;
+  const auto& row = pat.rows[static_cast<size_t>(step_row())];
+  engine::Step out;
+  std::array<float, kNoteValues> sum{};
+  int n = 0;
+  for (int i = 0; i < pat.length; ++i) {
+    const auto& s = row[static_cast<size_t>(i)];
+    if (!s.on) continue;
+    if (!n) out = s;
+    for (int w = 0; w < kNoteValues; ++w) sum[static_cast<size_t>(w)] += note_get(s, w);
+    ++n;
+  }
+  if (n) for (int w = 0; w < kNoteValues; ++w) if (w != kPress || sum[kPress] > 0) { const int span = out.span; note_set(out, w, sum[static_cast<size_t>(w)] / static_cast<float>(n)); if (n == 1) out.span = span; }
+  return out;
+}
+
+// The differences are measured from where they were when the turn began, so a value that hit the end of its range on the
+// way comes back to its own place on the way back.
+bool App::set_all(int which, float pos01) {  // engine lock held
+  auto& tr = e_.track(t_);
+  auto& pat = tr.pattern;
+  auto& row = pat.rows[static_cast<size_t>(step_row())];
+  const auto* src = tr.source();
+  const bool tuned = src->tuning() >= 0;
+  auto get = [&](const engine::Step& s) { return which == kNote ? static_cast<float>(s.note) : note_get(s, which); };
+  if (now_ - gang_.at > 1500 || gang_.t != t_ || gang_.row != step_row() || gang_.which != which) {
+    gang_.t = t_; gang_.row = step_row(); gang_.which = which; gang_.from = 0;
+    int n = 0;
+    for (int i = 0; i < pat.length; ++i) if (const auto& s = row[static_cast<size_t>(i)]; s.on) { gang_.was[static_cast<size_t>(i)] = get(s); gang_.from += get(s); ++n; }
+    if (!n) return false;
+    gang_.from /= static_cast<float>(n);
+    keep_steps("EVERY STEP");
+  }
+  gang_.at = now_;
+  const float by = which == kNote ? std::round(pos01 * 48.0f + (tuned ? -12.0f : 36.0f) - gang_.from) : pos01 - gang_.from;
+  bool any = false;
+  for (int i = 0; i < pat.length; ++i) {
+    auto& s = row[static_cast<size_t>(i)];
+    if (!s.on) continue;
+    any = true;
+    const float to = gang_.was[static_cast<size_t>(i)] + by;
+    if (which != kNote) { note_set(s, which, std::clamp(to, 0.0f, 1.0f)); continue; }
+    const int old = s.note, base = tuned ? 0 : 60;
+    s.note = base + dsp::scale_snap(tr.scale < 0 ? dsp::kChromatic : tr.scale, src->tuning(), static_cast<int>(to) - base);
+    if (s.shape == engine::kChordRec) { for (int& c : s.chord) if (c != engine::kNoNote) c += s.note - old; }
+    else set_chord(s, s.shape);
+  }
+  return any;
+}
 
 // Everything a step can have a value of its own for.
 std::vector<App::ValueOf> App::values() const {
@@ -84,7 +143,8 @@ std::optional<App::KnobTarget> App::value_target(int col) {
     return KnobTarget{&value_, 0, static_cast<float>(std::find(all.begin(), all.end(), v) - all.begin()) / static_cast<float>(all.size() - 1)};
   }
   const int s = held_step_ >= 0 ? held_step_ : shown_step();
-  if (v.pos < 0) return col == 1 ? std::optional<KnobTarget>(KnobTarget{&sel_step(), 100 + v.param, note_get(sel_step(), v.param)}) : std::nullopt;
+  if (v.pos < 0 && col == 2) return KnobTarget{&gang_, v.param, note_get(all_as_one(), v.param)};
+  if (v.pos < 0) return KnobTarget{&sel_step(), 100 + v.param, note_get(sel_step(), v.param)};
   auto* d = tr.lane[static_cast<size_t>(v.pos)].get();
   const int voice = lock_voice(d, v.param);
   if (col == 2) return KnobTarget{d, v.param + 1000 * (voice + 1), d->get(v.param)};
@@ -105,7 +165,7 @@ void App::value_knob(int col, float pos01) {
   const auto v = value_now();
   const int s = held_step_ >= 0 ? held_step_ : shown_step();
   if (v.pos < 0) {
-    if (col == 2) { say("EACH NOTE HAS ITS OWN · K2 SETS THIS ONE", 900); return; }
+    if (col == 2) { if (!set_all(v.param, pos01)) say("NO STEPS TO CHANGE YET", 900); return; }
     auto& st = sel_step();
     if (erase_) {
       keep_steps("VALUES");

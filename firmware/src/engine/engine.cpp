@@ -1172,6 +1172,7 @@ void Engine::apply_modulation(int n) {
           break;
         }
         case Modulator::Lean: v = tr.lean_now * 2 - 1; break;
+        case Modulator::Fader: m.env += (tr.fader - m.env) * 0.25f; v = m.env * 2 - 1; break;  // 128 places on the fader: eased, or it would step
         case Modulator::Random:
           if (wrapped) m.held = rng_.bi();
           m.slew += (m.held - m.slew) * 0.2f;  // not m.out: that's after UNIPOLAR, and feeding it back stuck it at the top
@@ -1901,6 +1902,43 @@ void Engine::restore(const SceneSound& s) {
   tr.mods = s.mods; tr.lean = s.lean;
   tr.lean_put.fill(0); tr.lean_added.fill(false);
   stock();
+}
+
+Engine::Swap Engine::swap_sound(int t) {
+  const auto k = static_cast<size_t>(t);
+  auto& tr = track(t);
+  SceneSound now = sound_of(t);
+  const ArpSettings arp = tr.arp;
+  auto put = [&](const SceneSound& s) { others_.devices[k] = s.devices; others_.mods[k] = s.mods; others_.lean[k] = s.lean; others_.arp[k] = arp; };
+  if (others_.devices[k].empty()) { put(now); on_other_[k] = !on_other_[k]; return Swap::Copied; }
+  SceneSound to = now;
+  to.devices = others_.devices[k]; to.mods = others_.mods[k]; to.lean = others_.lean[k];
+  int cost = project_cost() - lane_cost(t);
+  for (const auto& d : to.devices) if (const auto* sp = params::find(d.id); sp && !d.bypass) cost += sp->cost;
+  if (cost > params::kBudget) return Swap::NoRoom;
+  const ArpSettings arp_to = others_.arp[k];
+  // A step's own values are for the device they were made on. The ones that don't fit wait here till it's back.
+  Dropped wait; wait.scene = playing_scene_;
+  for (int s = 0; s < kSteps; ++s)
+    for (auto& l : tr.pattern.locks[static_cast<size_t>(s)]) {
+      if (l.pos < 0 || l.pos == kGenPos) continue;
+      const auto at = static_cast<size_t>(l.pos);
+      if (at < to.devices.size() && at < now.devices.size() && to.devices[at].id == now.devices[at].id) continue;
+      wait.locks.push_back({s, l});
+      l = Lock{};
+    }
+  put(now);
+  restore(to);
+  static_cast<ArpSettings&>(tr.arp) = arp_to;
+  std::swap(wait, dropped_[k]);
+  if (wait.scene == playing_scene_) for (const auto& [s, l] : wait.locks) if (l.pos < static_cast<int>(tr.lane.size())) tr.pattern.set_lock(s, l.pos, l.param, l.voice, l.value);
+  on_other_[k] = !on_other_[k];
+  return Swap::Swapped;
+}
+
+int Engine::recorded_step(int t, int note) const {
+  for (const auto& r : rec_open_) if (r.t == t && r.note == note) return r.step;
+  return -1;
 }
 
 bool Engine::set_lean(int t, int to, float amount) {
