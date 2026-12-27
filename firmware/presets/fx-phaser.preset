@@ -46,3 +46,22 @@ set FDBK 80
 set STAGES 6
 set CENTER 1200
 set WET 50
+
+name SLOW TIDE
+set RATE 0.08
+set DEPTH 70
+set STAGES 6
+set WET 45
+
+name FAST LESLIE-ISH
+set RATE 5.5
+set DEPTH 30
+set STAGES 4
+set WET 40
+
+name WIDE PAD
+set RATE 0.15
+set DEPTH 50
+set STAGES 8
+set SPREAD 100
+set WET 45

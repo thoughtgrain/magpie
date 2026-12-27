@@ -49,3 +49,23 @@ set WOW 60
 set TONE -45
 set AGE 90
 set WET 42
+
+name EIGHTHS
+set TIME 1/8
+set FDBK 38
+set SAT 25
+set WET 28
+
+name DARK QUARTERS
+set TIME 1/4
+set FDBK 50
+set SAT 35
+set TONE -45
+set WET 30
+
+name BUILDS UP
+set TIME 3/16
+set FDBK 78
+set SAT 50
+set TONE -25
+set WET 30

@@ -26,3 +26,15 @@ set ATTACK 80
 set SUSTAIN -35
 set SPEED 80
 set OUT -2
+
+name MORE STICK
+set ATTACK 45
+set SUSTAIN 0
+
+name DRY THE ROOM
+set ATTACK 0
+set SUSTAIN -45
+
+name LONGER TAILS
+set ATTACK -10
+set SUSTAIN 40

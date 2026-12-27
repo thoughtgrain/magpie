@@ -40,3 +40,21 @@ set RATE 1/32
 set PATTERN P5
 set DUTY 40
 set SMOOTH 0
+
+name QUARTERS
+set RATE 1/4
+set DUTY 50
+set DEPTH 100
+set SMOOTH 10
+
+name HALF OPEN
+set RATE 1/8
+set DUTY 60
+set DEPTH 55
+set SMOOTH 25
+
+name FAST FLUTTER
+set RATE 1/32
+set DUTY 50
+set DEPTH 75
+set SMOOTH 15

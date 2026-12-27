@@ -29,3 +29,18 @@ name AIR ONLY
 set BITS 4
 set RATE 14000
 set WET 25
+
+name WARM SAMPLER
+set BITS 12
+set RATE 26000
+set WET 100
+
+name HANDHELD GAME
+set BITS 4
+set RATE 11000
+set WET 70
+
+name GRAINY TOP
+set BITS 9
+set RATE 18000
+set WET 40

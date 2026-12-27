@@ -35,3 +35,18 @@ name BLEND
 set DRIVE 65
 set SHAPE TANH
 set WET 30
+
+name SOFT EDGE
+set DRIVE 10
+set WET 60
+
+name BASS TEETH
+set DRIVE 35
+set LOW CUT 200
+set WET 45
+
+name CRUSHED TAPE
+set DRIVE 30
+set TONE -30
+set HI CUT 7000
+set WET 80

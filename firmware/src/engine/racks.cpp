@@ -167,6 +167,22 @@ const Chain kChains[] = {
     {"CHOPPED", {{"gate", "RATE=1/16;PATTERN=P3;DEPTH=90"}, {"delay", "TIME=3/16;FDBK=45;WET=30"}}},
     {"SWIRL", {{"phaser", "RATE=0.2;DEPTH=60;WET=50"}, {"delay", "TIME=1/4;FDBK=40;MOD=30;WET=25"}, {"reverb", "SIZE=70;DECAY=3;WET=25"}}},
     {"IN TUNE", {{"resonator", "RESO=55;DECAY=55;WET=30"}, {"plate", "DECAY=3;WET=20"}}},
+    {"SOFT KEYS", {{"eq", "LOW=-1;HIGH=2"}, {"chorus", "RATE=0.5;DEPTH=30;DELAY=9;SPREAD=100;WET=35"}, {"reverb", "SIZE=55;DECAY=2;WET=18"}}},
+    {"DRUM BUS", {{"drive", "DRIVE=12;COMPRESS=35;WET=70"}, {"transient", "ATTACK=20;SUSTAIN=-5"}, {"room", "SIZE=30;DECAY=0.6;WET=10"}}},
+    {"LO-FI BREAK", {{"crush", "BITS=11;RATE=20000"}, {"wow", "WOW=12;FLUTTER=8;SAT=25;AGE=35"}, {"comp", "THRESH=-20;RATIO=4:1;ATTACK=15;RELEASE=90;MAKEUP=4"}}},
+    {"BASS", {{"drive", "DRIVE=14;COMPRESS=40;WET=60"}, {"lowpass", "CUTOFF=4500;RESO=8;DRIVE=10"}, {"comp", "THRESH=-18;RATIO=4:1;ATTACK=20;RELEASE=120;MAKEUP=3"}}},
+    {"LEAD", {{"drive", "DRIVE=10;COMPRESS=20;WET=50"}, {"delay", "TIME=3/16;FDBK=38;WET=24"}, {"reverb", "SIZE=50;DECAY=1.8;WET=14"}}},
+    {"BIG PAD", {{"chorus", "RATE=0.3;DEPTH=40;SPREAD=100;WET=40"}, {"phaser", "RATE=0.1;DEPTH=40;WET=30"}, {"ambient", "SIZE=90;DECAY=9;SHIMMER=15;WET=30"}}},
+    {"OLD ORGAN", {{"chorus", "RATE=6;DEPTH=18;DELAY=4;WET=45"}, {"drive", "DRIVE=22;COMPRESS=15;WET=70"}, {"room", "SIZE=40;DECAY=0.8;WET=16"}}},
+    {"ACID", {{"lowpass", "CUTOFF=900;RESO=70;DRIVE=30;ENV AMT=60;DECAY=220"}, {"shaper", "DRIVE=20;SHAPE=TANH;WET=80"}, {"delay", "TIME=3/16;FDBK=40;WET=20"}}},
+    {"TRANCE GATE", {{"gate", "RATE=1/16;DEPTH=95;SMOOTH=8"}, {"delay", "TIME=3/16;FDBK=45;WET=28"}, {"reverb", "SIZE=75;DECAY=3.5;WET=25"}}},
+    {"UNDERWATER", {{"lowpass", "CUTOFF=700;RESO=15;DRIVE=0"}, {"chorus", "RATE=0.2;DEPTH=60;WET=50"}, {"ambient", "SIZE=80;DECAY=6;DAMP=60;WET=30"}}},
+    {"METAL SHED", {{"comb", "FREQ=240;FDBK=65;WET=30"}, {"drive", "DRIVE=25;COMPRESS=20;WET=70"}, {"plate", "SIZE=70;DECAY=1.6;METAL=70;WET=25"}}},
+    {"OCTAVES", {{"pitch", "TUNE=-12;WET=35"}, {"drive", "DRIVE=12;COMPRESS=30;WET=60"}, {"chorus", "RATE=0.3;DEPTH=20;WET=25"}}},
+    {"BROKEN TAPE", {{"wow", "WOW=45;FLUTTER=35;SAT=30;AGE=65;NOISE=8"}, {"tapedly", "TIME=1/4;FDBK=45;WOW=60;WET=28"}, {"crush", "BITS=10;RATE=16000"}}},
+    {"GHOSTS", {{"grains", "SIZE=80;SPRAY=60;R.REV=60;WET=45"}, {"resonator", "RESO=40;WET=18"}, {"reverb", "SIZE=95;DECAY=8;WET=35"}}},
+    {"SLAP AND ROOM", {{"delay", "TIME=1/16;FDBK=8;WET=22"}, {"room", "SIZE=35;DECAY=0.7;WET=18"}}},
+    {"STEP BACK", {{"eq", "LOW=-3;HIGH=-3"}, {"room", "SIZE=60;DECAY=1.2;WET=35"}, {"comp", "THRESH=-22;RATIO=2:1;ATTACK=25;RELEASE=150;MAKEUP=2"}}},
 };
 const int kChainCount = static_cast<int>(sizeof kChains / sizeof kChains[0]);
 

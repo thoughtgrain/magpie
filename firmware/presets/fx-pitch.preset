@@ -36,3 +36,15 @@ name MONSTER
 set TUNE -17
 set WINDOW 60
 set WET 100
+
+name OCTAVE UNDER, LOW
+set TUNE -12
+set WET 30
+
+name FOURTH BELOW
+set TUNE -5
+set WET 40
+
+name TWO OCTAVES UP
+set TUNE 24
+set WET 22

@@ -36,3 +36,23 @@ set SAT 45
 set AGE 90
 set NOISE 22
 set TONE -20
+
+name GENTLE AGE
+set WOW 10
+set FLUTTER 5
+set SAT 15
+set AGE 20
+
+name WARPED LOFI
+set WOW 50
+set FLUTTER 20
+set SAT 25
+set AGE 55
+set NOISE 8
+
+name SUPER 8
+set WOW 25
+set FLUTTER 45
+set SAT 20
+set AGE 60
+set NOISE 12

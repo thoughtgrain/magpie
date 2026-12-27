@@ -38,3 +38,22 @@ set FOLD 80
 set BIAS 30
 set DRIVE 10
 set WET 38
+
+name WARM FOLD
+set CUTOFF 6000
+set FOLD 12
+set DRIVE 0
+set WET 35
+
+name METAL BASS
+set CUTOFF 4000
+set FOLD 45
+set DRIVE 0
+set WET 28
+
+name SHARP LEAD
+set CUTOFF 12000
+set FOLD 35
+set DRIVE 0
+set TONE 20
+set WET 30

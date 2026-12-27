@@ -44,3 +44,22 @@ name HOLLOW
 set TYPE NOTCH
 set CUTOFF 1000
 set RESO 30
+
+name SOFT TOP
+set TYPE LP
+set CUTOFF 5500
+set RESO 8
+
+name NO RUMBLE
+set TYPE HP
+set CUTOFF 110
+set RESO 5
+
+name WAH ON HITS
+set TYPE BP
+set CUTOFF 500
+set RESO 45
+set ENV AMT 60
+set ATTACK 8
+set DECAY 260
+set WET 85

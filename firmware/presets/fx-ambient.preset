@@ -34,3 +34,26 @@ set SHIMMER 0
 set DAMP 80
 set MOD 50
 set WET 55
+
+name SLOW DAWN
+set SIZE 80
+set DECAY 9
+set SHIMMER 15
+set MOD 30
+set DAMP 35
+set WET 28
+
+name GLASS HALL
+set SIZE 60
+set DECAY 5
+set SHIMMER 55
+set DAMP 5
+set WET 25
+
+name BED UNDER A PAD
+set SIZE 100
+set DECAY 14
+set SHIMMER 0
+set MOD 25
+set DAMP 65
+set WET 35
