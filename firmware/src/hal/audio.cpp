@@ -1,5 +1,6 @@
 #include "hal/audio.hpp"
 
+#if defined(__linux__)  // only the unit plays through this. Tests, the simulator and the browser never do
 #include <fcntl.h>
 #include <sound/asound.h>
 #include <sys/ioctl.h>
@@ -170,3 +171,4 @@ int find_card(std::string* error) {
 }
 
 }  // namespace magpie::audio
+#endif

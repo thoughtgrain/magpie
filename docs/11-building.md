@@ -122,6 +122,8 @@ The slow part is a matrix of every knob and pad on every engine, so it's cut up 
 
 ### The source tree
 
+If you're here to change something, [Finding your way around the code](23-the-code.md) is the map.
+
 MAGPIE is written in **C++20** and cross-built with `zig c++` into one static AArch64 binary, so nothing needs installing on the unit. C++ suits a dozen engines and about thirty effects that share a shape, it's the usual language for audio DSP, and it can call the community's C code directly. The whole design is built; the table is in [`firmware/README.md`](../firmware/README.md#how-its-built).
 
 The parts that matter for the design:

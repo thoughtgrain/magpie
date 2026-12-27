@@ -1,6 +1,6 @@
 #include "hal/display.hpp"
 
-#ifndef __wasi__  // the browser build draws the canvas itself; there's no panel to open
+#if defined(__linux__)  // only the unit has a panel to open. The browser and a Mac draw the canvas themselves
 #include <fcntl.h>
 #include <drm/drm.h>
 #include <drm/drm_mode.h>
@@ -132,7 +132,7 @@ bool Canvas::save_png(const std::string& path) const {
   return std::fclose(f) == 0 && ok;
 }
 
-#ifndef __wasi__
+#if defined(__linux__)
 namespace {
 class FbOutput final : public Output {
  public:
@@ -309,7 +309,7 @@ std::unique_ptr<Output> open_fbdev(std::string* error) {
 }
 
 #else
-std::unique_ptr<Output> open_panel(std::string* error) { if (error) *error = "no panel in the browser"; return nullptr; }
+std::unique_ptr<Output> open_panel(std::string* error) { if (error) *error = "no panel here"; return nullptr; }
 std::unique_ptr<Output> open_drm(std::string* error) { return open_panel(error); }
 std::unique_ptr<Output> open_fbdev(std::string* error) { return open_panel(error); }
 #endif
