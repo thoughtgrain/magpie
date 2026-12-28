@@ -122,6 +122,39 @@
     return out;
   }
 
+  // The whole sound as a picture: how loud each pitch is, in dB, a column for each step in time and a row for each step in
+  // pitch from low to high. bright is where the middle of the sound is in Hz, or null once it's too quiet to say.
+  const LOW = 40, HIGH = 16000;
+  function journey(x, from, seconds, cols = 240, rows = 72) {
+    const n = 2048, re = new Float64Array(n), im = new Float64Array(n), out = new Float32Array(cols * rows), bright = [], loud = [];
+    const bin = (r) => LOW * (HIGH / LOW) ** (r / rows) * n / RATE;
+    for (let c = 0; c < cols; c++) {
+      const mid = from + Math.round(c / cols * seconds * RATE);  // from here on, or the start would show before it happens
+      for (let i = 0; i < n; i++) { re[i] = (x[mid + i] || 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / n)); im[i] = 0; }
+      fft(re, im);
+      const level = (i) => 4 * Math.hypot(re[i], im[i]) / n;
+      let sum = 0, by = 0, power = 0;
+      for (let i = 2; i < n / 2; i++) { const v = level(i); sum += v; by += v * i; power += v * v; }
+      bright.push(sum ? by / sum * RATE / n : 0); loud.push(dB(Math.sqrt(power)));
+      for (let r = 0; r < rows; r++) {
+        const a = bin(r), b = bin(r + 1);
+        let top = 0;
+        if (b - a < 1) { const i = Math.floor(a), f = a - i; top = level(i) * (1 - f) + level(i + 1) * f; }
+        else for (let i = Math.ceil(a); i < b && i < n / 2; i++) top = Math.max(top, level(i));
+        out[r * cols + c] = dB(top);
+      }
+    }
+    const most = Math.max(...loud);
+    return {cols, rows, seconds, levels: out, top: out.reduce((a, b) => Math.max(a, b), -200), bright: bright.map((v, i) => (loud[i] > most - 50 ? v : null)), loud: loud.map((v) => v - most)};
+  }
+  // How long until it's this far below its loudest, for good. Null if it never is.
+  function gone(x, from, by) {
+    const f = fade(x, from), top = Math.max(...f);
+    let i = f.length;
+    while (i > 0 && f[i - 1] < top - by) i--;
+    return i === f.length ? null : i / 100;
+  }
+
   // Everything about a sound that the comparison needs. what: 'synth', 'drum' or 'effect'.
   function measure(x, what, hz) {
     const start = onset(x), drum = what !== 'synth', left = (x.length - start) / RATE;
@@ -131,23 +164,27 @@
   }
 
   // Two of those. diff is how much louder ours is, in dB; null where the recording is too quiet for it to matter.
-  function compare(real, ours) {
-    const loudest = Math.max(...real.levels[0].filter((v) => v !== null)), pairs = [];
+  // For a sound against itself before a change, own is true: then they're made equally loud where the note begins, because one
+  // may be over long before the other, and nothing counts as further apart than silence is.
+  function compare(real, ours, own = false) {
+    const most = (d) => (own ? Math.max(-NEAR, Math.min(NEAR, d)) : d);
+    const loudest = Math.max(...real.levels[0].filter((v) => v !== null)), pairs = [], first = [];
     const levels = real.levels.map((row, t) => row.map((v, k) => {
       const o = ours.levels[t]?.[k];
       const top = Math.max(...row.filter((q) => q !== null));
       const counts = v !== null && o !== null && o !== undefined && v > top - NEAR && v > loudest - 70;
       if (counts) pairs.push(o - v);
+      if (counts && t === 0) first.push(o - v);
       return {real: v, ours: o ?? null, counts};
     }));
-    const gain = mean(pairs);  // ours is this much louder overall, so that much is taken off
-    for (const row of levels) for (const c of row) { if (c.ours !== null) c.ours -= gain; c.diff = c.counts ? c.ours - c.real : null; }
+    const gain = mean(own ? first : pairs);  // ours is this much louder overall, so that much is taken off
+    for (const row of levels) for (const c of row) { if (c.ours !== null) c.ours -= gain; c.diff = c.counts ? most(c.ours - c.real) : null; }
     const peak = Math.max(...real.fade), n = Math.min(real.fade.length, ours.fade.length), off = [];
     const lift = mean(real.fade.slice(0, 20).map((v, i) => (ours.fade[i] ?? v) - v));
-    for (let i = 0; i < n; i++) if (real.fade[i] > peak - 50) off.push(Math.abs(ours.fade[i] - lift - real.fade[i]));
-    const tone = mean(pairs.map((d) => Math.abs(d - gain))), fades = mean(off);
+    for (let i = 0; i < n; i++) if (real.fade[i] > peak - 50) off.push(Math.abs(most(ours.fade[i] - lift - real.fade[i])));
+    const tone = mean(pairs.map((d) => Math.abs(most(d - gain)))), fades = mean(off);
     return {levels, gain, lift, tone, fades, total: 0.7 * tone + 0.3 * fades, counted: pairs.length};
   }
 
-  home.Measure = {RATE, MOMENTS, HITS, OVERTONES, THIRDS, dB, hzOf, noteOf, nameOf, onset, pitch, spectrum, overtones, measure, compare};
+  home.Measure = {RATE, MOMENTS, HITS, OVERTONES, THIRDS, dB, hzOf, noteOf, nameOf, onset, pitch, spectrum, overtones, measure, compare, journey, gone, LOW, HIGH};
 })(typeof self !== 'undefined' ? self : globalThis);

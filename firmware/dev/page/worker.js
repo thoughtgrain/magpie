@@ -1,8 +1,9 @@
 // MAGPIE's own code, compiled for the browser, playing one note at a time. In a worker, so the page never waits for it.
 //
 // A sound is {file, text, changes}. For one written as a file, text is all of it. For one of the C++ engines, file is its
-// name, text is empty, and changes has the numbers that aren't what the code says: {which: value}.
-importScripts('wasi.js', 'measure.js', 'numbers.js');
+// name, text is empty, and changes has the numbers that aren't what the code says: {which: value}. preset is the text of a
+// preset to play it with, if there is one.
+importScripts('wasi.js', 'measure.js', 'numbers.js', 'presets.js');
 let x = null, plain = null;
 const ready = (async () => {
   const bytes = await (await fetch('magpie.wasm')).arrayBuffer();
@@ -13,11 +14,11 @@ const ready = (async () => {
 })();
 const table = () => new Float32Array(x.memory.buffer, x.dev_numbers(), x.dev_number_count());
 
-function load({file, text, changes}, knobs) {
+function load({file, text, changes, preset}, knobs) {
   const now = table();
   now.set(plain);
   for (const [i, v] of Object.entries(changes)) now[i] = v;
-  const all = new TextEncoder().encode(file + '\n' + Object.entries(knobs).map(([k, v]) => `${k}=${v}\n`).join('') + '\n' + text);
+  const all = new TextEncoder().encode(file + '\n' + (preset ? Presets.settings_only(preset).map((l) => '|' + preset.split('\n')[l.at] + '\n').join('') : '') + Object.entries(knobs).map(([k, v]) => `${k}=${v}\n`).join('') + '\n' + text);
   if (all.length > 80000) return {line: 0, wrong: 'THE FILE IS TOO LONG'};
   const at = x.dev_text();
   new Uint8Array(x.memory.buffer, at, all.length).set(all);

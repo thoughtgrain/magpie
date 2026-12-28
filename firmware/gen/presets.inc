@@ -3564,7 +3564,7 @@ set SORT BRIGHT
 set SPREAD 0
 set RATE 1/8
 set SIZE 70
-set HIGH CUT 900
+set HIGH CUT 1000
 set FADE 20
 set LEVEL 3
 
@@ -3575,7 +3575,7 @@ set SORT BRIGHT
 set SPREAD 8
 set RATE 1/8
 set SIZE 100
-set LOW CUT 1200
+set LOW CUT 1000
 set FADE 40
 set LEVEL 3
 

@@ -2,8 +2,8 @@
 //   node dev/check.js      from firmware/, after make dev-web
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const here = __dirname, root = path.join(here, '..');
-require('./page/measure.js'); require('./page/numbers.js');
-const M = globalThis.Measure, N = globalThis.Numbers;
+require('./page/measure.js'); require('./page/numbers.js'); require('./page/presets.js');
+const M = globalThis.Measure, N = globalThis.Numbers, P = globalThis.Presets;
 let bad = 0;
 const check = (ok, what) => { if (!ok) { bad++; console.log('✕', what); } };
 const near = (a, b, by, what) => check(Math.abs(a - b) <= by, `${what}: ${a} should be ${b}`);
@@ -32,6 +32,8 @@ check(M.pitch(Float32Array.from({length: 44100}, () => Math.random() - 0.5)) ===
   near(c.levels[0][1].diff - c.levels[0][0].diff, 9, 0.3, 'an overtone turned up by 9 dB');
   const f = M.compare(a, M.measure(tone(220, levels, 3, 0.25), 'synth', 220));
   check(f.fades > 4, 'a shorter note fades differently');
+  const short = M.compare(a, M.measure(tone(220, levels, 3, 0.04).map((v) => v * 0.5), 'synth', 220), true);
+  check(short.gain < -3 && short.gain > -16 && short.fades <= 45, `a much shorter note at half the level is only a little quieter at the start (${short.gain})`);
 }
 { // finding the numbers, and putting them back
   const text = '# How bright\nbright = 0.12 + voice * 0.0072  # not 5\nknob A 1 to 9 start 3\nchoice E 1/16, 1/8 start 1/8\nx2 = sine(2.5 * note) ^ .5\n';
@@ -47,8 +49,8 @@ check(M.pitch(Float32Array.from({length: 44100}, () => Math.random() - 0.5)) ===
   let x = null;
   const {instance} = await WebAssembly.instantiate(fs.readFileSync(path.join(root, 'build/dev/web/magpie.wasm')), {wasi_snapshot_preview1: ctx.magpieWasi(() => x.memory)});
   x = instance.exports; x._initialize();
-  const load = (file, text) => {
-    const b = new TextEncoder().encode(file + '\n\n' + text);
+  const load = (file, text, before = '') => {
+    const b = new TextEncoder().encode(file + '\n' + before + '\n' + text);
     new Uint8Array(x.memory.buffer, x.dev_text(), b.length).set(b);
     const p = x.dev_load(b.length), m = new Uint8Array(x.memory.buffer); let e = p; while (m[e]) e++;
     return JSON.parse(new TextDecoder().decode(m.slice(p, e)));
@@ -85,12 +87,41 @@ check(M.pitch(Float32Array.from({length: 44100}, () => Math.random() - 0.5)) ===
     }
     numbers += built.values.length; files += built.engines.length;
   }
+  let presets = 0;
+  { // the presets: every file comes back out as it went in, and every preset is one MAGPIE takes, and can be heard
+    const dir = path.join(root, 'presets'), dry = Float32Array.from({length: 44100}, (_, i) => Math.sin(i * 0.04) * Math.exp(-(i % 11025) / 3000) * 0.6);
+    const one = 'name A\nis KEYS\nset TABLE A GLASS  # why\ndrum 2\nset TUNE 3\n\n# next\n';
+    check(P.put(one, 'all', 'TABLE A', 'PULSE') === one.replace('GLASS', 'PULSE'), 'changing one line of a preset');
+    check(P.put(one, 2, 'DECAY', 9) === one.replace('TUNE 3', 'TUNE 3\nset DECAY 9'), 'adding a line for a drum');
+    check(P.put(one, 5, 'TUNE', 1) === one.replace('TUNE 3', 'TUNE 3\ndrum 5\nset TUNE 1'), 'adding a drum');
+    check(P.put(one, 'all', 'DRIVE', 1) === one.replace('# why', '# why\nset DRIVE 1'), 'adding a line for all of them');
+    check(P.put(P.put(one, 'touch', 'HOLD', 5), 'touch', 'HOLD', null) === one, 'and taking one out');
+    check(P.word(one, 'name', 'B').startsWith('name B\nis KEYS'), 'renaming');
+    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.preset'))) {
+      const text = fs.readFileSync(path.join(dir, f), 'utf8'), all = P.split(text), id = P.from(text), file = id.includes('.') ? fs.readFileSync(path.join(root, 'modules', id), 'utf8') : '';
+      check(P.join(all) === text, `${f} doesn't come back out as it went in`);
+      for (const piece of all.list) {
+        presets++;
+        const {name} = P.read(piece), at = x.dev_dry(dry.length);
+        new Float32Array(x.memory.buffer, at, dry.length).set(dry);
+        const about = load(id, file, P.settings_only(piece).map((l) => '|' + piece.split('\n')[l.at] + '\n').join(''));
+        check(!about.wrong, `${id} ${name}: ${about.wrong}`);
+        if (about.wrong) continue;
+        const w = P.wrong(piece, about.knobs, /^is /m.test(text));
+        check(!w, `${id} ${name}: ${w}`);
+        for (const l of P.read(piece).settings.filter((q) => q.part === 'all' && !(id === 'strike'))) { const k = about.knobs.find((q) => q.name === l.label); check(k.names ? k.names[k.value].toUpperCase() === l.value.toUpperCase() : Math.abs(k.value - l.value) <= Math.max(0.6, Math.abs(l.value) * 0.02), `${id} ${name}: ${l.label} is ${k.text}, and should be ${l.value}`); }
+        const s = play(id === 'strike' ? -1 : 0, 0.8, 0.8, 2);
+        let top = 0; for (const v of s) top = Math.max(top, Math.abs(v));
+        check(top > 0.002 && s.every(Number.isFinite), `${id} ${name} makes no sound (${top.toFixed(4)})`);
+      }
+    }
+  }
   const tines = fs.readFileSync(path.join(root, 'modules/tines.syn'), 'utf8');
   load('tines.syn', tines);
   const n = M.pitch(play(12, 0.8, 1, 1.5));
   near(M.noteOf(n), 12, 0.15, 'tines plays the note it was asked for');
   const a = M.measure(play(0, 0.8, 1, 2), 'synth', M.hzOf(0)), b = M.measure(play(0, 0.8, 1, 2), 'synth', M.hzOf(0));
   near(M.compare(a, b).total, 0, 0.3, 'tines against itself');
-  console.log(bad ? `${bad} wrong` : `the harness measures right: ${files} sounds play, ${numbers} numbers found`);
+  console.log(bad ? `${bad} wrong` : `the harness measures right: ${files} sounds play, ${numbers} numbers found, ${presets} presets read`);
   process.exit(bad ? 1 : 0);
 })();

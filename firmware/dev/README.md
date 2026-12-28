@@ -47,9 +47,30 @@ Pick a dial and the bar above shows the line of code it's from, with its number 
 
 **Snapshots** keep a sound's numbers under a name, so you can try something else and come back. **Reset** puts this sound back to what the code says. **Save to the code** writes your changes to the files without building.
 
-**Knobs on the MPC** are the ones a player has. Turn them to hear your change at other settings. They don't change what gets built.
+**Knobs on the MPC** are the ones a player has. Turn them to hear your change at other settings. They don't change what gets built, unless you've picked a preset.
 
 Your changes are counted at the top. Open that to see each one, and to put any of them back.
+
+## Work on the presets
+
+These are the presets that come with MAGPIE, from the files in `firmware/presets`. **Presets**, at the top of the left side, lists all of them by sound. You can narrow it to one kind, like keys or bass, and the magnifying glass finds one by name.
+
+Pick one and you hear it. **What's in this preset** has every setting the sound has. The fainter ones aren't in the preset, so MAGPIE leaves them where the sound starts. For STRIKE, pick a drum to see its settings, and tick **Hear the whole kit** for all eight.
+
+- Turning a knob changes the preset. The small mark outside the knob is where it was saved, and a double-click goes back there.
+- You can rename it, change its kind, duplicate it or delete it. **Undo** takes back any of those.
+- To make a new one, pick **None**, set the knobs how you like them, and press **New preset from these knobs**.
+- **See it as text** is the preset as it is in the file. A few have a second sound or lean settings, and that's where you edit those. The page can't play them, so listen on the MPC.
+
+Nothing is written until **Save to the code** or **Build and push**. Only the lines you changed are different afterwards, so the comments and the order stay as they are. If a line has a knob or a value the sound doesn't have, it won't save, because MAGPIE stops reading a file at the first line it doesn't understand and would lose the presets after it.
+
+`make check` wants at least 20 presets for the main engines and 5 for each effect, so deleting too many fails the tests.
+
+### Before and after
+
+As soon as you change something, the scopes show how it was as the wide soft line, with how it is now on top. That works for presets and for the numbers inside a sound. If you've imported a recording as well, pick which of the two to compare with.
+
+**Over time** is the whole sound from left to right, with low pitches at the bottom, and brighter where it's louder. The white line is the middle of the sound, so when it falls, the sound is getting duller. This is where you see what a decay or a filter setting does, because it's hard to see in the wave. A small copy stays in view above the preset's knobs while you turn them.
 
 ## Build and push
 
@@ -83,7 +104,7 @@ Import recordings of the real thing: WAV, AIFF, FLAC, MP3, OGG or M4A. The recor
 - **For a drum,** use one hit in each file. For STRIKE, pick which drum it is.
 - **For an effect,** something has to go into it first. Pick a click, a drum hit, a plucked note or a chord, or import a dry sound of your own. Then the recording has to be the real effect with that same sound going in. The easiest way is to send your own dry sound through the real one, and import both.
 
-There are three pictures:
+These are the pictures. **Over time** is explained under [Before and after](#before-and-after).
 
 - **Waveform** is either a close-up, with the two slid to where they match best, or all of it.
 - **Overtones** is how loud each multiple of the note is. The number above is how far off MAGPIE is, in dB. For drums and effects it's each third of an octave, because they don't have neat overtones.
@@ -103,6 +124,7 @@ Your recordings are kept in `dev/recordings`, and git ignores them. They're for 
 | --- | --- |
 | `harness.py` | The part that runs on your computer: the files, the builds, and SSH |
 | `page/` | The page. `measure.js` compares two sounds and `numbers.js` finds the numbers in a text file |
+| `page/presets.js` | Reads a file of presets, and changes one line of it at a time |
 | `page/names.js` | Works out a name for each number |
 | `tweak.py` | Finds the numbers in the C++ engines, and writes new ones back |
 | `probe.cpp` | Plays one note of a sound, for the page. It's MAGPIE's own code, compiled for the browser |
@@ -112,7 +134,7 @@ Your recordings are kept in `dev/recordings`, and git ignores them. They're for 
 
 **How a C++ number can change without a build.** A number in C++ is fixed when it's compiled. So for the page, `tweak.py` writes a second copy of the code where each number is read from a table, and the page changes the table. The MPC's builds use the real code, so nothing there is slower.
 
-**What isn't covered.** SAMPLER, SLICER, LOOPER and the other engines that play your own samples aren't in the list, because there's nothing to compare them with. A few parts that every engine shares, like the envelope and the pressure response, aren't either. You can still change those in the code and build.
+**What isn't covered.** SAMPLER, SLICER, LOOPER and the other engines that play your own samples are there for their presets. They don't have dials for the numbers inside them, because `tweak.py` doesn't read their code. A few parts that every engine shares, like the envelope and the pressure response, aren't either. You can still change those in the code and build.
 
 **Why the link is only in dev builds.** It lets another program press buttons and load synths. So it's compiled in by `make dev-device`, and a release doesn't have it. Even then it opens nothing on the network. The harness reaches it through the SSH connection you've already made.
 

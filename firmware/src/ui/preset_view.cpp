@@ -43,7 +43,8 @@ std::string written(const params::ParamSpec& p, float n) {
 const dsp::Settings& as_new(std::string_view id) {
   static std::map<std::string, dsp::Settings, std::less<>> kept;
   auto it = kept.find(id);
-  if (it == kept.end()) { it = kept.emplace(std::string(id), dsp::Settings{}).first; if (auto d = dsp::make_device(id)) d->read(it->second); }
+  const bool file = id.find('.') != std::string_view::npos;  // one from a file can have changed since
+  if (it == kept.end() || file) { it = kept.insert_or_assign(std::string(id), dsp::Settings{}).first; if (auto d = dsp::make_device(id)) d->read(it->second); }
   return it->second;
 }
 constexpr double kHearSeconds = 12;  // BROWSE reads this much of a long file: enough to know it by
@@ -99,24 +100,13 @@ void App::set_view_quietly() {  // engine lock held: whatever was open closes
   for (auto& k : knob_) k = Pickup{};
 }
 
-void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
-  auto& tr = e_.track(t_);
-  if (pos >= static_cast<int>(tr.lane.size())) return;
-  if (tr.lane[static_cast<size_t>(pos)]->id() != p.engine) {
-    if (!e_.replace(t_, pos, p.engine)) { say("NOT ENOUGH DSP"); return; }
-    auto* fresh = tr.lane[static_cast<size_t>(pos)].get();
-    if (const int ri = params::param_index(fresh->spec(), "ROOT"); ri >= 0 && e_.key_root >= 0) fresh->set(ri, static_cast<float>(e_.key_root) / static_cast<float>(fresh->spec().params[ri].count - 1));  // the song's key
-  }
-  if (tr.bypass[static_cast<size_t>(pos)]) {  // an effect that's off: hearing it means turning it on
-    e_.toggle_bypass(t_, pos);
-    if (tr.bypass[static_cast<size_t>(pos)]) say("NOT ENOUGH DSP");
-  }
-  auto* d = tr.lane[static_cast<size_t>(pos)].get();
-  if (p.engine == "strike" && d->bundle()) { d->kill(); d->set_bundle(nullptr); }  // a kit is all eight drums
+// What a preset says, onto a device of its kind. The song's tuning and key, and how a second sound comes in, stay.
+void dress(dsp::Device& d, const modules::Preset& p) {
+  if (p.engine == "strike" && d.bundle()) { d.kill(); d.set_bundle(nullptr); }  // a kit is all eight drums
   dsp::Settings now, s = as_new(p.engine);
-  d->read(now);
+  d.read(now);
   s.join = now.join;
-  const auto& spec = d->spec();
+  const auto& spec = d.spec();
   for (const char* k : {"TUNING", "ROOT"}) if (const int i = params::param_index(spec, k); i >= 0) s.v[static_cast<size_t>(i)] = now.v[static_cast<size_t>(i)];
   const bool drums = p.engine == "strike";
   const int eq_at = params::param_index(spec, "EQ LOW");
@@ -131,13 +121,13 @@ void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
         if (x.value.ends_with(".DRM")) {  // a drum from a file
           std::string f = x.value;
           for (char& c : f) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-          if (const auto drum = modules::Library::get().drum(f)) { d->put_slot(x.part - 1, drum); s.drums[static_cast<size_t>(x.part - 1) * 8 + k] = 1; }
+          if (const auto drum = modules::Library::get().drum(f)) { d.put_slot(x.part - 1, drum); s.drums[static_cast<size_t>(x.part - 1) * 8 + k] = 1; }
         }
         continue;
       }
       const float n = position(spec.params[i], x.value);
       if (n < 0) continue;
-      const bool own = drums && i >= 1 && d->per_drum(i);
+      const bool own = drums && i >= 1 && d.per_drum(i);
       if (x.part > 0 && own) s.drums[dsp::Strike::drum_at(x.part - 1, i, eq_at)] = n;
       else if (own) { for (int v = 0; v < 8; ++v) s.drums[dsp::Strike::drum_at(v, i, eq_at)] = n; }  // for the whole kit
       else s.v[k] = n;
@@ -149,7 +139,23 @@ void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
       s.touch[static_cast<size_t>(i)] = std::clamp(v, 0.0f, 1.0f);
     }
   }
-  if (auto* st = dynamic_cast<dsp::Strike*>(d)) { const int sel = st->selected(); d->write(s); st->select(sel); } else d->write(s);
+  if (auto* st = dynamic_cast<dsp::Strike*>(&d)) { const int sel = st->selected(); d.write(s); st->select(sel); } else d.write(s);
+}
+
+void App::apply_preset(const modules::Preset& p, int pos) {  // engine lock held
+  auto& tr = e_.track(t_);
+  if (pos >= static_cast<int>(tr.lane.size())) return;
+  if (tr.lane[static_cast<size_t>(pos)]->id() != p.engine) {
+    if (!e_.replace(t_, pos, p.engine)) { say("NOT ENOUGH DSP"); return; }
+    auto* fresh = tr.lane[static_cast<size_t>(pos)].get();
+    if (const int ri = params::param_index(fresh->spec(), "ROOT"); ri >= 0 && e_.key_root >= 0) fresh->set(ri, static_cast<float>(e_.key_root) / static_cast<float>(fresh->spec().params[ri].count - 1));  // the song's key
+  }
+  if (tr.bypass[static_cast<size_t>(pos)]) {  // an effect that's off: hearing it means turning it on
+    e_.toggle_bypass(t_, pos);
+    if (tr.bypass[static_cast<size_t>(pos)]) say("NOT ENOUGH DSP");
+  }
+  auto* d = tr.lane[static_cast<size_t>(pos)].get();
+  dress(*d, p);
   if (pos != 0) return;
   if (!p.second.empty()) {
     const int kind = which(kSeconds, p.second);

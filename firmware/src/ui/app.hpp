@@ -40,6 +40,8 @@ enum class Panel { None, Chop, Levels, Arp };
 
 inline std::string shouted(std::string s) { for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c))); return s; }  // for the screen
 
+void dress(dsp::Device& d, const modules::Preset& p);  // a preset's settings, onto a device (preset_view.cpp)
+
 class App {
  public:
   enum class Takeover { Catch, Scaled, Instant };

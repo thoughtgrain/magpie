@@ -34,11 +34,13 @@ import tweak
 HERE = Path(__file__).resolve().parent
 FIRMWARE = HERE.parent
 MODULES = FIRMWARE / "modules"
+PRESETS = FIRMWARE / "presets"
 RECORDINGS = HERE / "recordings"  # yours, and git doesn't see them
 REMEMBERED = HERE / "settings.json"  # nor this
 SNAPSHOTS = HERE / "snapshots.json"
 NAMES = HERE / "names.json"  # git does keep this one
 MODULE_NAME = re.compile(r"[A-Za-z0-9_-]{1,11}\.(syn|efx|drm)")
+PRESET_FILE = re.compile(r"[a-z0-9-]{2,24}\.preset")
 SOUND_NAME = re.compile(r"[a-z]{2,12}|" + MODULE_NAME.pattern)  # an engine written in C++, or a file
 RECORDING_NAME = re.compile(r"[\w .()#+-]{1,120}\.(wav|aif|aiff|flac|mp3|ogg|m4a)", re.I)
 MOST = 200_000_000
@@ -404,7 +406,7 @@ class Page(BaseHTTPRequestHandler):
     def everything(self) -> None:
         self.json({
             "modules": [{"file": p.name, "name": (re.search(r"^name\s+(.+)", t := p.read_text(encoding="utf-8"), re.M) or ["", p.stem.upper()])[1].strip(), "about": (re.search(r"^about\s+(.+)", t, re.M) or ["", ""])[1].strip(),
-                         "from": bool(re.search(r"^from\s", t, re.M))} for p in sorted(MODULES.iterdir()) if MODULE_NAME.fullmatch(p.name)],
+                         "from": bool(re.search(r"^from\s+[^\s=]", t, re.M))} for p in sorted(MODULES.iterdir()) if MODULE_NAME.fullmatch(p.name)],
             "ssh": self.unit.command, "pretend": self.unit.pretend, "state": self.unit.state, "about": self.unit.about, "job": self.jobs.count})
 
     @staticmethod
@@ -452,11 +454,31 @@ class Page(BaseHTTPRequestHandler):
         at, got = self.module_at(name), json.loads(self.body())
         if at.exists() and got.get("stamp") != str(at.stat().st_mtime_ns):
             raise Trouble(f"{name} has changed on disk since you opened it, so I haven't saved over it. Copy your text, then open it again.")
+        self.json({"stamp": self.put_file(at, str(got["text"]))})
+
+    # -- presets, a file for each sound
+    def presets(self) -> None:
+        inside = re.search(r"^BUILT_IN = \[(.*?)\]", (FIRMWARE.parent / "tools/gen_presets.py").read_text(encoding="utf-8"), re.M | re.S)
+        self.json({"files": [{"file": p.name, "text": p.read_text(encoding="utf-8"), "stamp": str(p.stat().st_mtime_ns)} for p in sorted(PRESETS.glob("*.preset"))],
+                   "inside": re.findall(r'"([^"]+)"', inside[1]) if inside else []})  # the sounds from files that come with MAGPIE: a preset can only be for one of those
+
+    def write_presets(self, name: str) -> None:
+        if not PRESET_FILE.fullmatch(name):
+            raise Trouble("That isn't a name for a file of presets.")
+        at, got = PRESETS / name, json.loads(self.body())
         text = str(got["text"])
-        part = at.with_suffix(at.suffix + ".part")
+        if at.exists() and got.get("stamp") != str(at.stat().st_mtime_ns):
+            raise Trouble(f"{name} has changed on disk since this page read it, so I haven't saved over it. Reload the page to see what's there.")
+        if not re.search(r"^from\s+\S", text, re.M):
+            raise Trouble("A file of presets has to say which sound it's for, like: from LATTICE")
+        self.json({"stamp": self.put_file(at, text)})
+
+    @staticmethod
+    def put_file(at: Path, text: str) -> str:
+        part = at.with_suffix(at.suffix + ".part")  # whole, or not at all
         part.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8", newline="\n")
         part.replace(at)
-        self.json({"stamp": str(at.stat().st_mtime_ns)})
+        return str(at.stat().st_mtime_ns)
 
     # -- recordings
     def recordings(self, name: str) -> None:
@@ -584,10 +606,10 @@ class Page(BaseHTTPRequestHandler):
         except Trouble as e:
             self.unit.tell("off", str(e))
 
-    GETS = [(r"/", page), (r"/((?:fonts/)?[\w-]+\.\w+)", file), (r"/api/everything", everything), (r"/api/code", code), (r"/api/names", names), (r"/api/snapshots", snapshots), (r"/api/module/([^/]+)", read_module), (r"/api/recordings/([^/]+)", recordings),
+    GETS = [(r"/", page), (r"/((?:fonts/)?[\w-]+\.\w+)", file), (r"/api/everything", everything), (r"/api/code", code), (r"/api/names", names), (r"/api/snapshots", snapshots), (r"/api/presets", presets), (r"/api/module/([^/]+)", read_module), (r"/api/recordings/([^/]+)", recordings),
             (r"/api/recordings/([^/]+)/([^/]+)", recording), (r"/api/job/(\d+)", job_text), (r"/api/unit", from_unit), (r"/api/unit/log", unit_log)]
     POSTS = [(r"/api/job", job), (r"/api/job/stop", stop_job), (r"/api/connect", connect), (r"/api/disconnect", disconnect), (r"/api/giveback", give_back), (r"/api/unit", to_unit), (r"/api/unit/again", again)]
-    PUTS = [(r"/api/code", write_code), (r"/api/names", keep_names), (r"/api/snapshots", keep_snapshots), (r"/api/module/([^/]+)", write_module), (r"/api/recordings/([^/]+)/notes", keep_notes), (r"/api/recordings/([^/]+)/([^/]+)", keep_recording)]
+    PUTS = [(r"/api/code", write_code), (r"/api/names", keep_names), (r"/api/snapshots", keep_snapshots), (r"/api/presets/([^/]+)", write_presets), (r"/api/module/([^/]+)", write_module), (r"/api/recordings/([^/]+)/notes", keep_notes), (r"/api/recordings/([^/]+)/([^/]+)", keep_recording)]
 
 
 def main() -> int:

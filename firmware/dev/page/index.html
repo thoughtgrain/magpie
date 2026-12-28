@@ -14,7 +14,10 @@
 <nav id="library" aria-label="Sounds">
   <div class="brand"><h1>MAGPIE<span>dev harness</span></h1><button type="button" id="seekit" aria-label="Find a sound" aria-expanded="false" aria-controls="seek" title="Find a sound (/)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M11 11l3.5 3.5M12.5 7a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
   <label class="gone" for="seek">Find a sound</label><input id="seek" type="search" placeholder="Find a sound" spellcheck="false" autocapitalize="off" hidden>
+  <div class="seg two" role="group" aria-label="What to list"><button type="button" data-list="sounds" aria-pressed="true">Sounds</button><button type="button" data-list="banks" aria-pressed="false">Presets</button></div>
+  <div id="sift" hidden><label class="gone" for="kind">Kind</label><select id="kind"></select><p class="hint" id="total" role="status"></p></div>
   <div id="sounds"></div>
+  <div id="banks" hidden></div>
 </nav>
 
 <header>
@@ -43,12 +46,19 @@
 
 <main id="main" tabindex="-1">
   <p id="tell" role="status"></p>
+  <section id="preset" aria-label="Preset" hidden>
+    <div class="line" id="presetline"><label for="which">Preset</label><select id="which"></select><button type="button" id="before" aria-label="The preset before">‹</button><button type="button" id="after" aria-label="The next preset">›</button><button type="button" id="make">New preset from these knobs</button></div>
+    <div class="line" id="presetedit"><label for="pname">Name</label><input type="text" id="pname" maxlength="20" spellcheck="false" autocapitalize="characters" autocomplete="off"><label for="pkind" id="pkindl">Kind</label><select id="pkind"></select><button type="button" id="copy">Duplicate</button><button type="button" id="pback">Put back</button><button type="button" id="gone">Delete</button></div>
+    <p class="hint" id="presetsays"></p>
+    <details class="table" id="astextp"><summary>See it as text</summary><label class="gone" for="ptext">The preset as text</label><textarea id="ptext" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14"></textarea></details>
+  </section>
   <section id="compare" aria-label="What it sounds like">
     <div class="takes" id="takes"></div>
     <div class="playing" id="playing"></div>
     <div class="score"><p id="score" role="status"></p>
-      <div class="line"><button type="button" data-hear="ours">Play MAGPIE</button><button type="button" data-hear="real">Play the recording</button><button type="button" data-hear="both">One, then the other</button></div></div>
+      <div class="line"><span class="seg" role="group" aria-label="Compare with" id="against" hidden><button type="button" data-against="real">Recording</button><button type="button" data-against="saved">Saved</button></span><button type="button" data-hear="ours">Play MAGPIE</button><button type="button" data-hear="real">Play the recording</button><button type="button" data-hear="both">One, then the other</button></div></div>
     <figure class="scope wide"><figcaption><span>Waveform</span><span class="key" id="key"></span><span class="seg" role="group" aria-label="How much of the waveform" id="span"><button type="button" data-span="close">Close up</button><button type="button" data-span="all">All of it</button></span></figcaption><div id="wave"></div></figure>
+    <figure class="scope wide"><figcaption><span>Over time</span><span class="key" id="timekey"></span></figcaption><div id="time"></div><p id="timesays"></p></figure>
     <figure class="scope"><figcaption><span id="tonecap">Overtones</span></figcaption><div id="tone"></div></figure>
     <figure class="scope"><figcaption><span>How it fades</span></figcaption><div id="fade"></div></figure>
     <div class="when"><span id="whenis">At</span><span class="seg" role="group" aria-labelledby="whenis" id="moments"></span><details class="table"><summary>The numbers in a table</summary><div id="table"></div></details></div>
@@ -67,7 +77,7 @@
     <div id="textbox" hidden><label class="gone" for="text">The file</label><textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26"></textarea></div>
   </section>
 
-  <section id="outside" aria-labelledby="outsideh"><div class="bar"><h3 id="outsideh">Knobs on the MPC</h3></div><p class="hint">Turn these to hear the sound at other settings. They don't change what gets built.</p><div id="knobs"></div></section>
+  <section id="outside" aria-labelledby="outsideh"><div class="bar"><h3 id="outsideh">Knobs on the MPC</h3></div><p class="hint" id="outsidep"></p><div id="watch" class="scope" aria-hidden="true" hidden><div id="wwave"></div><div id="wtime"></div><p id="wsays"></p></div><div id="knobs"></div></section>
 </main>
 
 <aside id="unit" aria-labelledby="unith">
@@ -92,6 +102,7 @@
 <script src="measure.js"></script>
 <script src="numbers.js"></script>
 <script src="names.js"></script>
+<script src="presets.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

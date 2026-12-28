@@ -157,8 +157,7 @@ std::string Desk::load(const std::string& body) {
     for (size_t i = 1; at < 0 && i < tr.lane.size(); ++i) if (tr.lane[i]->id() == a.file) at = static_cast<int>(i);
     if (at < 0) { if (!e_.add(t, a.file)) return "0 · THERE'S NO ROOM FOR IT ON THIS TRACK"; at = static_cast<int>(tr.lane.size()) - 1; }
     else if (tr.lane[static_cast<size_t>(at)]->id() != a.file && !e_.replace(t, at, a.file)) return "0 · NOT ENOUGH DSP LEFT";
-    a.turn(*tr.lane[static_cast<size_t>(at)]);
-    return "";
+    return a.turn(*tr.lane[static_cast<size_t>(at)]);
   }
   if (const std::string wrong = app_.try_module(a.file, a.text); !wrong.empty()) return wrong;
   auto g = e_.lock();
