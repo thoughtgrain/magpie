@@ -214,9 +214,9 @@ a:hover { text-decoration-thickness: 3px; }
 .fold { margin-top: 28px; border-block: 1px solid var(--hair); }
 .fold > summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 14px 0; cursor: pointer; list-style: none; font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
 .fold > summary::-webkit-details-marker { display: none; }
-/* an empty box and a filled one, like a step that's off and on */
-.fold > summary::before { content: ''; width: 18px; height: 18px; flex: none; border: 2px solid var(--ink); }
-.fold[open] > summary::before { background: var(--ink); }
+/* a plus to open it and a minus to close it */
+.fold > summary::before { content: ''; width: 18px; height: 18px; flex: none; background: linear-gradient(currentColor, currentColor) center / 18px 3px no-repeat, linear-gradient(currentColor, currentColor) center / 3px 18px no-repeat; }
+.fold[open] > summary::before { background: linear-gradient(currentColor, currentColor) center / 18px 3px no-repeat; }
 .fold > summary:hover { text-decoration: underline; text-underline-offset: 5px; }
 .fold[open] { padding-bottom: 40px; }
 .fold.older .release:first-of-type { border-top: 0; }
