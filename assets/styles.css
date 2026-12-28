@@ -258,6 +258,14 @@ a:hover { text-decoration-thickness: 2px; }
 .rel-body dd { margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: var(--muted); }
 .rel-body ul { margin: 0; padding: 0 0 0 1.1em; font-size: 16px; color: var(--muted); }
 .rel-body li { margin: 0 0 6px; }
+.moved table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.45; }
+.moved th, .moved td { padding: 9px 24px 9px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hair); }
+.moved tr > :last-child { padding-right: 0; }
+.moved thead th { padding-top: 0; font: 400 13px/1.6 var(--mono); color: var(--muted); }
+.moved tbody th { font: 600 16px/1.4 var(--display); width: 36%; }
+.moved td { color: var(--muted); }
+.moved td:last-child { color: inherit; }
+@media (max-width: 600px) { .moved table, .moved tbody th { font-size: 14px; } .moved th, .moved td { padding-right: 12px; } .moved tbody th { width: 38%; } }
 @media (max-width: 860px) { .kind { grid-template-columns: minmax(0, 1fr); } .kind h4 { font-size: 20px; } }
 @media (max-width: 860px) { .release { grid-template-columns: minmax(0, 1fr); } .rel-body dl { grid-template-columns: minmax(0, 1fr); } }
 
