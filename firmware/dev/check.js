@@ -2,7 +2,7 @@
 //   node dev/check.js      from firmware/, after make dev-web
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const here = __dirname, root = path.join(here, '..');
-require('./page/measure.js'); require('./page/numbers.js'); require('./page/presets.js');
+require('./page/measure.js'); require('./page/numbers.js'); require('./page/presets.js'); require('./page/names.js');
 const M = globalThis.Measure, N = globalThis.Numbers, P = globalThis.Presets;
 let bad = 0;
 const check = (ok, what) => { if (!ok) { bad++; console.log('✕', what); } };
@@ -99,6 +99,7 @@ check(M.pitch(Float32Array.from({length: 44100}, () => Math.random() - 0.5)) ===
     check(P.put(one, 'all', 'DRIVE', 1) === one.replace('# why', '# why\nset DRIVE 1'), 'adding a line for all of them');
     check(P.put(P.put(one, 'touch', 'HOLD', 5), 'touch', 'HOLD', null) === one, 'and taking one out');
     check(P.word(one, 'name', 'B').startsWith('name B\nis KEYS'), 'renaming');
+    for (const [was, now] of [['RHODES BARK', 'Rhodes Bark'], ['OFF THE GRID', 'Off the Grid'], ['A.RATE', 'A.Rate'], ['EQ LOW', 'EQ Low'], ['MID HZ', 'Mid Hz'], ['12-TET', '12-TET'], ['3RD', '3rd'], ['Pick a dial', 'Pick a dial'], ['crsnare.drm', 'crsnare.drm']]) check(globalThis.Names.shown(was) === now, `${was} shows as ${globalThis.Names.shown(was)}`);
     for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.preset'))) {
       const text = fs.readFileSync(path.join(dir, f), 'utf8'), all = P.split(text), id = P.from(text), file = id.includes('.') ? fs.readFileSync(path.join(root, 'modules', id), 'utf8') : '';
       check(P.join(all) === text, `${f} doesn't come back out as it went in`);

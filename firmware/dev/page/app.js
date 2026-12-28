@@ -2,7 +2,9 @@
 // MAGPIE's sounds, and harness.py, on the same computer, has the files, the builds and the way to the unit.
 {
 const $ = (id) => document.getElementById(id);
-const el = (tag, set = {}, ...inside) => { const e = Object.assign(document.createElement(tag), set); e.append(...inside); return e; };
+const soft = Names.shown;  // names without all the capitals
+// raw is for words that have to be shown as they are: code, and the names of your own files
+const el = (tag, {raw, ...set} = {}, ...inside) => { if (!raw) for (const k of ['textContent', 'ariaLabel', 'title', 'label', 'placeholder']) if (typeof set[k] === 'string') set[k] = soft(set[k]); const e = Object.assign(document.createElement(tag), set); e.append(...inside); return e; };
 const M = Measure, N = Numbers, P = Presets;
 const KEY = document.querySelector('meta[name=key]').content;
 
@@ -248,7 +250,7 @@ addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const p = d
 // The engines share their changes, because some of them share code: ROOM and PLATE are the same room.
 const sounds = new Map(), code = {changes: {}, history: []};
 let S = null, C = {shape: '', same: true, engines: []};
-const tell = (s) => { if ($('tell').textContent !== s) $('tell').textContent = s; };
+const tell = (s) => { s = soft(s); if ($('tell').textContent !== s) $('tell').textContent = s; };
 const in_words = (s) => { const [n, ...rest] = s.split(' · '), w = (rest.length ? rest.join(', ') : n).toLowerCase(); return (rest.length && +n ? `Line ${n}: ` : '') + w[0].toUpperCase() + w.slice(1) + (/[?.!]$/.test(w) ? '' : '.'); };
 const DRUMS = ['Kick', 'Snare', 'Tom', 'Rim', 'Closed hat', 'Open hat', 'Clap', 'Percussion'];
 
@@ -288,7 +290,7 @@ function restore(w) {
 }
 function altered({redraw = true} = {}) {
   if (S.picked) refresh_preset();
-  if (refused && $('tell').textContent === refused) { refused = ''; tell(''); }
+  if (refused && $('tell').textContent === soft(refused)) { refused = ''; tell(''); }
   if (redraw) draw_code(); else refresh_numbers();
   if (S.file && document.activeElement !== $('text')) $('text').value = S.text;
   draw_changes(); numbers_here(); play();
@@ -354,7 +356,7 @@ function draw_changes() {
   $('changed').hidden = !count;
   if (!count) $('changed').open = false;
   $('howmany').textContent = `${count} ${count === 1 ? 'change' : 'changes'}`;
-  document.title = (count ? `(${count}) ` : '') + 'MAGPIE dev harness';
+  document.title = (count ? `(${count}) ` : '') + 'Magpie dev harness';
   document.querySelectorAll('#sounds button').forEach((b) => { const s = sounds.get(b.dataset.id), n = (s ? Math.max(moved(s).length, dirty(s) ? 1 : 0) : 0) + (banks.has(b.dataset.id) ? bank_changes(banks.get(b.dataset.id)).length : 0); b.querySelector('small').textContent = n ? `${n} changed` : ''; });
   $('changes').replaceChildren(...all.flatMap(([s, m]) => [el('h4', {textContent: s.name}), ...(m.length ? with_names(s, m).map((n) => {
     const b = el('button', {type: 'button', textContent: 'Put back', ariaLabel: `Put ${n.text} back to ${n.was}`});
@@ -397,9 +399,9 @@ const spot = (deg, far) => { const q = (deg - 90) * Math.PI / 180; return `${(28
 const wedge = (a) => (Math.abs(a) < 0.5 ? '' : `M28,28L${spot(Math.min(0, a), 22)}A22,22 0 0 1 ${spot(Math.max(0, a), 22)}Z`);
 function dial(n) {
   const d = el('div', {className: 'dial', tabIndex: 0}), called = n.given ? [n.given, ''] : [n.what, n.how];
-  const box = el('div', {className: 'one'}, d, el('output', {textContent: n.text}), el('span', {className: 'say'}, el('b', {textContent: called[0]}), ' ' + called[1]));
+  const box = el('div', {className: 'one'}, d, el('output', {textContent: n.text}), el('span', {className: 'say'}, el('b', {textContent: called[0]}), ' ' + soft(called[1])));
   box.dataset.which = n.which;
-  d.setAttribute('role', 'slider'); d.setAttribute('aria-label', full_name(n)); d.setAttribute('aria-valuemin', -100); d.setAttribute('aria-valuemax', 100);
+  d.setAttribute('role', 'slider'); d.setAttribute('aria-label', soft(full_name(n))); d.setAttribute('aria-valuemin', -100); d.setAttribute('aria-valuemax', 100);
   d.innerHTML = `<svg viewBox="0 0 56 56" aria-hidden="true"><path class="home" d="M${spot(0, 28)}L${spot(0, 25)}"/><circle class="cap" cx="28" cy="28" r="22"/><path class="fill"/><path class="hand"/></svg>`;
   grip(d, n.which, {both: true});
   d.addEventListener('dblclick', () => put_back(n.which));
@@ -442,7 +444,7 @@ function draw_shots() {
   const form = el('form', {className: 'c'}, name, keep_it);
   form.addEventListener('submit', (e) => { e.preventDefault(); mine.push({name: name.value.trim() || `Snapshot ${mine.length + 1}`, numbers: s.file ? null : Object.fromEntries(named(s).filter((n) => n.value !== n.was).map((n) => [n.key, n.value])), text: s.file ? s.text : null}); keep_shots(); draw_shots(); });
   $('shots').replaceChildren(form, ...mine.map((q, i) => {
-    const go = el('button', {type: 'button', textContent: q.name}), gone = el('button', {type: 'button', textContent: 'Remove', ariaLabel: `Remove ${q.name}`});
+    const go = el('button', {type: 'button', raw: true, textContent: q.name}), gone = el('button', {type: 'button', raw: true, textContent: 'Remove', ariaLabel: `Remove ${q.name}`});
     go.addEventListener('click', () => {
       const w = snapshot(s);
       if (s.file) s.text = q.text; else for (const n of named(s)) { const v = q.numbers[n.key] ?? n.was; if (v !== n.value) set_number(s, n.which, v); }
@@ -474,7 +476,7 @@ function draw_code() {
       let at = 0;
       for (const n of r.numbers) { row.append(r.code.slice(at, n.at), chip(n, p.title || r.code.split('=')[0].trim())); at = n.at + (n.long ?? n.text.length); }
       row.append(r.code.slice(at, ends));
-      if (note >= 0) row.append(el('span', {className: 'note', textContent: r.code.slice(ends)}));
+      if (note >= 0) row.append(el('span', {className: 'note', raw: true, textContent: r.code.slice(ends)}));
       box.append(row);
     }
     return box;
@@ -485,7 +487,7 @@ document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('clic
 function chip(n, where) {
   const i = el('input', {className: 'n', type: 'text', inputMode: 'decimal', value: n.text, spellcheck: false, autocomplete: 'off'});
   i.dataset.which = n.which;
-  i.setAttribute('role', 'spinbutton'); i.setAttribute('aria-label', `${where}, ${n.text}`);
+  i.setAttribute('role', 'spinbutton'); i.setAttribute('aria-label', soft(`${where}, ${n.text}`));
   grip(i, n.which, {typed: true});
   return i;
 }
@@ -567,12 +569,12 @@ function draw_one(fresh = false) {
   if (fresh || box.dataset.which !== S.id + chosen) {
     box.dataset.which = S.id + chosen;
     const type = el('input', {type: 'text', id: 'type', inputMode: 'decimal', spellcheck: false, autocomplete: 'off', ariaLabel: `${full_name(n)}, type a value`}), back = el('button', {type: 'button', textContent: 'Put back', id: 'back'}), fit = el('button', {type: 'button', textContent: 'Fit to the recording', id: 'fit'});
-    const name = el('input', {type: 'text', id: 'called', value: caps(full_name(n)), spellcheck: false, autocomplete: 'off', ariaLabel: 'Name', title: 'Type a better name'});
+    const name = el('input', {type: 'text', id: 'called', value: caps(soft(full_name(n))), spellcheck: false, autocomplete: 'off', ariaLabel: 'Name', title: 'Type a better name'});
     const typed = () => { const v = parseFloat(type.value); if (Number.isFinite(v) && +N.tidy(v) !== numbers(S).find((q) => q.which === chosen)?.value) { const w = snapshot(S); set_number(S, chosen, v); keep(S, w); altered({redraw: false}); weigh_soon(); } };
     type.addEventListener('keydown', (e) => { if (e.key === 'Enter') { typed(); type.select(); } });
     type.addEventListener('blur', () => { typed(); type.value = shown(chosen); });
     name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
-    name.addEventListener('change', () => { const v = name.value.trim(), k = n.key; if (v && v !== caps([n.what, n.how].filter(Boolean).join(', '))) given[k] = v; else delete given[k]; ask('names', {method: 'PUT', body: given}).catch((e) => tell(e.message)); draw_code(); draw_one(true); });
+    name.addEventListener('change', () => { const v = name.value.trim(), k = n.key; if (v && v !== caps(soft([n.what, n.how].filter(Boolean).join(', ')))) given[k] = v; else delete given[k]; ask('names', {method: 'PUT', body: given}).catch((e) => tell(e.message)); draw_code(); draw_one(true); });
     back.addEventListener('click', () => put_back(chosen));
     fit.addEventListener('click', () => { const [lo, hi] = N.range(numbers(S).find((q) => q.which === chosen).value); fit_one(lo, hi); });
     box.replaceChildren(name, type, back, fit, el('code', {id: 'line'}), el('p', {id: 'onep'}));
@@ -582,7 +584,7 @@ function draw_one(fresh = false) {
   $('line').replaceChildren(code.slice(0, n.at), el('mark', {textContent: n.text}), code.slice(n.at + n.long));
   $('back').disabled = n.value === n.was;
   $('fit').disabled = !can || fitting;
-  $('onep').textContent = [n.about && caps(n.about) + (/[.!?]$/.test(n.about) ? '' : '.'), n.value === n.was ? '' : `It was ${N.tidy(n.was)}.`, can ? '' : 'Import a recording, and Fit can find the value that comes closest to it.'].filter(Boolean).join(' ');
+  $('onep').textContent = soft([n.about && caps(n.about) + (/[.!?]$/.test(n.about) ? '' : '.'), n.value === n.was ? '' : `It was ${N.tidy(n.was)}.`, can ? '' : 'Import a recording, and Fit can find the value that comes closest to it.'].filter(Boolean).join(' '));
 }
 let fitting = false;
 async function fit_one(lo, hi) {
@@ -663,8 +665,8 @@ async function open(id, preset = null) {
   if (preset) { s.picked = preset; s.knobs = {}; if (id === 'strike' && !s.takes.length) s.plain.kit = true; }
   try { localStorage.setItem('sound', id); } catch { /* it opens the first one next time */ }
   document.querySelectorAll('#sounds button').forEach((b) => { b.dataset.id === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); });
-  $('name').textContent = s.name;
-  $('says').textContent = s.about || (s.file ? '' : s.group === 'sample' ? 'Plays a sample. Pick one to go into it below.' : 'Written in C++, in ' + s.code.file);
+  $('name').textContent = soft(s.name);
+  $('says').textContent = soft(s.about) || (s.file ? '' : s.group === 'sample' ? 'Plays a sample. Pick one to go into it below.' : 'Written in C++, in ' + s.code.file);
   $('astext').hidden = !s.file; if (view === 'text') view = 'dials';
   tell(''); $('main').scrollTop = 0; $('find').value = ''; $('knobs').replaceChildren(); knobs_drawn = null;
   s.heard = null;
@@ -777,22 +779,22 @@ function draw_preset() {
   $('which').value = b.list.indexOf(p);
   $('before').disabled = $('after').disabled = !b.list.length;
   $('make').hidden = !!p; $('presetedit').hidden = $('astextp').hidden = !p;
-  if (p) { if (document.activeElement !== $('pname')) $('pname').value = name_of(p); $('pkind').hidden = $('pkindl').hidden = !b.kinds; }
+  if (p) { if (document.activeElement !== $('pname')) $('pname').value = soft(name_of(p)); $('pkind').hidden = $('pkindl').hidden = !b.kinds; }
   refresh_preset();
 }
 function refresh_preset() {
   const p = S.picked, b = banks.get(S.id);
   if (!b) return;
-  if (!p) { $('presetsays').textContent = b.list.length ? '' : `There are no presets for ${S.name} yet.`; return; }
+  if (!p) { $('presetsays').textContent = b.list.length ? '' : `There are no presets for ${soft(S.name)} yet.`; return; }
   const {kind, second, leans, settings} = P.read(p.text), n = settings.length;
   if ($('pkind').value !== kind) $('pkind').value = kind;
   $('pback').disabled = !changed_preset(p) || p.was === null;
   const twins = b.list.filter((q) => name_of(q) === name_of(p)).length > 1, wrong = P.wrong(p.text, S.about_knobs, b.kinds);
-  const says = [`${n} ${n === 1 ? 'setting' : 'settings'}, in presets/${b.file}.`, changed_preset(p) ? caps(preset_words(p)) + '.' : '', twins ? 'Another preset here has the same name.' : '', second && second !== 'OFF' ? `It also has a second sound, ${second}, which you only hear on the MPC.` : '', leans ? 'Its lean settings only count on the MPC.' : '', wrong].filter(Boolean).join(' ');
+  const says = [`${n} ${n === 1 ? 'setting' : 'settings'}, in presets/${b.file}.`, changed_preset(p) ? caps(preset_words(p)) + '.' : '', twins ? 'Another preset here has the same name.' : '', second && second !== 'OFF' ? `It also has a second sound, ${second}, which you only hear on the MPC.` : '', leans ? 'Its lean settings only count on the MPC.' : '', wrong].filter(Boolean).map(soft).join(' ');
   if ($('presetsays').textContent !== says) $('presetsays').textContent = says;
   if (document.activeElement !== $('ptext')) $('ptext').value = p.text;
   const row = [...document.querySelectorAll('#banks [aria-current]')][0];
-  if (row?.preset === p) { const m = row.querySelector('small'), on = changed_preset(p); m.textContent = on ? 'changed' : kind.toLowerCase(); m.className = on ? 'on' : ''; row.querySelector('span').textContent = name_of(p); }
+  if (row?.preset === p) { const m = row.querySelector('small'), on = changed_preset(p); m.textContent = on ? 'changed' : kind.toLowerCase(); m.className = on ? 'on' : ''; row.querySelector('span').textContent = soft(name_of(p)); }
 }
 const change_preset = (f) => { const w = snapshot(S); f(S.picked, banks.get(S.id)); keep(S, w); };
 $('which').addEventListener('change', () => { const b = banks.get(S.id); pick(b.list[+$('which').value] ?? null); });
@@ -828,7 +830,7 @@ $('pback').addEventListener('click', () => { change_preset((p) => { p.text = p.w
 $('pname').addEventListener('change', () => {
   const v = $('pname').value.replace(/#/g, '').trim().toUpperCase().slice(0, 20);
   if (v && v !== name_of(S.picked)) { change_preset((p) => { p.text = P.word(p.text, 'name', v); }); draw_banks(); }
-  $('pname').value = name_of(S.picked); draw_preset(); draw_changes();
+  $('pname').value = soft(name_of(S.picked)); draw_preset(); draw_changes();
 });
 $('pname').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('pname').blur(); });
 $('pkind').addEventListener('change', () => { change_preset((p) => { p.text = P.word(p.text, 'is', $('pkind').value); }); draw_banks(); draw_preset(); draw_changes(); });
@@ -891,7 +893,7 @@ async function play() {
       const got = await work('play', {sound: with_baked(s), knobs: s.knobs, notes: takes.map(note_of)});
       if (s !== S) { again = true; continue; }
       if (got.about.wrong) { s.wrong = in_words(`${got.about.line} · ${got.about.wrong}`); tell(s.wrong); continue; }
-      if (s.wrong && $('tell').textContent === s.wrong) tell('');
+      if (s.wrong && $('tell').textContent === soft(s.wrong)) tell('');
       s.wrong = '';
       const old = await saved_one(s);
       if (s !== S) { again = true; continue; }
@@ -910,7 +912,7 @@ const ARC = 135, round = (a) => a / 1000 * 2 * ARC - ARC;
 function turner(label, {start, turned: moved_, done}) {
   const d = el('div', {className: 'dial', tabIndex: 0}), says = el('output');
   let at = 0, home = 0, from = null;
-  d.setAttribute('role', 'slider'); d.setAttribute('aria-label', label); d.setAttribute('aria-valuemin', 0); d.setAttribute('aria-valuemax', 100);
+  d.setAttribute('role', 'slider'); d.setAttribute('aria-label', soft(label)); d.setAttribute('aria-valuemin', 0); d.setAttribute('aria-valuemax', 100);
   d.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><path class="home"/><circle class="cap" cx="28" cy="28" r="22"/><path class="fill"/><path class="hand"/></svg>';
   const draw = (text) => {
     const a = round(at), h = round(home), q = (n) => d.querySelector(n);
@@ -918,7 +920,7 @@ function turner(label, {start, turned: moved_, done}) {
     const lo = Math.min(a, h), hi = Math.max(a, h);
     q('.fill').setAttribute('d', hi - lo < 0.5 ? '' : `M28,28L${spot(lo, 22)}A22,22 0 ${hi - lo > 180 ? 1 : 0} 1 ${spot(hi, 22)}Z`);
     d.setAttribute('aria-valuenow', Math.round(at / 10));
-    if (text !== undefined) { says.textContent = text; d.setAttribute('aria-valuetext', text); }
+    if (text !== undefined) { says.textContent = soft(text); d.setAttribute('aria-valuetext', soft(text)); }
   };
   const to = (v) => { v = Math.max(0, Math.min(1000, v)); if (v !== at) { at = v; draw(); moved_(v); } };
   d.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); d.focus({preventScroll: true}); d.setPointerCapture(e.pointerId); from = {x: e.clientX, y: e.clientY, at}; });
@@ -969,7 +971,7 @@ function draw_knobs(about, old) {
         const q = el('select', {ariaLabel: k.name}, ...k.names.map((n, v) => el('option', {value: v, textContent: n})));
         q.addEventListener('change', () => { set(k, +q.value); done(); });
         const undo = el('button', {type: 'button', className: 'mend', textContent: 'Put back', ariaLabel: `Put ${k.name} back`, hidden: true}); undo.addEventListener('click', () => { back(k); done(); q.focus(); });
-        one = {box: el('div', {className: 'one list'}, q, undo, el('span', {className: 'say'}, el('b', {textContent: k.name}), help)), show: (v, was) => { if (document.activeElement !== q || +q.value !== v) q.value = v; undo.hidden = v === was; undo.title = `It was ${k.names[was] ?? ''}`; }};
+        one = {box: el('div', {className: 'one list'}, q, undo, el('span', {className: 'say'}, el('b', {textContent: k.name}), help)), show: (v, was) => { if (document.activeElement !== q || +q.value !== v) q.value = v; undo.hidden = v === was; undo.title = soft(`It was ${k.names[was] ?? ''}`); }};
       } else {
         const log = k.lo > 0 && k.hi / k.lo > 30, place = (v) => (log ? Math.log(Math.max(v, k.lo) / k.lo) / Math.log(k.hi / k.lo) : (v - k.lo) / (k.hi - k.lo)) * 1000, value = (a) => (log ? k.lo * (k.hi / k.lo) ** (a / 1000) : k.lo + (k.hi - k.lo) * a / 1000);
         const t = turner(k.name, {start: () => back(k), turned: (a) => set(k, +value(a).toPrecision(5)), done});
@@ -1077,7 +1079,7 @@ const picker = (label, dry) => { const f = el('input', {type: 'file', multiple: 
 function draw_takes() {
   const s = S, t = current();
   $('takes').replaceChildren(...s.takes.map((q) => {
-    const b = el('button', {type: 'button', title: q.name}, el('span', {textContent: q.name.replace(/\.\w+$/, '')}), el('small'));
+    const b = el('button', {type: 'button', raw: true, title: q.name}, el('span', {raw: true, textContent: q.name.replace(/\.\w+$/, '')}), el('small'));
     b.dataset.name = q.name; b.setAttribute('aria-pressed', q.name === s.pick);
     b.addEventListener('click', () => { s.pick = q.name; s.moment = 0; draw_takes(); draw_results(); weigh_soon(); });
     return b;
@@ -1114,10 +1116,10 @@ function draw_results() {
   document.querySelectorAll('[data-hear]').forEach((b) => { if (b.dataset.hear === 'ours') return; b.hidden = !t.x; if (b.dataset.hear === 'real') b.textContent = saved ? 'Play the saved one' : 'Play the recording'; });
   document.querySelectorAll('#takes button').forEach((b) => { const q = s.takes.find((x) => x.name === b.dataset.name); b.querySelector('small').textContent = q?.c ? `${q.c.tone.toFixed(1)} dB` : ''; });
   const synth = s.group === 'synth', at_most = (c ? c.levels.length : o.levels.length) - 1, k = Math.min(s.moment, at_most), seconds = o.moments[k] ?? 0, wide = $('compare').clientWidth, W = Math.max(330, Math.min(1100, wide - 30)), HALF = wide > 672 ? W / 2 - 20 : W;
-  const called = s.picked ? `${safe(P.read(s.picked.text).name)} on ${s.name}` : s.name;
+  const called = safe(soft(s.picked ? `${name_of(s.picked)} on ${s.name}` : s.name));
   const says = !c ? `This is ${called}. Turn something, or import a recording, and the two are compared here.` : saved ? (c.tone < 0.05 && c.fades < 0.05 && Math.abs(c.loud) < 0.05 ? 'Your changes don’t alter this note.' : `Your changes move it <b>${c.tone.toFixed(1)} dB</b> on average ${synth ? 'for each overtone' : 'across the pitches in it'}, and <b>${c.fades.toFixed(1)} dB</b> as it fades. It’s ${Math.abs(c.loud) < 0.3 ? 'as loud as before' : `${Math.abs(c.loud).toFixed(1)} dB ${c.loud > 0 ? 'louder' : 'quieter'}`} at the start.`) : `<b>${c.tone.toFixed(1)} dB</b> away on average ${synth ? 'for each overtone' : 'across the pitches in it'}, and <b>${c.fades.toFixed(1)} dB</b> as it fades. ${c.tone < 3 ? 'That’s very close.' : c.tone < 7 ? 'That’s close, but you could tell them apart.' : 'That’s some way off.'}` + (saved || !c || t.cents == null || Math.abs(t.cents) < 3 ? '' : ` The recording is ${Math.abs(t.cents)} cents ${t.cents < 0 ? 'flat' : 'sharp'}.`);
   if ($('score').innerHTML !== says) $('score').innerHTML = says;
-  $('key').innerHTML = (c ? `<span><i></i>${t.other}</span>` : '') + `<span><i class="o"></i>${saved ? 'Now' : 'MAGPIE'}</span>`;
+  $('key').innerHTML = (c ? `<span><i></i>${t.other}</span>` : '') + `<span><i class="o"></i>${saved ? 'Now' : 'Magpie'}</span>`;
   document.querySelectorAll('[data-span]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.span === s.span));
   const key = s.id + t.name + k + at_most + t.other;
   if ($('moments').dataset.for !== key) {
@@ -1142,7 +1144,7 @@ function draw_results() {
     const a = high(v.real), b = high(v.ours), q = v.counts ? '' : ' q', bar = (cl, x, h, wd) => `<rect class="${cl}${q}" x="${x.toFixed(1)}" y="${(H - 18 - h).toFixed(1)}" width="${wd.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"/>`;
     return (c ? bar('r', i * w + 2, a, w / 2 - 2.5) + bar('o', i * w + w / 2, b, w / 2 - 2.5) : bar('o', i * w + 2, b, w - 5)) +
       (c && synth && w > 24 && v.counts && Math.abs(v.diff) >= 0.5 ? `<text class="d" x="${i * w + w / 2}" y="${Math.max(11, H - 22 - Math.max(a, b))}" text-anchor="middle">${(v.diff > 0 ? '+' : '−') + Math.round(Math.abs(v.diff))}</text>` : '') + `<text x="${i * w + w / 2}" y="${H - 4}" text-anchor="middle">${label(i)}</text>`;
-  }).join(''), `${synth ? 'Overtones' : 'Pitches'}${c ? ` of ${saved ? 'the saved one and of it now' : 'the recording and of MAGPIE'}, side by side` : ' of MAGPIE'}. The table has the numbers.`);
+  }).join(''), `${synth ? 'Overtones' : 'Pitches'}${c ? ` of ${saved ? 'the saved one and of it now' : 'the recording and of Magpie'}, side by side` : ' of Magpie'}. The table has the numbers.`);
   // how it fades
   const A = t.m?.fade, n = Math.min((A ?? o.fade).length, 800), hi = Math.max(...(A ?? o.fade)), y = (v) => 8 + Math.min(60, Math.max(0, hi - v)) * 2.6, x = (i) => 34 + i / n * (HALF - 34), every = n > 400 ? 100 : n > 150 ? 50 : 10;
   let grid = '';
@@ -1150,7 +1152,7 @@ function draw_results() {
   for (let i = 0; i < n - every / 3; i += every) grid += `<text x="${x(i)}" y="186">${i / 100}${i ? '' : ' s'}</text>`;
   $('fade').innerHTML = svg(HALF, 190, grid + (A ? `<path class="rl" d="${path(A.slice(0, n).map((v, i) => [x(i), y(v)]))}"/>` : '') + `<path class="ol" d="${path(o.fade.slice(0, n).map((v, i) => [x(i), y(v - (c?.lift ?? 0))]))}"/>`, `How loud ${A ? 'each is' : 'it is'} over ${(n / 100).toFixed(1)} seconds.`);
   const th = (q) => `<th scope="col">${q}</th>`;
-  $('table').innerHTML = `<table><tr>${th(synth ? 'Overtone' : 'Pitch')}${c ? th(`${t.other}, dB`) : ''}${th(saved ? 'Now, dB' : 'MAGPIE, dB')}${c ? th('Difference') : ''}</tr>${row.map((v, i) => `<tr><th scope="row">${synth ? (i ? `${i + 1} times the note` : 'the note') : Math.round(M.THIRDS[i]) + ' Hz'}</th>${c ? `<td>${v.real === null ? '' : signed(v.real - top)}</td>` : ''}<td>${v.ours === null ? '' : signed(v.ours - top)}</td>${c ? `<td>${v.counts ? signed(v.diff) : 'too quiet'}</td>` : ''}</tr>`).join('')}</table>`;
+  $('table').innerHTML = `<table><tr>${th(synth ? 'Overtone' : 'Pitch')}${c ? th(`${t.other}, dB`) : ''}${th(saved ? 'Now, dB' : 'Magpie, dB')}${c ? th('Difference') : ''}</tr>${row.map((v, i) => `<tr><th scope="row">${synth ? (i ? `${i + 1} times the note` : 'the note') : Math.round(M.THIRDS[i]) + ' Hz'}</th>${c ? `<td>${v.real === null ? '' : signed(v.real - top)}</td>` : ''}<td>${v.ours === null ? '' : signed(v.ours - top)}</td>${c ? `<td>${v.counts ? signed(v.diff) : 'too quiet'}</td>` : ''}</tr>`).join('')}</table>`;
 }
 document.querySelectorAll('[data-against]').forEach((b) => b.addEventListener('click', () => { S.against = b.dataset.against; draw_results(); }));
 document.querySelectorAll('[data-span]').forEach((b) => b.addEventListener('click', () => { S.span = b.dataset.span; draw_results(); }));
@@ -1180,7 +1182,7 @@ function draw_trips(into_, all, trips, long, seconds, W, H, L) {
   }));
 }
 function draw_time(t, seconds, W, small) {
-  const all = [[t.ours, t.o.start, 'o', t.other === 'Saved' ? 'Now' : 'MAGPIE'], ...(t.x ? [[t.x, t.m.start, 'r', t.other]] : [])];
+  const all = [[t.ours, t.o.start, 'o', t.other === 'Saved' ? 'Now' : 'Magpie'], ...(t.x ? [[t.x, t.m.start, 'r', t.other]] : [])];
   const heard = (x, from) => (M.gone(x, from, 60) ?? (x.length - from) / M.RATE) + 0.1, long = Math.max(0.3, Math.min(8, Math.max(...all.map(([x, from]) => Math.min(heard(x, from), (x.length - from - 2048) / M.RATE)))));
   const L = 40;
   const trips = all.map(([x, from]) => M.journey(x, from, long));
@@ -1200,14 +1202,14 @@ function draw_wave(into_, t, seconds, W, H, synth) {
     const long = Math.min(t.x ? t.x.length - r0 : Infinity, t.ours.length - o0), cols = 420, outline = (x, from) => { const hi = [], lo = []; for (let c = 0; c < cols; c++) { let a = 0, b = 0; for (let i = Math.floor(c / cols * long); i < (c + 1) / cols * long; i++) { const v = x[from + i] || 0; if (v > a) a = v; if (v < b) b = v; } hi.push(a); lo.push(b); } return [hi, lo]; };
     const draw = ([hi, lo], cl) => { const p = Math.max(peak(hi), peak(lo)), f = (v, i) => [i / (cols - 1) * W, mid - v / p * (mid - edge)]; return `<path class="${cl}" d="${path([...hi.map(f), ...lo.map(f).reverse()])}Z"/>`; };
     const here_ = (seconds * M.RATE) / long * W;
-    into_.innerHTML = svg(W, H, grid + (t.x ? draw(outline(t.x, r0), 'r') : '') + draw(outline(t.ours, o0), 'oa') + (small ? [] : [0, 1, 2, 3]).map((q) => `<text x="${q / 4 * W + (q ? 0 : 1)}" y="${H - 2}">${(q / 4 * long / M.RATE).toFixed(2)} s</text>`).join('') + (!small && here_ > 2 && here_ < W ? `<line class="g" style="stroke:var(--faint)" x1="${here_}" x2="${here_}" y1="4" y2="${H - 16}" stroke-dasharray="3 4"/>` : ''), `The whole waveform${t.x ? `, the ${t.other.toLowerCase()} one behind and MAGPIE in front` : ''}, ${(long / M.RATE).toFixed(1)} seconds long.`);
+    into_.innerHTML = svg(W, H, grid + (t.x ? draw(outline(t.x, r0), 'r') : '') + draw(outline(t.ours, o0), 'oa') + (small ? [] : [0, 1, 2, 3]).map((q) => `<text x="${q / 4 * W + (q ? 0 : 1)}" y="${H - 2}">${(q / 4 * long / M.RATE).toFixed(2)} s</text>`).join('') + (!small && here_ > 2 && here_ < W ? `<line class="g" style="stroke:var(--faint)" x1="${here_}" x2="${here_}" y1="4" y2="${H - 16}" stroke-dasharray="3 4"/>` : ''), `The whole waveform${t.x ? `, the ${t.other.toLowerCase()} one behind and Magpie in front` : ''}, ${(long / M.RATE).toFixed(1)} seconds long.`);
     return;
   }
   const span = Math.min(8192, Math.round(synth ? M.RATE / M.hzOf(t.note) * 6 : 1800)), a = t.x ? r0 + Math.round(seconds * M.RATE) : 0, b = o0 + Math.round(seconds * M.RATE), most = t.x ? (synth ? Math.ceil(M.RATE / M.hzOf(t.note)) : 200) : 0;
   let slide = 0, best = -Infinity;  // the two are slid to where they match best
   for (let d = 0; d < most; d++) { let q = 0; for (let i = 0; i < span; i += 3) q += (t.x[a + i] || 0) * (t.ours[b + i + d] || 0); if (q > best) { best = q; slide = d; } }
   const line = (x, from) => { const v = Array.from({length: 601}, (_, i) => x[from + Math.round(i / 600 * span)] || 0), p = peak(v); return path(v.map((q, i) => [i / 600 * W, mid - q / p * (mid - edge)])); };
-  into_.innerHTML = svg(W, H, grid + (t.x ? `<path class="rl" d="${line(t.x, a)}"/>` : '') + `<path class="ol" d="${line(t.ours, b + slide)}"/>` + (small ? '' : `<text x="0" y="${H - 2}">0</text><text x="${W}" y="${H - 2}" text-anchor="end">${(span / M.RATE * 1000).toFixed(span < 800 ? 1 : 0)} ms</text>`), `A close-up of the waveform${t.x ? `, the ${t.other.toLowerCase()} one as a wide line and MAGPIE now as a thin one on top` : ''}.`);
+  into_.innerHTML = svg(W, H, grid + (t.x ? `<path class="rl" d="${line(t.x, a)}"/>` : '') + `<path class="ol" d="${line(t.ours, b + slide)}"/>` + (small ? '' : `<text x="0" y="${H - 2}">0</text><text x="${W}" y="${H - 2}" text-anchor="end">${(span / M.RATE * 1000).toFixed(span < 800 ? 1 : 0)} ms</text>`), `A close-up of the waveform${t.x ? `, the ${t.other.toLowerCase()} one as a wide line and Magpie now as a thin one on top` : ''}.`);
 }
 new ResizeObserver(settled(() => { if (S) draw_results(); }, 80)).observe($('compare'));
 

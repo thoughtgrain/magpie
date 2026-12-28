@@ -97,5 +97,13 @@
     const before = code.slice(0, at).trimEnd(), after = code.slice(at + long).trimStart(), over = before.endsWith('/');
     return [6.283185, 1.570796, 3.141593, 44.1].some((v) => Math.abs(value - v) < 1e-4) || (over && (value === 100 || value === 1200 || value === 12 || value === 1000)) || (value === 0.01 && before.endsWith('*')) || (value === 0 && /^\s*[,)]/.test(after)) || (value === 0.001 && /^\^/.test(after));
   }
-  home.Names = {name, dull};
+  // MAGPIE's names are all in capitals, for its small screen. On a page they're easier to read like this: RHODES BARK is
+  // Rhodes Bark. Only what's shown goes through here. The files, and what's sent to the MPC, keep the capitals.
+  const KEEP = new Set('EQ FM CZ CR BD SD HH PWM LFO DSP MPC SSH USB FX APX SOS HP LP BP ADSR ASR EDO TET WAV AIFF FLAC OGG'.split(' ')), OWN = {HZ: 'Hz'}, SMALL = new Set('THE OF AND TO FROM WITH FOR'.split(' '));
+  const shown = (text) => text.replace(/(?<=\d)(ND|RD|TH|ST)\b/g, (w) => w.toLowerCase()).replace(/(?<![\w])[A-Z][A-Z'’]+(?![a-z_])/g, (w, at) => {
+    if (KEEP.has(w)) return w;
+    if (SMALL.has(w) && /[A-Z0-9,] $/.test(text.slice(0, at))) return w.toLowerCase();
+    return OWN[w] ?? w[0] + w.slice(1).toLowerCase();
+  });
+  home.Names = {name, dull, shown};
 })(typeof self !== 'undefined' ? self : globalThis);

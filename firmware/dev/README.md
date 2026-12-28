@@ -31,6 +31,8 @@ The harness can't type a password for you, so the unit has to accept an SSH key.
 
 ## Change a sound
 
+MAGPIE's names are in capitals on the MPC and in its files. The page shows them in ordinary letters because they're easier to read, so RHODES BARK is Rhodes Bark here. Abbreviations like EQ and FM keep theirs. You can type names either way, and they're saved in capitals.
+
 Pick a sound on the left. The magnifying glass, or the `/` key, finds one by name. Everything MAGPIE makes a sound with is there: the synths and drums, and the effects.
 
 **What makes the sound** has a dial for every number inside it, the ones a player never sees.

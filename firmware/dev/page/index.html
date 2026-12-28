@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="key" content="%KEY%">
-<title>MAGPIE dev harness</title>
+<title>Magpie dev harness</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314215c'/%3E%3Cpath d='M4 16h4l3-8 5 17 4-12 2 3h6' fill='none' stroke='%2386ead4' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,7 +12,7 @@
 <a class="skip" href="#main">Skip to the sound</a>
 
 <nav id="library" aria-label="Sounds">
-  <div class="brand"><h1>MAGPIE<span>dev harness</span></h1><button type="button" id="seekit" aria-label="Find a sound" aria-expanded="false" aria-controls="seek" title="Find a sound (/)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M11 11l3.5 3.5M12.5 7a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+  <div class="brand"><h1>Magpie<span>dev harness</span></h1><button type="button" id="seekit" aria-label="Find a sound" aria-expanded="false" aria-controls="seek" title="Find a sound (/)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M11 11l3.5 3.5M12.5 7a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
   <label class="gone" for="seek">Find a sound</label><input id="seek" type="search" placeholder="Find a sound" spellcheck="false" autocapitalize="off" hidden>
   <div class="seg two" role="group" aria-label="What to list"><button type="button" data-list="sounds" aria-pressed="true">Sounds</button><button type="button" data-list="banks" aria-pressed="false">Presets</button></div>
   <div id="sift" hidden><label class="gone" for="kind">Kind</label><select id="kind"></select><p class="hint" id="total" role="status"></p></div>
@@ -48,7 +48,7 @@
   <p id="tell" role="status"></p>
   <section id="preset" aria-label="Preset" hidden>
     <div class="line" id="presetline"><label for="which">Preset</label><select id="which"></select><button type="button" id="before" aria-label="The preset before">‹</button><button type="button" id="after" aria-label="The next preset">›</button><button type="button" id="make">New preset from these knobs</button></div>
-    <div class="line" id="presetedit"><label for="pname">Name</label><input type="text" id="pname" maxlength="20" spellcheck="false" autocapitalize="characters" autocomplete="off"><label for="pkind" id="pkindl">Kind</label><select id="pkind"></select><button type="button" id="copy">Duplicate</button><button type="button" id="pback">Put back</button><button type="button" id="gone">Delete</button></div>
+    <div class="line" id="presetedit"><label for="pname">Name</label><input type="text" id="pname" maxlength="20" spellcheck="false" autocapitalize="words" autocomplete="off"><label for="pkind" id="pkindl">Kind</label><select id="pkind"></select><button type="button" id="copy">Duplicate</button><button type="button" id="pback">Put back</button><button type="button" id="gone">Delete</button></div>
     <p class="hint" id="presetsays"></p>
     <details class="table" id="astextp"><summary>See it as text</summary><label class="gone" for="ptext">The preset as text</label><textarea id="ptext" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14"></textarea></details>
   </section>
@@ -56,7 +56,7 @@
     <div class="takes" id="takes"></div>
     <div class="playing" id="playing"></div>
     <div class="score"><p id="score" role="status"></p>
-      <div class="line"><span class="seg" role="group" aria-label="Compare with" id="against" hidden><button type="button" data-against="real">Recording</button><button type="button" data-against="saved">Saved</button></span><button type="button" data-hear="ours">Play MAGPIE</button><button type="button" data-hear="real">Play the recording</button><button type="button" data-hear="both">One, then the other</button></div></div>
+      <div class="line"><span class="seg" role="group" aria-label="Compare with" id="against" hidden><button type="button" data-against="real">Recording</button><button type="button" data-against="saved">Saved</button></span><button type="button" data-hear="ours">Play Magpie</button><button type="button" data-hear="real">Play the recording</button><button type="button" data-hear="both">One, then the other</button></div></div>
     <figure class="scope wide"><figcaption><span>Waveform</span><span class="key" id="key"></span><span class="seg" role="group" aria-label="How much of the waveform" id="span"><button type="button" data-span="close">Close up</button><button type="button" data-span="all">All of it</button></span></figcaption><div id="wave"></div></figure>
     <figure class="scope wide"><figcaption><span>Over time</span><span class="key" id="timekey"></span></figcaption><div id="time"></div><p id="timesays"></p></figure>
     <figure class="scope"><figcaption><span id="tonecap">Overtones</span></figcaption><div id="tone"></div></figure>
@@ -84,7 +84,7 @@
   <div class="bar"><h3 id="unith">Screen</h3><span class="seg" role="group" aria-label="Which screen"><button type="button" data-show="unit" aria-pressed="true">MPC</button><button type="button" data-show="here" aria-pressed="false">This computer</button></span></div>
   <div class="box">
     <div class="softs" id="softs"></div>
-    <div class="glass"><canvas id="screen" width="320" height="240" role="img" aria-label="MAGPIE's screen"></canvas><p id="dark">Connect your MPC, then press Build and push. Its screen shows up here.</p></div>
+    <div class="glass"><canvas id="screen" width="320" height="240" role="img" aria-label="Magpie's screen"></canvas><p id="dark">Connect your MPC, then press Build and push. Its screen shows up here.</p></div>
     <div class="turns" id="turns"></div>
     <div class="slides" id="slides"></div>
     <div class="pads" id="pads"></div>
