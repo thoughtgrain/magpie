@@ -29,16 +29,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+import tweak
+
 HERE = Path(__file__).resolve().parent
 FIRMWARE = HERE.parent
 MODULES = FIRMWARE / "modules"
 RECORDINGS = HERE / "recordings"  # yours, and git doesn't see them
 REMEMBERED = HERE / "settings.json"  # nor this
 MODULE_NAME = re.compile(r"[A-Za-z0-9_-]{1,11}\.(syn|efx|drm)")
+SOUND_NAME = re.compile(r"[a-z]{2,12}|" + MODULE_NAME.pattern)  # an engine written in C++, or a file
 RECORDING_NAME = re.compile(r"[\w .()#+-]{1,120}\.(wav|aif|aiff|flac|mp3|ogg|m4a)", re.I)
 MOST = 200_000_000
 HOURS = 4  # then the unit goes back to Akai's software by itself, in case this computer never comes back
-TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".wasm": "application/wasm"}
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".wasm": "application/wasm", ".json": "application/json", ".woff2": "font/woff2"}
 
 # Runs on the unit. MAGPIE is started again when a new build has just been sent, so changing builds doesn't go through
 # Akai's software each time. When it stops for any other reason, so does this, and systemd starts Akai's software.
@@ -276,8 +279,7 @@ class Jobs:
             self.say(r.stdout + r.stderr)
             if r.returncode:
                 raise Trouble(f"{tool} didn't work. The reason is in the lines above.")
-        self.make("dev-pretend" if self.unit.pretend else "dev-device")
-        self.make("dev-web")
+        self.make("dev-pretend" if self.unit.pretend else "dev-device", "dev-web")
 
     def push(self) -> None:
         self.unit.push(self.say)
@@ -389,6 +391,8 @@ class Page(BaseHTTPRequestHandler):
         self.answer((HERE / "page/index.html").read_text(encoding="utf-8").replace("%KEY%", self.key).encode(), TYPES[".html"])
 
     def file(self, name: str) -> None:
+        if "/" in name and not name.startswith("fonts/"):
+            return self.answer(b"There's nothing here.", "text/plain", 404)
         at = {"wasi.js": FIRMWARE / "web/wasi.js", "magpie.wasm": FIRMWARE / "build/dev/web/magpie.wasm"}.get(name, HERE / "page" / name)
         if not at.is_file():
             return self.answer(b"There's nothing here.", "text/plain", 404)
@@ -397,7 +401,8 @@ class Page(BaseHTTPRequestHandler):
     # -- synths
     def everything(self) -> None:
         self.json({
-            "modules": sorted(p.name for p in MODULES.iterdir() if MODULE_NAME.fullmatch(p.name)),
+            "modules": [{"file": p.name, "name": (re.search(r"^name\s+(.+)", t := p.read_text(encoding="utf-8"), re.M) or ["", p.stem.upper()])[1].strip(), "about": (re.search(r"^about\s+(.+)", t, re.M) or ["", ""])[1].strip(),
+                         "from": bool(re.search(r"^from\s", t, re.M))} for p in sorted(MODULES.iterdir()) if MODULE_NAME.fullmatch(p.name)],
             "ssh": self.unit.command, "pretend": self.unit.pretend, "state": self.unit.state, "about": self.unit.about, "job": self.jobs.count})
 
     @staticmethod
@@ -405,6 +410,35 @@ class Page(BaseHTTPRequestHandler):
         if not MODULE_NAME.fullmatch(name):
             raise Trouble("A file's name is up to 11 letters, numbers, - or _, and then .syn, .efx or .drm.")
         return MODULES / name
+
+    @staticmethod
+    def sound(name: str) -> str:
+        if not SOUND_NAME.fullmatch(name):
+            raise Trouble("There's no sound with that name.")
+        return name
+
+    # -- the engines written in C++
+    def code(self) -> None:
+        built = FIRMWARE / "build/dev/web/numbers.json"
+        found = tweak.find()
+        found.pop("places")
+        was = json.loads(built.read_text()) if built.exists() else {}
+        self.json({**found, "same": was.get("shape") == found["shape"], "built": was.get("values", [])})
+
+    def write_code(self) -> None:
+        changes = {int(i): (str(c["was"]), float(c["to"])) for i, c in json.loads(self.body()).items()}
+        if any(not 0 <= v < 1e7 for _, v in changes.values()):
+            raise Trouble("A number has to be 0 or more, and less than ten million.")
+        try:
+            files = tweak.put(changes)
+        except ValueError:
+            raise Trouble("The code has changed on disk since this page read it, so I haven't written to it. Build, then reload the page.") from None
+        for file, text in files.items():
+            at = FIRMWARE / file
+            part = at.with_suffix(".part")
+            part.write_text(text, encoding="utf-8", newline="\n")
+            part.replace(at)
+        self.json({"files": sorted(files)})
 
     def read_module(self, name: str) -> None:
         at = self.module_at(name)
@@ -424,21 +458,19 @@ class Page(BaseHTTPRequestHandler):
 
     # -- recordings
     def recordings(self, name: str) -> None:
-        self.module_at(name)
-        at = RECORDINGS / name
+        at = RECORDINGS / self.sound(name)
         notes = at / "notes.json"
         self.json({"files": sorted(p.name for p in at.iterdir() if RECORDING_NAME.fullmatch(p.name)) if at.is_dir() else [],
                    "notes": json.loads(notes.read_text()) if notes.exists() else {}})
 
     def recording(self, name: str, file: str) -> None:
-        self.module_at(name)
-        at = RECORDINGS / name / file
+        at = RECORDINGS / self.sound(name) / file
         if not RECORDING_NAME.fullmatch(file) or not at.is_file():
             raise Trouble("That recording isn't there any more.")
         self.answer(at.read_bytes(), "application/octet-stream")
 
     def keep_recording(self, name: str, file: str) -> None:
-        self.module_at(name)
+        self.sound(name)
         data = self.body()
         if not RECORDING_NAME.fullmatch(file):
             raise Trouble("Use a WAV, AIFF, FLAC, MP3, OGG or M4A file, with a plain name.")
@@ -447,7 +479,7 @@ class Page(BaseHTTPRequestHandler):
         self.json({})
 
     def keep_notes(self, name: str) -> None:
-        self.module_at(name)
+        self.sound(name)
         data = json.loads(self.body())
         (RECORDINGS / name).mkdir(parents=True, exist_ok=True)
         (RECORDINGS / name / "notes.json").write_text(json.dumps(data, indent=1) + "\n")
@@ -534,10 +566,10 @@ class Page(BaseHTTPRequestHandler):
         except Trouble as e:
             self.unit.tell("off", str(e))
 
-    GETS = [(r"/", page), (r"/([\w.-]+)", file), (r"/api/everything", everything), (r"/api/module/([^/]+)", read_module), (r"/api/recordings/([^/]+)", recordings),
+    GETS = [(r"/", page), (r"/((?:fonts/)?[\w-]+\.\w+)", file), (r"/api/everything", everything), (r"/api/code", code), (r"/api/module/([^/]+)", read_module), (r"/api/recordings/([^/]+)", recordings),
             (r"/api/recordings/([^/]+)/([^/]+)", recording), (r"/api/job/(\d+)", job_text), (r"/api/unit", from_unit), (r"/api/unit/log", unit_log)]
     POSTS = [(r"/api/job", job), (r"/api/job/stop", stop_job), (r"/api/connect", connect), (r"/api/disconnect", disconnect), (r"/api/giveback", give_back), (r"/api/unit", to_unit), (r"/api/unit/again", again)]
-    PUTS = [(r"/api/module/([^/]+)", write_module), (r"/api/recordings/([^/]+)/notes", keep_notes), (r"/api/recordings/([^/]+)/([^/]+)", keep_recording)]
+    PUTS = [(r"/api/code", write_code), (r"/api/module/([^/]+)", write_module), (r"/api/recordings/([^/]+)/notes", keep_notes), (r"/api/recordings/([^/]+)/([^/]+)", keep_recording)]
 
 
 def main() -> int:

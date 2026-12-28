@@ -147,6 +147,19 @@ void Link::run() {
 
 std::string Desk::load(const std::string& body) {
   const Asked a(body);
+  if (a.file.find('.') == std::string::npos) {  // one of the C++ engines, onto the track you're on
+    const auto* s = params::find(a.file);
+    if (!s) return "0 · THERE'S NO ENGINE CALLED THAT";
+    auto g = e_.lock();
+    const int t = app_.track();
+    auto& tr = e_.track(t);
+    int at = s->kind == params::DeviceKind::Source ? 0 : -1;
+    for (size_t i = 1; at < 0 && i < tr.lane.size(); ++i) if (tr.lane[i]->id() == a.file) at = static_cast<int>(i);
+    if (at < 0) { if (!e_.add(t, a.file)) return "0 · THERE'S NO ROOM FOR IT ON THIS TRACK"; at = static_cast<int>(tr.lane.size()) - 1; }
+    else if (tr.lane[static_cast<size_t>(at)]->id() != a.file && !e_.replace(t, at, a.file)) return "0 · NOT ENOUGH DSP LEFT";
+    a.turn(*tr.lane[static_cast<size_t>(at)]);
+    return "";
+  }
   if (const std::string wrong = app_.try_module(a.file, a.text); !wrong.empty()) return wrong;
   auto g = e_.lock();
   auto& tr = e_.track(app_.track());

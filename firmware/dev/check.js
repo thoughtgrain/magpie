@@ -59,11 +59,31 @@ check(M.pitch(Float32Array.from({length: 44100}, () => Math.random() - 0.5)) ===
     const text = fs.readFileSync(path.join(root, 'modules', f), 'utf8'), about = load(f, text);
     if (about.wrong) { check(/ONLY SETS UP/.test(about.wrong), `${f}: ${about.wrong}`); continue; }
     files++;
+    const at = x.dev_dry(22050);  // something for the effects to work on
+    new Float32Array(x.memory.buffer, at, 22050).set(Float32Array.from({length: 22050}, (_, i) => Math.sin(i * 0.05) * Math.exp(-i / 6000) * 0.6));
     const s = play(0, 0.8, 0.8, 1.5);
     let top = 0; for (const v of s) top = Math.max(top, Math.abs(v));
     check(/^sample /m.test(text) || top > 0.005, `${f} makes no sound (${top})`);
     check(s.every(Number.isFinite), `${f} isn't finite`);
     for (const n of N.find(text).flatMap((l) => l.numbers)) { numbers++; check(text.slice(n.at, n.end) === n.text, `${f}: ${n.text}`); check(!load(f, N.put(text, n, n.value || 0.5)).wrong, `${f}: putting ${n.text} back broke it`); }
+  }
+  { // the C++ engines: each one plays, and the numbers found in it are the ones that are played
+    const built = JSON.parse(fs.readFileSync(path.join(root, 'build/dev/web/numbers.json'), 'utf8')), table = () => new Float32Array(x.memory.buffer, x.dev_numbers(), x.dev_number_count());
+    check(built.values.length === x.dev_number_count(), 'the table is as long as it should be');
+    const plain = table().slice(), dry = Float32Array.from({length: 22050}, (_, i) => Math.sin(i * 0.04) * Math.exp(-i / 6000) * 0.6);
+    for (const id of built.engines) {
+      const about = load(id, '');
+      check(!about.wrong, `${id}: ${about.wrong}`);
+      const go = () => { load(id, ''); const at = x.dev_dry(dry.length); new Float32Array(x.memory.buffer, at, dry.length).set(dry); return play(0, 0.8, 0.5, 1); };
+      const was = go();
+      let top = 0; for (const v of was) top = Math.max(top, Math.abs(v));
+      check(top > 0.005 && was.every(Number.isFinite), `${id} makes no sound`);
+      table().set(plain.map((v) => v * 1.2));
+      const now = go();
+      table().set(plain);
+      if (id !== 'eq' && id !== 'paraeq') check(now.some((v, i) => Math.abs(v - was[i]) > 1e-4), `${id}: its numbers change nothing`);
+    }
+    numbers += built.values.length; files += built.engines.length;
   }
   const tines = fs.readFileSync(path.join(root, 'modules/tines.syn'), 'utf8');
   load('tines.syn', tines);
@@ -71,6 +91,6 @@ check(M.pitch(Float32Array.from({length: 44100}, () => Math.random() - 0.5)) ===
   near(M.noteOf(n), 12, 0.15, 'tines plays the note it was asked for');
   const a = M.measure(play(0, 0.8, 1, 2), 'synth', M.hzOf(0)), b = M.measure(play(0, 0.8, 1, 2), 'synth', M.hzOf(0));
   near(M.compare(a, b).total, 0, 0.3, 'tines against itself');
-  console.log(bad ? `${bad} wrong` : `the harness measures right: ${files} files play, ${numbers} numbers found`);
+  console.log(bad ? `${bad} wrong` : `the harness measures right: ${files} sounds play, ${numbers} numbers found`);
   process.exit(bad ? 1 : 0);
 })();

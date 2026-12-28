@@ -136,9 +136,11 @@ harness: dev-web
 	python3 dev/harness.py $(ARGS)
 
 dev-web: build/dev/web/magpie.wasm
-build/dev/web/magpie.wasm: $(WEB_SRC) dev/probe.cpp dev/asked.hpp $(HDRS) web/wasi_threads.hpp gen/presets.inc
+TWEAKED := src/dsp/sources.cpp src/dsp/core_fx.cpp src/dsp/inserts.cpp
+build/dev/web/magpie.wasm: $(WEB_SRC) dev/probe.cpp dev/asked.hpp dev/number.hpp dev/tweak.py $(HDRS) web/wasi_threads.hpp gen/presets.inc
 	@mkdir -p $(@D)
-	$(ZIG) c++ -target wasm32-wasi -mexec-model=reactor -O2 -std=c++20 -Isrc -fno-exceptions -include web/wasi_threads.hpp -D_WASI_EMULATED_MMAN $(WEB_SRC) dev/probe.cpp -o $@ -s
+	python3 dev/tweak.py build/dev/tweak $(@D)
+	$(ZIG) c++ -target wasm32-wasi -mexec-model=reactor -O2 -std=c++20 -Ibuild/dev/tweak -Isrc -Idev -fno-exceptions -include web/wasi_threads.hpp -D_WASI_EMULATED_MMAN $(filter-out $(TWEAKED),$(WEB_SRC)) $(patsubst src/%,build/dev/tweak/%,$(TWEAKED)) dev/probe.cpp -o $@ -s
 
 dev-device: build/dev/magpie
 build/dev/magpie: $(SRC) src/main.cpp src/hal/power.cpp dev/link.cpp dev/link.hpp dev/asked.hpp $(HDRS) gen/presets.inc

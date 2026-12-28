@@ -1,13 +1,15 @@
 // Measuring a sound, and comparing two. No page in here, so the worker and the tests use it too.
 //
 // A synth is compared by its overtones: how loud each multiple of the note is, at a few moments as the note goes on.
-// A drum has no overtones to speak of, so it's compared by how loud each third of an octave is instead.
+// A drum has no overtones to speak of, and what comes out of an effect depends on what went in, so those are
+// compared by how loud each third of an octave is instead.
 // Both are compared by how they fade too. The two are made equally loud first, so level doesn't count.
 (function (home) {
   'use strict';
   const RATE = 44100, WINDOW = 8192, SIZE = 32768, HOP = 441;
   const MOMENTS = [0.05, 0.25, 0.6, 1.2, 2.4];     // seconds after the note begins
   const HITS = [0, 0.06, 0.2];                     // a drum is over sooner
+  const TAILS = [0, 0.15, 0.4, 0.9, 1.8, 3.5];     // an effect goes on after the sound that went in
   const OVERTONES = 16, NEAR = 45;                 // dB below the loudest: quieter ones don't count
 
   const dB = (x) => 20 * Math.log10(Math.max(x, 1e-7));
@@ -120,10 +122,10 @@
     return out;
   }
 
-  // Everything about a sound that the comparison needs. what: 'synth' or 'drum'.
+  // Everything about a sound that the comparison needs. what: 'synth', 'drum' or 'effect'.
   function measure(x, what, hz) {
-    const start = onset(x), drum = what === 'drum', left = (x.length - start) / RATE;
-    const moments = (drum ? HITS : MOMENTS).filter((t, i) => i === 0 || t + 0.1 < left);
+    const start = onset(x), drum = what !== 'synth', left = (x.length - start) / RATE;
+    const moments = ({synth: MOMENTS, drum: HITS, effect: TAILS}[what]).filter((t, i) => i === 0 || t + 0.1 < left);
     return {start, what, hz, moments, seconds: left, fade: fade(x, start),
       levels: moments.map((t) => (drum ? thirds(x, start + Math.round(t * RATE)) : overtones(x, start + Math.round(t * RATE), hz)))};
   }

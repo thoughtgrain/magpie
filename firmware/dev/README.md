@@ -1,6 +1,6 @@
 # The dev harness
 
-This is the page I use to work on MAGPIE with a real MPC Sample on the desk. It shows the unit's screen, lets me change the numbers inside a synth while I listen, measures the synth against recordings of the real instrument, and puts new builds on the unit.
+This is the page I use to work on MAGPIE with a real MPC Sample on the desk. It shows the unit's screen, lets me change the numbers inside any sound or effect while I listen, measures it against recordings of the real thing, and puts new builds on the unit.
 
 It only runs on your own computer. It isn't in a release, and it isn't on the site.
 
@@ -14,6 +14,8 @@ make harness
 
 The first time takes a few minutes, because it builds a copy of MAGPIE for the page. Then your browser opens at `http://127.0.0.1:8010`. Control and C in the terminal stops it.
 
+It works out what's in the C++ code when it starts. If you change that code by hand while it's open, press **Build, and don't push**, and reload the page.
+
 To look around without a unit, run `make harness ARGS=--pretend`. That gives you a pretend MPC Sample with a working screen and buttons, and no sound of its own.
 
 ## Connect to the unit
@@ -21,58 +23,67 @@ To look around without a unit, run `make harness ARGS=--pretend`. That gives you
 1. Turn on SSH on the unit. On firmware 1.4 that's Developer Mode: MIDI Config, then Dev Enhancements. On 1.3 it's the community [root SSH](https://github.com/orrpunk-art/mpc-sample-root-ssh) package.
 2. Plug the unit into your computer with a USB-C cable.
 3. In a terminal, run the SSH command that reaches it, and say yes when it asks about the key. The usual one is `ssh root@192.168.155.1`.
-4. Type that same command into the harness and press **Connect**.
+4. In the harness, open **Not connected** at the top, type that same command, and press **Connect**.
 
-The harness can't type a password for you, so the unit has to accept an SSH key. If something's in the way, the line beside the button says what it is.
+The harness can't type a password for you, so the unit has to accept an SSH key. If something's in the way, the line under the command says what it is.
 
 **Save your project on the unit first.** Starting a build closes whatever is running.
 
-## Test, build and run
+## Change a sound
 
-- **Test** runs the tests for what you've changed since the last commit.
-- **Build** builds MAGPIE for the unit, and again for the page.
-- **Send the last build** copies it to the unit and starts it.
-- **Test, build and run on the MPC** does all three, and stops at the first one that fails. It saves your synth first.
+Pick a sound on the left. Everything MAGPIE makes a sound with is there: the synths and drums, and the effects.
+
+**What makes the sound** is the code itself, and every number in it can be changed. Drag one left or right, or click it and use the arrow keys, or type. Hold Shift while you drag to go slowly. You hear it straight away.
+
+The lines you can see are the ones that matter for what you're hearing now. The harness finds that out by moving each number a little and checking whether the sound changes. So if LATTICE is on FM, you get the lines for FM and not the ones for PLUCK. A thicker underline means a bigger change. Untick **Only what you can hear now** for the rest.
+
+**Knobs on the MPC** are the ones a player has. Turn them to hear your change at other settings. They don't change what gets built.
+
+Your changes are counted at the top. Open that to see each one, and to put any of them back.
+
+## Build and push
+
+**Build and push** writes your numbers into the code, builds MAGPIE, starts it on the MPC, and puts the sound you're working on onto the track you're on. The first build takes a few minutes. After that it's about a minute.
+
+It runs the tests first, unless you turn that off in the menu beside it. If one fails, nothing is pushed. The menu also has:
+
+- **Build, and don't push**, **Push the last build** and **Run the tests**, for one step at a time.
+- **Send this sound without building.** This works for the sounds that are text files, like the Rhodes, because MAGPIE can read those while it runs. LATTICE, STRIKE and the built-in effects are C++, so the MPC needs a build to hear a change in one.
+- **Read the MPC's log**, for when something goes wrong there.
 
 The build goes into the unit's memory, not onto its flash or your SD card, so it's gone when you switch off. It does use the `MAGPIE` folder on the card, the same as a normal MAGPIE, so your projects and presets are there.
 
-**Back to Akai's software** ends it. So does holding SHIFT and STOP on the unit, and so does a crash. If your computer goes away, the unit goes back by itself after four hours.
+**Back to Akai's software** is under the connection button at the top. Holding SHIFT and STOP on the unit does the same, and so does a crash. If your computer goes away, the unit goes back by itself after four hours.
+
+Your numbers are now in the files, so `git diff` shows what changed, and `git checkout` takes it out again.
 
 ## The screen
 
-Once a build from the harness is running, its screen shows up on the page with all of its buttons, knobs and pads. The sound comes out of the MPC. Right-click holds a button or pad down, for things like SHIFT and a pad.
+Once a build from the harness is running, its screen shows up on the right with all of its buttons, knobs and pads. The sound comes out of the MPC. Right-click holds a button or pad down, for things like SHIFT and a pad.
 
 Below it are some numbers from the unit. **Processor** is how much of the time it has for sound it's really using. **Clicks** goes up by one each time it runs out.
 
-**This computer** runs the same build in the page, so you can try something without the unit.
-
-## Change a synth
-
-Pick a file. You get three ways in:
-
-- **Knobs** are the ones you'd have on the unit. Turning them here only changes what you hear.
-- **Hidden numbers** are all the others: every number in the file that a player never sees. A slider goes from a third of the number to three times it, or you can type one. The comment above the line is there too, so you know what it's for.
-- **The file** is the text itself.
-
-A change is heard and measured straight away on this computer. **Send to the MPC** puts the synth on the track you're on, without building anything, and **Send every change** does it as you go. Nothing is written to the file until you press **Save**.
-
-This works for the synths, drums and effects that are text files in `modules/`: the Rhodes, the Wurlitzer, the piano, the organ, PHASE BEND, the drum kits and so on. LATTICE, WAVETABLE and the others written in C++ don't have a file to open. You change those in the code, and build.
+**This computer** runs MAGPIE in the page, so you can try something without the unit. Your changed numbers are in it straight away.
 
 ## Compare it with a recording
 
-Drop in recordings of the real thing: WAV, AIFF, FLAC, MP3, OGG or M4A. Each file should be one note, or one hit of a drum, with nothing else playing. The harness works out which note it is, and you can correct it. **How hard** and **Held** tell MAGPIE how to play its version, so set them as near as you can to how the recording was played.
+Import recordings of the real thing: WAV, AIFF, FLAC, MP3, OGG or M4A. The recording is the wide soft line, and MAGPIE is the thin bright one.
 
-The recording is the wide grey line, and MAGPIE is the thin blue one:
+- **For a synth,** use one note in each file, with nothing else playing. The harness works out which note it is, and you can correct it. Set **How hard** and **Held for** as near as you can to how it was played.
+- **For a drum,** use one hit in each file. For STRIKE, pick which drum it is.
+- **For an effect,** something has to go into it first. Pick a click, a drum hit, a plucked note or a chord, or import a dry sound of your own. Then the recording has to be the real effect with that same sound going in. The easiest way is to send your own dry sound through the real one, and import both.
 
-- **Overtones** shows how loud each multiple of the note is. The number above is how far off MAGPIE is, in dB. For a drum it's each third of an octave, because drums don't have neat overtones.
-- **The wave** is a few turns of each, slid to where they match best.
+There are three pictures:
+
+- **Waveform** is either a close-up, with the two slid to where they match best, or all of it.
+- **Overtones** is how loud each multiple of the note is. The number above is how far off MAGPIE is, in dB. For drums and effects it's each third of an octave, because they don't have neat overtones.
 - **How it fades** is how loud they are over time.
 
-The buttons above pick the moment in the note, because a synth can be right at the start and wrong a second later. You can play the two, or one after the other.
+The buttons below pick the moment, because a sound can be right at the start and wrong a second later. You can play the two, or one after the other.
 
 **The wave can look different and still sound the same.** Ears hardly notice where each overtone starts, but it changes the shape a lot. So the score comes from the overtones and the fade, and not from the wave.
 
-**Fit**, beside a hidden number, tries that number at about sixty values and keeps the one that comes closest to all the recordings you've ticked. It's good at finding one wrong number. It doesn't know what the numbers mean, so if the shape of the sum is wrong, it'll only find the least bad answer. Use a low note, a middle one and a high one, or it'll fix one and spoil the others.
+**Fit to the recording** shows up when you pick a number. It tries about sixty values and keeps the one that comes closest to all the recordings you've ticked. It's good at finding one wrong number. It doesn't know what the numbers mean, so if the shape of the sum is wrong, it'll only find the least bad answer. For a synth, use a low note, a middle one and a high one, or it'll fix one and spoil the others.
 
 Your recordings are kept in `dev/recordings`, and git ignores them. They're for measuring. Don't put them in MAGPIE.
 
@@ -81,11 +92,16 @@ Your recordings are kept in `dev/recordings`, and git ignores them. They're for 
 | File | What it does |
 | --- | --- |
 | `harness.py` | The part that runs on your computer: the files, the builds, and SSH |
-| `page/` | The page. `measure.js` compares two sounds and `numbers.js` finds the hidden numbers |
-| `probe.cpp` | Plays one note of a file, for the page. It's MAGPIE's own synth code, compiled for the browser |
+| `page/` | The page. `measure.js` compares two sounds and `numbers.js` finds the numbers in a text file |
+| `tweak.py` | Finds the numbers in the C++ engines, and writes new ones back |
+| `probe.cpp` | Plays one note of a sound, for the page. It's MAGPIE's own code, compiled for the browser |
 | `link.cpp` | Inside MAGPIE on the unit: sends the screen out, and takes presses and synths in |
 | `pretend.cpp`, `pretend/` | The pretend MPC Sample |
 | `check.js` | Checks the measuring against sounds with known answers: `node dev/check.js` |
+
+**How a C++ number can change without a build.** A number in C++ is fixed when it's compiled. So for the page, `tweak.py` writes a second copy of the code where each number is read from a table, and the page changes the table. The MPC's builds use the real code, so nothing there is slower.
+
+**What isn't covered.** SAMPLER, SLICER, LOOPER and the other engines that play your own samples aren't in the list, because there's nothing to compare them with. A few parts that every engine shares, like the envelope and the pressure response, aren't either. You can still change those in the code and build.
 
 **Why the link is only in dev builds.** It lets another program press buttons and load synths. So it's compiled in by `make dev-device`, and a release doesn't have it. Even then it opens nothing on the network. The harness reaches it through the SSH connection you've already made.
 

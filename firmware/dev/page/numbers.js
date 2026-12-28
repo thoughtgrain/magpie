@@ -16,7 +16,7 @@
         const eq = code.indexOf('='), end = code.includes('#') ? code.indexOf('#') : code.length;
         const numbers = [...code.slice(0, end).matchAll(NUMBER)].filter((m) => m.index > eq)
           .map((m) => ({at: from + m.index, end: from + m.index + m[0].length, text: m[0], value: +m[0]}));
-        if (numbers.length) out.push({line, code, name: code.slice(0, eq).trim(), about: about.join(' '), numbers});
+        if (numbers.length) out.push({line, from, code, name: code.slice(0, eq).trim(), about: about.join(' '), numbers});
         about = [];
       }
       from += code.length + 1;
