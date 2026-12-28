@@ -31,7 +31,7 @@ The harness can't type a password for you, so the unit has to accept an SSH key.
 
 ## Change a sound
 
-Pick a sound on the left. Everything MAGPIE makes a sound with is there: the synths and drums, and the effects.
+Pick a sound on the left. The magnifying glass, or the `/` key, finds one by name. Everything MAGPIE makes a sound with is there: the synths and drums, and the effects.
 
 **What makes the sound** has a dial for every number inside it, the ones a player never sees.
 

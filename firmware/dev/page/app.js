@@ -24,9 +24,9 @@ const settled = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setT
 /* ------------------------------------------------------------ the panel */
 
 const B = {SAMPLE: 0, SEQ: 1, PADFX: 2, KNOBFX: 3, SHIFT: 4, PADBANK: 5, ERASE: 6, NOTEREPEAT: 7, B1: 8, B2: 9, B3: 10, CHOP: 11, MUTE: 12, LOOP: 13, LEVELS: 14, SELECT: 15, TAP: 16, PUSH: 17, MINUS: 18, PLUS: 19, SREC: 20, QREC: 21, STOP: 22, PLAY: 23};
-const KEYS = [['SHIFT', B.SHIFT], ['ERASE', B.ERASE], ['PAD BANK', B.PADBANK], ['NOTE REPEAT', B.NOTEREPEAT], ['SAMPLE', B.SAMPLE], ['SEQ', B.SEQ], ['PAD FX', B.PADFX], ['KNOB FX', B.KNOBFX],
-  ['CHOP', B.CHOP], ['MUTE', B.MUTE], ['LOOP', B.LOOP], ['16 LEVELS', B.LEVELS], ['SAMPLE SELECT', B.SELECT], ['TAP TEMPO', B.TAP], ['SAMPLE REC', B.SREC, 'red'], ['SEQ REC', B.QREC, 'red'],
-  ['−', B.MINUS], ['+', B.PLUS], ['STOP', B.STOP], ['PLAY', B.PLAY]];
+const KEYS = [['Shift', B.SHIFT], ['Erase', B.ERASE], ['Pad bank', B.PADBANK], ['Note repeat', B.NOTEREPEAT], ['Sample', B.SAMPLE], ['Seq', B.SEQ], ['Pad FX', B.PADFX], ['Knob FX', B.KNOBFX],
+  ['Chop', B.CHOP], ['Mute', B.MUTE], ['Loop', B.LOOP], ['16 levels', B.LEVELS], ['Sample select', B.SELECT], ['Tap tempo', B.TAP], ['Sample rec', B.SREC, 'red'], ['Seq rec', B.QREC, 'red'],
+  ['−', B.MINUS], ['+', B.PLUS], ['Stop', B.STOP], ['Play', B.PLAY]];
 const PADKEYS = 'zxcvasdfqwer1234';
 let showing = 'unit', linked = false, here = null;
 
@@ -57,18 +57,28 @@ const button = ([name, id, cls = '']) => { const b = el('button', {type: 'button
 $('softs').append(...[['B1', B.B1], ['B2', B.B2], ['B3', B.B3]].map(button));
 $('keys').append(...KEYS.map(button));
 $('pads').append(...[13, 14, 15, 16, 9, 10, 11, 12, 5, 6, 7, 8, 1, 2, 3, 4].map((p) => { const b = el('button', {type: 'button', textContent: p, ariaLabel: `Pad ${p}`}); b.dataset.p = p; pressable(b, () => send(0, p, 100), () => send(1, p, 0)); return b; }));
-[['K1', 0, 64], ['K2', 1, 64], ['K3', 2, 64], ['FADER', 4, 64], ['VOLUME', 3, 100]].forEach(([name, k, v]) => {
-  const r = el('input', {type: 'range', min: 0, max: 127, value: v, id: 'turn' + k}), o = el('span', {textContent: v});
-  r.addEventListener('input', () => { o.textContent = r.value; send(5, k, +r.value); });
-  $('turns').append(el('label', {htmlFor: r.id, textContent: name}), r, o);
-});
+// K1 to K3 and the volume, drawn like the dials for the sound. These have a bottom and a top, like the real ones.
+for (const [name, k, start] of [['K1', 0, 64], ['K2', 1, 64], ['K3', 2, 64], ['Volume', 3, 100]]) {
+  const d = el('div', {className: 'dial', tabIndex: 0}), says = el('output', {textContent: start});
+  let v = start, from = null;
+  d.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle class="cap" cx="28" cy="28" r="22"/><path class="hand" d="M28,9L28,19"/></svg>';
+  d.setAttribute('role', 'slider'); d.setAttribute('aria-label', `${name} on the MPC`); d.setAttribute('aria-valuemin', 0); d.setAttribute('aria-valuemax', 127);
+  const draw = () => { d.querySelector('.hand').setAttribute('transform', `rotate(${-135 + v / 127 * 270} 28 28)`); says.textContent = v; d.setAttribute('aria-valuenow', v); };
+  const to = (n) => { n = Math.max(0, Math.min(127, Math.round(n))); if (n === v) return; v = n; draw(); send(5, k, v); };
+  d.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); d.focus({preventScroll: true}); d.setPointerCapture(e.pointerId); from = {x: e.clientX, y: e.clientY, v}; });
+  d.addEventListener('pointermove', (e) => { if (from) to(from.v + (e.clientX - from.x - (e.clientY - from.y)) * (e.shiftKey ? 0.2 : 0.8)); });
+  for (const w of ['pointerup', 'pointercancel']) d.addEventListener(w, () => { from = null; });
+  d.addEventListener('keydown', (e) => { const by = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 12, PageDown: -12, Home: -127, End: 127}[e.key]; if (by) { e.preventDefault(); to(v + by); } });
+  draw();
+  $('turns').append(el('div', {className: 'one'}, d, says, el('span', {className: 'say', textContent: name})));
+}
 {
-  const turn = (n) => () => send(6, 0, n);
-  const left = el('button', {type: 'button', textContent: '◀ back', onclick: turn(-1)}), right = el('button', {type: 'button', textContent: 'on ▶', onclick: turn(1)});
-  const push = el('button', {type: 'button', textContent: 'push', onclick: () => { send(3, B.PUSH, 0); send(4, B.PUSH, 0); }});
-  const all = el('div', {className: 'seg'}, left, push, right);
-  all.setAttribute('role', 'group'); all.setAttribute('aria-label', 'Encoder');
-  $('turns').append(el('span', {textContent: 'ENCODER'}), all, el('span'));
+  const fader = el('input', {type: 'range', min: 0, max: 127, value: 64, id: 'fader'});
+  fader.addEventListener('input', () => send(5, 4, +fader.value));
+  const turn = (n) => () => send(6, 0, n), step = (text, label, go) => el('button', {type: 'button', textContent: text, ariaLabel: label, onclick: go});
+  const wheel = el('div', {className: 'wheel'}, step('‹', 'Encoder, back one', turn(-1)), step('Push', 'Encoder, push', () => { send(3, B.PUSH, 0); send(4, B.PUSH, 0); }), step('›', 'Encoder, on one', turn(1)));
+  wheel.setAttribute('role', 'group'); wheel.setAttribute('aria-label', 'Encoder');
+  $('slides').append(el('span', {textContent: 'Encoder'}), wheel, el('label', {htmlFor: 'fader', textContent: 'Fader'}), fader);
   $('screen').addEventListener('wheel', (e) => { e.preventDefault(); send(6, 0, e.deltaY > 0 ? 1 : -1); }, {passive: false});
 }
 // The keyboard plays the pads, unless you're typing or on a control of your own.
@@ -500,7 +510,7 @@ function refresh_numbers() {
     i.classList.toggle('still', heavy === 0 && n.value === n.was);
     i.style.setProperty('--w', heavy === undefined ? 0 : Math.min(1, Math.sqrt(heavy * 2)));
   });
-  document.querySelectorAll('.one').forEach((b) => {
+  document.querySelectorAll('#dials .one').forEach((b) => {
     const n = all.get(+b.dataset.which);
     if (!n) return;
     const a = turned(n.value, n.was) * TURN, d = b.firstChild, heavy = w[n.which];
@@ -517,7 +527,7 @@ function sift() {
   const s = $('find').value.trim().toLowerCase(), only = $('only').checked, w = weights.get(S.id) ?? {};
   let any = 0;
   const dead = (b, all) => only && !b.contains(document.activeElement) && all.every((i) => w[i.dataset.which] === 0 && !i.classList.contains('moved'));
-  document.querySelectorAll(view === 'dials' ? '.one' : '.row').forEach((r) => { r.hidden = dead(r, view === 'dials' ? [r] : [...r.querySelectorAll('.n')]) || !r.dataset.has.includes(s); any += !r.hidden; });
+  document.querySelectorAll(view === 'dials' ? '#dials .one' : '.row').forEach((r) => { r.hidden = dead(r, view === 'dials' ? [r] : [...r.querySelectorAll('.n')]) || !r.dataset.has.includes(s); any += !r.hidden; });
   document.querySelectorAll('#dials>.part,#code>.part').forEach((p) => { p.hidden = !p.querySelector('.one:not([hidden]),.row:not([hidden])'); });
   const help = !any ? (s ? 'Nothing has that in it.' : 'Nothing in here changes what you’re hearing yet. Turn a knob below, or show the rest.') : view === 'dials' ? 'Straight up is where each one started. Drag to turn, hold Shift to go slowly, double-click to put it back.' : 'Drag a number left or right, or click it and type. A thicker underline means it changes more of what you’re hearing.';
   if ($('hint').textContent !== help) $('hint').textContent = help;
@@ -525,7 +535,7 @@ function sift() {
 $('find').addEventListener('input', sift); $('only').addEventListener('change', sift);
 
 // The one that's been picked: its name, a place to type, and the line of code it's from.
-function choose(which) { if (chosen === which) return; chosen = which; draw_one(true); document.querySelectorAll('.one').forEach((b) => b.classList.toggle('on', +b.dataset.which === chosen)); }
+function choose(which) { if (chosen === which) return; chosen = which; draw_one(true); document.querySelectorAll('#dials .one').forEach((b) => b.classList.toggle('on', +b.dataset.which === chosen)); }
 function draw_one(fresh = false) {
   const n = chosen === null ? null : named(S).find((q) => q.which === chosen), box = $('one');
   box.classList.toggle('none', !n);
@@ -597,6 +607,19 @@ function draw_library() {
 }
 $('seek').addEventListener('input', () => { const q = $('seek').value.trim().toLowerCase(); document.querySelectorAll('#sounds button').forEach((b) => { const s = library.find((x) => x.id === b.dataset.id); b.hidden = !`${s.name} ${s.about} ${s.id}`.toLowerCase().includes(q); }); document.querySelectorAll('#sounds>div').forEach((d) => { d.hidden = !d.querySelector('button:not([hidden])'); }); });
 let library = [];
+// The search only shows while it's being used. Enter opens the first one it finds.
+function seek(on) {
+  $('seek').hidden = !on; $('seekit').setAttribute('aria-expanded', on);
+  if (on) $('seek').focus(); else if ($('seek').value) { $('seek').value = ''; $('seek').dispatchEvent(new Event('input')); }
+}
+$('seekit').addEventListener('pointerdown', (e) => e.preventDefault());  // or the field would lose focus and shut first
+$('seekit').addEventListener('click', () => seek($('seek').hidden));
+$('seek').addEventListener('blur', () => { if (!$('seek').value) seek(false); });
+$('seek').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.stopPropagation(); seek(false); $('seekit').focus(); }
+  if (e.key === 'Enter') { const b = document.querySelector('#sounds div:not([hidden]) button:not([hidden])'); if (b) { open(b.dataset.id); seek(false); b.focus(); } }
+});
+addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest('input,textarea,select')) { e.preventDefault(); seek(true); } });
 
 async function open(id) {
   const about = library.find((s) => s.id === id);
