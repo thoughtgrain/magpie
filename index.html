@@ -8,22 +8,20 @@
 <meta name="color-scheme" content="dark light">
 <script>
   // Soft dark is the default; a saved choice wins. The docs site shares the key. Runs before paint.
+  document.documentElement.classList.add('js');
   try { if (localStorage.getItem('starlight-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=4a244afa3f-1">
-<link rel="icon" type="image/svg+xml" href="assets/magpie.svg?v=606ef7c1fe">
+<link rel="preload" href="assets/fonts/jetbrains-mono-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/styles.css?v=0.7.4-2">
+<link rel="icon" type="image/svg+xml" href="assets/magpie.svg">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#main" aria-label="MAGPIE, back to top">magpie</a>
-    <div class="top-right">
-    <nav aria-label="Sections">
+    <a class="brand" href="#main" aria-label="MAGPIE, back to top"><img src="assets/magpie.svg" alt="" width="32" height="32">magpie</a>
+    <nav id="sections" aria-label="Sections">
       <ul>
         <li><a href="#watch">Watch</a></li>
         <li><a href="#features">Features</a></li>
@@ -36,10 +34,10 @@
         <li><a href="spec/">Docs</a></li>
       </ul>
     </nav>
+    <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="sections">Menu</button>
     <button type="button" class="theme-btn" id="theme-btn" aria-pressed="false" aria-label="Light theme">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
     </button>
-    </div>
   </div>
 </header>
 
@@ -54,30 +52,36 @@
           <p class="ctas"><a class="btn primary" href="https://github.com/thoughtgrain/magpie/releases/latest">Download v0.7.4</a><a class="btn" href="spec/11-building/#how-it-gets-onto-a-unit">How to install it</a></p>
         </div>
       </div>
+    </div>
       <div class="song" id="song" role="group" aria-label="BREAK TECHNO, a song in four tracks">
+      <div class="song-in">
         <div class="song-top">
           <button type="button" class="go" aria-label="Play BREAK TECHNO"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M5 2.5v15L17.5 10Z"/><path class="i-pause" d="M4 3h4.500v14H4ZM11.500 3H16v14h-4.500Z"/></svg></button>
           <p><b>BREAK TECHNO</b><span class="song-say" role="status">Made entirely on MAGPIE. Tap a track’s name to mute it.</span></p>
           <span class="song-time" aria-hidden="true">0:00 / 2:05</span>
         </div>
         <div class="lanes">
-          <div class="lane t1"><button type="button" class="mute" aria-pressed="false" aria-label="Mute BREAK"><span aria-hidden="true">△</span> BREAK</button><div class="wave" data-wave="fdedfceefcedfcefebabfbceebcbebcfbbabbb9bbbabbaacbbabbb9cbcabbcacbbaacb9bbb9abaacbbaabb9bbcaabbab1000000000000000bbaabbabbcaabcabbbaacb9bbb9abaab9ba367639c9267638a9366639b936763bbaababaaa9a9a92cbbbdbbcbabbdbadcbbbdbbccbabdbbdcabbdbbccbbbebbdcbbbdbbccbabdbbd2000000000000000fcbcfccffcecfcef"></div></div>
-          <div class="lane t2"><button type="button" class="mute" aria-pressed="false" aria-label="Mute KICK"><span aria-hidden="true">□</span> KICK</button><div class="wave" data-wave="0000000000000000fefeeefeeefeeef3deeedeeeeeeedfe3deeedeeedeeeded3deeedeeedededee3deeedeeedeeedee3efefefefdfefefe3eeeedeeeddeedee3deeedeeedeeedee300000000000000000000000000000000ffffeffffffffffbceeddeedceeddee3ceeddeeddedddee3ceedeedddeeeeed3ceedeeddceedeed3dfefefefefefefe30000000000000000"></div></div>
-          <div class="lane t3"><button type="button" class="mute" aria-pressed="false" aria-label="Mute BASS"><span aria-hidden="true">⬡</span> BASS</button><div class="wave" data-wave="00000000000000000000000000000000d4c2e2f5e4e2e2e5d4e2e2f5f4e2e2e6d4e2e2e5e3d2e2e6d3e2d2d5f3d3d2e6e4d3f3d6e4f3e2e6e4f3e2e5f4d3f2d5e4e3e3d5e5e3e2d5b4b3b4c2a4a4c3a1b4b3b4c2b4a4d3a20000000000000000e5f3e1d4e5d2e2d5c5d2f2e5d5f2f1e5c4d3f3f5d4d3f3f5c4d3f3f5d4d3f3f5d4c3f3f5d4e2f2f61000000000000000"></div></div>
-          <div class="lane t4"><button type="button" class="mute" aria-pressed="false" aria-label="Mute CHORDS"><span aria-hidden="true">○</span> CHORDS</button><div class="wave" data-wave="0000000000000000000000000000000000000000000000000000000000000000ddad3111dccb31bffebc3110dcbc31cf1000000000000000fccb3110ddbc31bffdbc3110edcb31cf521100002a92466611000000289a567a77778889899aabbcddad3111ddcb31cfeecc3110ddcc31cfeebc4111cdbc31bffdbc3110ddcc31bf20000000000000000000000000000000"></div></div>
+          <div class="lane t1"><button type="button" class="mute" aria-pressed="false" aria-label="Mute BREAK"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500 21.500 20.500H2.500Z"/></svg></span><span>BREAK</span></button><div class="wave" data-wave="fdedfceefcedfcefebabfbceebcbebcfbbabbb9bbbabbaacbbabbb9cbcabbcacbbaacb9bbb9abaacbbaabb9bbcaabbab1000000000000000bbaabbabbcaabcabbbaacb9bbb9abaab9ba367639c9267638a9366639b936763bbaababaaa9a9a92cbbbdbbcbabbdbadcbbbdbbccbabdbbdcabbdbbccbbbebbdcbbbdbbccbabdbbd2000000000000000fcbcfccffcecfcef"></div></div>
+          <div class="lane t2"><button type="button" class="mute" aria-pressed="false" aria-label="Mute KICK"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 3.500h17v17h-17Z"/></svg></span><span>KICK</span></button><div class="wave" data-wave="0000000000000000fefeeefeeefeeef3deeedeeeeeeedfe3deeedeeedeeeded3deeedeeedededee3deeedeeedeeedee3efefefefdfefefe3eeeedeeeddeedee3deeedeeedeeedee300000000000000000000000000000000ffffeffffffffffbceeddeedceeddee3ceeddeeddedddee3ceedeedddeeeeed3ceedeeddceedeed3dfefefefefefefe30000000000000000"></div></div>
+          <div class="lane t3"><button type="button" class="mute" aria-pressed="false" aria-label="Mute BASS"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500h10L22 12l-5 8.500H7L2 12Z"/></svg></span><span>BASS</span></button><div class="wave" data-wave="00000000000000000000000000000000d4c2e2f5e4e2e2e5d4e2e2f5f4e2e2e6d4e2e2e5e3d2e2e6d3e2d2d5f3d3d2e6e4d3f3d6e4f3e2e6e4f3e2e5f4d3f2d5e4e3e3d5e5e3e2d5b4b3b4c2a4a4c3a1b4b3b4c2b4a4d3a20000000000000000e5f3e1d4e5d2e2d5c5d2f2e5d5f2f1e5c4d3f3f5d4d3f3f5c4d3f3f5d4d3f3f5d4c3f3f5d4e2f2f61000000000000000"></div></div>
+          <div class="lane t4"><button type="button" class="mute" aria-pressed="false" aria-label="Mute CHORDS"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg></span><span>CHORDS</span></button><div class="wave" data-wave="0000000000000000000000000000000000000000000000000000000000000000ddad3111dccb31bffebc3110dcbc31cf1000000000000000fccb3110ddbc31bffdbc3110edcb31cf521100002a92466611000000289a567a77778889899aabbcddad3111ddcb31cfeecc3110ddcc31cfeebc4111cdbc31bffdbc3110ddcc31bf20000000000000000000000000000000"></div></div>
           <div class="scrub"><input type="range" min="0" max="125" step="0.1" value="0" aria-label="Where in the song"><i class="head"></i></div>
         </div>
         <div class="parts" aria-hidden="true"><span style="flex-grow:8">Intro</span><span style="flex-grow:8">Groove</span><span style="flex-grow:20">Drop</span><span style="flex-grow:8">Breakdown</span><span style="flex-grow:4">Build</span><span style="flex-grow:16">Last drop</span><span style="flex-grow:8">Out</span></div>
         <noscript><p><a href="docs/audio/rave-whole-song.mp3">Listen to BREAK TECHNO</a></p></noscript>
       </div>
+      </div>
+    <div class="wrap">
       <p class="fine"><b>New in v0.7.4</b>: it’s easier to get around, and there’s a lot more to play. Some shortcuts have been reworked to be more consistent. <a href="#new">See the full change log</a></p>
     </div>
   </section>
 
   <section id="watch" class="sec" aria-labelledby="watch-title">
     <div class="wrap">
+      <div class="sec-head">
       <h2 id="watch-title">From one drum kit to a finished track</h2>
       <p class="intro">A techno track, made from nothing in 19 steps. Everything you see and hear is the firmware itself.</p>
+      </div>
       <video class="film" controls playsinline preload="none" poster="assets/video/making-break-techno.jpg" width="1920" height="1080" aria-label="Making BREAK TECHNO on MAGPIE, from one drum kit to a finished track">
         <source src="assets/video/making-break-techno.mp4" type="video/mp4">
         <a href="assets/video/making-break-techno.mp4">Download the video</a>
@@ -156,38 +160,40 @@
     </div>
   </section>
 
-  <section id="features" class="sec dark" aria-labelledby="features-title">
+  <section id="features" class="sec" aria-labelledby="features-title">
     <div class="wrap">
+      <div class="sec-head">
       <h2 id="features-title">A whole studio, on four tracks</h2>
       <p class="intro">Each track is a sound with its own effects, steps and tape. The pads play it and the knobs shape it.</p>
+      </div>
       <div class="screens">
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/start-01-home.png" width="640" height="480" loading="lazy" alt="STRIKE, the drum synth: eight drums, with DRUM, MODEL, TUNE, DECAY, LEVEL and APX"></div>
-          <figcaption><b>Drums and synths, ready to play</b><span>A drum synth with 37 kits, three pianos, and synths for bells, basses, pads and big saws.</span><a class="hear" href="docs/audio/track-drums.mp3">Hear STRIKE</a></figcaption>
+          <figcaption><b>Drums and synths, ready to play</b><span>A drum synth with 37 kits, three pianos, and synths for bells, basses, pads and big saws.</span><a class="hear" href="docs/audio/track-drums.mp3"><span>Hear STRIKE</span></a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/rave-shuffle.png" width="640" height="480" loading="lazy" alt="SHUFFLE playing a loop: most pieces climb in order, some are out of place and some are split into rolls"></div>
-          <figcaption><b>Four ways to cut up a loop</b><span>SLICER puts the hits on pads. SHUFFLE rearranges them in time, MOSAIC sorts them from dark to bright, and CRUMBS freezes one into a cloud.</span><a class="hear" href="docs/audio/rave-shuffle.mp3">Hear SHUFFLE</a></figcaption>
+          <figcaption><b>Four ways to cut up a loop</b><span>SLICER puts the hits on pads. SHUFFLE rearranges them in time, MOSAIC sorts them from dark to bright, and CRUMBS freezes one into a cloud.</span><a class="hear" href="docs/audio/rave-shuffle.mp3"><span>Hear SHUFFLE</span></a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/start-26-steps.png" width="640" height="480" loading="lazy" alt="STEPS on LATTICE: sixteen steps with four notes in them"></div>
-          <figcaption><b>Write it, or just play</b><span>Up to 8 bars a track, with chance, ratchets and a setting locked to any step. Played something good without recording? SHIFT and SEQ RECORD turns it into steps.</span><a class="hear" href="docs/audio/blue-tune.mp3">Hear a captured solo</a></figcaption>
+          <figcaption><b>Write it, or just play</b><span>Up to 8 bars a track, with chance, ratchets and a setting locked to any step. Played something good without recording? SHIFT and SEQ RECORD turns it into steps.</span><a class="hear" href="docs/audio/blue-tune.mp3"><span>Hear a captured solo</span></a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/start-30-tape.png" width="640" height="480" loading="lazy" alt="RECORD: a one-bar loop on track 2’s tape"></div>
-          <figcaption><b>Every track has a tape</b><span>What you just played becomes a loop, already in time, and the engine is free for another layer. So four tracks go a long way.</span><a class="hear" href="docs/audio/track-peak.mp3">Hear the layers</a></figcaption>
+          <figcaption><b>Every track has a tape</b><span>What you just played becomes a loop, already in time, and the engine is free for another layer. So four tracks go a long way.</span><a class="hear" href="docs/audio/track-peak.mp3"><span>Hear the layers</span></a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/rave-pump-on.png" width="640" height="480" loading="lazy" alt="GATE on the bass: closed at each beat, open between them"></div>
-          <figcaption><b>29 effects, four to a track</b><span>Each one draws what it’s doing, from its real settings. CHAINS puts a few on at once, and the PAD FX pads throw one in while you hold them.</span><a class="hear" href="docs/audio/ex-grains-lead.mp3">Hear a lead, then with grains</a></figcaption>
+          <figcaption><b>29 effects, four to a track</b><span>Each one draws what it’s doing, from its real settings. CHAINS puts a few on at once, and the PAD FX pads throw one in while you hold them.</span><a class="hear" href="docs/audio/ex-grains-lead.mp3"><span>Hear a lead, then with grains</span></a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/rave-gen-acid.png" width="640" height="480" loading="lazy" alt="GEN: eleven notes out of sixteen, in E Phrygian"></div>
-          <figcaption><b>Stuck? Let it write a part</b><span>GEN and the arp play in your key and through your effects. Change how many notes, how high and how wild, and keep the bar you like.</span><a class="hear" href="docs/audio/ex-gen.mp3">Hear GEN write a tune</a></figcaption>
+          <figcaption><b>Stuck? Let it write a part</b><span>GEN and the arp play in your key and through your effects. Change how many notes, how high and how wild, and keep the bar you like.</span><a class="hear" href="docs/audio/ex-gen.mp3"><span>Hear GEN write a tune</span></a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/track-song.png" width="640" height="480" loading="lazy" alt="SONG: the scenes in order, with how many bars each one lasts"></div>
-          <figcaption><b>Scenes, songs and stems</b><span>A scene has its own sounds, effects and steps, so a verse and a chorus can be different instruments. Export the mix and a file for each track.</span><a class="hear" href="docs/audio/rave-last-drop.mp3">Hear a drop</a></figcaption>
+          <figcaption><b>Scenes, songs and stems</b><span>A scene has its own sounds, effects and steps, so a verse and a chorus can be different instruments. Export the mix and a file for each track.</span><a class="hear" href="docs/audio/rave-last-drop.mp3"><span>Hear a drop</span></a></figcaption>
         </figure>
         <figure class="shot">
           <div class="scr-box"><img src="docs/img/track-main-eq.png" width="640" height="480" loading="lazy" alt="The EQ for the whole mix: a curve over the live sound"></div>
@@ -200,8 +206,10 @@
 
   <section id="mix" class="sec" aria-labelledby="mix-title">
     <div class="wrap">
+      <div class="sec-head">
       <h2 id="mix-title">Finish the mix on the same box</h2>
       <p class="intro">EQ, a compressor, OTT and a limiter for the whole mix. There are presets to start from, and the live sound is drawn behind the curve.</p>
+      </div>
       <video class="film" controls playsinline preload="none" poster="assets/video/finish-the-mix.jpg" width="1920" height="1080" aria-label="Mixing a house loop with the compressor, EQ and OTT">
         <source src="assets/video/finish-the-mix.mp4" type="video/mp4">
         <a href="assets/video/finish-the-mix.mp4">Download the video</a>
@@ -229,14 +237,16 @@
           <dl><dt>On screen</dt><dd>A list of mix presets. The encoder moves through WARM, CLEAR, BRIGHT and DEEP, and DEEP is kept.</dd><dt>You hear</dt><dd>The same loop with each one: rounder, clearer, brighter, and then with much more low end.</dd></dl>
         </div>
       </details>
-      <p class="after"><a class="hear" href="docs/audio/ex-mix-three-ways.mp3">Hear it plain, compressed, then with OTT</a></p>
+      <p class="after"><a class="hear" href="docs/audio/ex-mix-three-ways.mp3"><span>Hear it plain, compressed, then with OTT</span></a></p>
     </div>
   </section>
 
-  <section id="hands" class="sec dark" aria-labelledby="hands-title">
+  <section id="hands" class="sec" aria-labelledby="hands-title">
     <div class="wrap">
+      <div class="sec-head">
       <h2 id="hands-title">Your hands are part of the sound</h2>
       <p class="intro">Most pads keep one number: how hard you hit. MAGPIE listens to the whole gesture, and every drum answers a tap, a hold and a lean the way the real one would.</p>
+      </div>
       <video class="film" controls playsinline preload="none" poster="assets/video/hands.jpg" width="1920" height="1080" aria-label="Every drum, tapped, held and leaned on">
         <source src="assets/video/hands.mp4" type="video/mp4">
         <a href="assets/video/hands.mp4">Download the video</a>
@@ -283,22 +293,24 @@
         <div class="prose">
           <p>The synths do it too. Hold a pluck, and it can grow into a pad.</p>
           <p>The sequencer writes it all down. And if you can’t press hard, or would rather not, holding does the same job.</p>
-          <p><a class="hear" href="docs/audio/ex-chord.mp3">Hear a chord, tapped and then held</a></p>
+          <p><a class="hear" href="docs/audio/ex-chord.mp3"><span>Hear a chord, tapped and then held</span></a></p>
         </div>
-        <ol class="goals">
-          <li><strong>TOUCH</strong> changes a note under your finger: brighter, darker, a growl, a swell.</li>
-          <li><strong>2ND</strong> brings in another sound when you hold or lean.</li>
-          <li><strong>LEAN</strong> moves the rest of the track. Open a filter, or throw one note into the echo.</li>
-          <li><strong>ENVELOPE</strong> is the shape of a note, with the sound drawn behind it.</li>
-        </ol>
+        <dl class="names">
+          <div><dt>TOUCH</dt><dd>Changes a note under your finger: brighter, darker, a growl, a swell.</dd></div>
+          <div><dt>2ND</dt><dd>Brings in another sound when you hold or lean.</dd></div>
+          <div><dt>LEAN</dt><dd>Moves the rest of the track. Open a filter, or throw one note into the echo.</dd></div>
+          <div><dt>ENVELOPE</dt><dd>The shape of a note, with the sound drawn behind it.</dd></div>
+        </dl>
       </div>
     </div>
   </section>
 
   <section id="make" class="sec" aria-labelledby="make-title">
     <div class="wrap">
+      <div class="sec-head">
       <h2 id="make-title">Extend MAGPIE yourself</h2>
       <p class="intro">Write your own sounds and effects. Each one is a short text file, so there’s nothing to compile and nothing to install.</p>
+      </div>
       <video class="film" controls playsinline preload="none" poster="assets/video/write-your-own.jpg" width="1920" height="1080" aria-label="Writing a synth, a sample instrument, a drum and an effect">
         <source src="assets/video/write-your-own.mp4?v=3" type="video/mp4">
         <a href="assets/video/write-your-own.mp4?v=3">Download the video</a>
@@ -373,13 +385,13 @@ myecho.efx     an effect</code></pre>
       </details>
       <h3 class="lib-h">What you can write</h3>
       <div class="cards kinds">
-        <article><h4>Synths</h4><p>Start from a wave, shape it, and give it knobs. You can play it from one line.</p><a class="hear" href="docs/audio/blue-smooth-chord.mp3">Hear an organ</a><a class="more" href="spec/14-tutorial-synth/">Write a synth</a></article>
-        <article><h4>Sample instruments</h4><p>Put a recording under every pad, in tune, or blend several into one new sound.</p><a class="hear" href="docs/audio/ex-three-samples.mp3">Hear a marimba turn into a choir</a><a class="more" href="spec/13-modules/#samples">Use your samples</a></article>
-        <article><h4>Drums</h4><p>One file is one drum. Swap it into any kit, and leave the other seven alone.</p><a class="hear" href="docs/audio/blue-shaker.mp3">Hear a shaker</a><a class="more" href="spec/21-tutorial-drum/">Write a drum</a></article>
-        <article><h4>Effects</h4><p>Take what a track is playing and change it. DUCK ECHO is an echo that gets out of the way while you play, and <a href="spec/18-duck-echo/">its page</a> goes through it line by line.</p><a class="hear" href="docs/audio/own-duck-on.mp3">Hear DUCK ECHO</a><a class="more" href="spec/15-tutorial-effect/">Write an effect</a></article>
+        <article><h4>Synths</h4><p>Start from a wave, shape it, and give it knobs. You can play it from one line.</p><a class="hear" href="docs/audio/blue-smooth-chord.mp3"><span>Hear an organ</span></a><a class="more" href="spec/14-tutorial-synth/">Write a synth</a></article>
+        <article><h4>Sample instruments</h4><p>Put a recording under every pad, in tune, or blend several into one new sound.</p><a class="hear" href="docs/audio/ex-three-samples.mp3"><span>Hear a marimba turn into a choir</span></a><a class="more" href="spec/13-modules/#samples">Use your samples</a></article>
+        <article><h4>Drums</h4><p>One file is one drum. Swap it into any kit, and leave the other seven alone.</p><a class="hear" href="docs/audio/blue-shaker.mp3"><span>Hear a shaker</span></a><a class="more" href="spec/21-tutorial-drum/">Write a drum</a></article>
+        <article><h4>Effects</h4><p>Take what a track is playing and change it. DUCK ECHO is an echo that gets out of the way while you play, and <a href="spec/18-duck-echo/">its page</a> goes through it line by line.</p><a class="hear" href="docs/audio/own-duck-on.mp3"><span>Hear DUCK ECHO</span></a><a class="more" href="spec/15-tutorial-effect/">Write an effect</a></article>
       </div>
       <h3 class="lib-h">How it works</h3>
-      <ol class="goals three">
+      <ol class="steps">
         <li><strong>Write it in your browser.</strong> The <a href="play/">browser version</a> has a box called Write your own, and you hear each change as you make it.</li>
         <li><strong>Copy the file to the SD card,</strong> into MAGPIE/modules.</li>
         <li><strong>Pick it from the list,</strong> next to the built-in sounds. It works with steps, scenes, effects and presets like any of them.</li>
@@ -392,10 +404,12 @@ myecho.efx     an effect</code></pre>
     </div>
   </section>
 
-  <section id="songs" class="sec dark" aria-labelledby="songs-title">
+  <section id="songs" class="sec" aria-labelledby="songs-title">
     <div class="wrap">
+      <div class="sec-head">
       <h2 id="songs-title">Three songs, made only on MAGPIE</h2>
       <p class="intro">They’re on the card as projects. Open one, press PLAY, and take it apart. Each has a page that shows how it was made, press by press.</p>
+      </div>
       <ul class="songs">
         <li><h3>JAZZ BLUES</h3><p>Slow and smoky. An organ, a double bass and brushes that drag.</p><audio controls preload="none" src="docs/audio/blue-whole-song.mp3" aria-label="JAZZ BLUES"></audio><a href="spec/20-blue-magpie/">How JAZZ BLUES was made</a></li>
         <li><h3>BREAK TECHNO</h3><p>A cut-up break over a techno kick. It’s the one in the video.</p><audio controls preload="none" src="docs/audio/rave-whole-song.mp3" aria-label="BREAK TECHNO"></audio><a href="spec/19-break-in/">How BREAK TECHNO was made</a></li>
@@ -406,8 +420,10 @@ myecho.efx     an effect</code></pre>
 
   <section id="a11y" class="sec" aria-labelledby="a11y-title">
     <div class="wrap">
+      <div class="sec-head">
       <h2 id="a11y-title">Made for as many hands, eyes and ears as possible</h2>
       <p class="intro">A small black screen shouldn’t decide who gets to make music. So MAGPIE can say its screen out loud, make its text large, and answer a light touch. Nothing in it depends on seeing color, double-tapping or pressing hard.</p>
+      </div>
       <video class="film" controls playsinline preload="none" poster="assets/video/say-it-out-loud.jpg" width="1920" height="1080" aria-label="MAGPIE saying its screen out loud, then large text and light touch">
         <source src="assets/video/say-it-out-loud.mp4" type="video/mp4">
         <a href="assets/video/say-it-out-loud.mp4">Download the video</a>
@@ -481,7 +497,7 @@ myecho.efx     an effect</code></pre>
     </div>
   </section>
 
-  <section id="new" class="sec dark" aria-labelledby="new-title">
+  <section id="new" class="sec" aria-labelledby="new-title">
     <div class="wrap">
       <h2 id="new-title">What’s new</h2>
       <div class="release now">
@@ -585,9 +601,10 @@ myecho.efx     an effect</code></pre>
 
   <section id="next" class="sec" aria-labelledby="next-title">
     <div class="wrap">
-      
+      <div class="sec-head">
       <h2 id="next-title">On a real unit</h2>
       <p class="intro">The MPC Sample is a small Linux computer, and on firmware 1.4 Akai's own Developer Mode can start a program from the SD card. That's how MAGPIE runs: from memory, in place of Akai's OS until you leave. The steps and the risks are in <a href="spec/11-building/#how-it-gets-onto-a-unit">Building it</a>.</p>
+      </div>
       <ul class="news">
         <li><h3>It never writes to the unit</h3><p>Nothing is flashed. Take the card out, or hold SHIFT and STOP, and it's an ordinary MPC Sample again. If MAGPIE ever freezes, it closes itself.</p></li>
         <li><h3>It keeps your work</h3><p>Leaving saves what you were doing. Projects are folders on the card, and mostly plain text.</p></li>
@@ -615,6 +632,6 @@ myecho.efx     an effect</code></pre>
   </div>
 </footer>
 
-<script src="assets/app.js?v=d97ef9fd41-2" defer></script>
+<script src="assets/app.js?v=0.7.4-1" defer></script>
 </body>
 </html>
