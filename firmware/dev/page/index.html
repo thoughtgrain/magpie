@@ -57,11 +57,13 @@
   <section id="inside" aria-labelledby="insideh">
     <div class="bar"><h3 id="insideh">What makes the sound</h3>
       <label class="tick"><input type="checkbox" id="only" checked> Only what you can hear now</label>
-      <label class="gone" for="find">Find a line</label><input id="find" type="search" placeholder="Find a line" spellcheck="false" autocapitalize="off">
-      <button type="button" id="astext" hidden>Edit the file</button></div>
-    <div id="one" hidden></div>
-    <p class="hint" id="hint">Drag a number left or right, or click it and use the arrow keys.</p>
-    <div id="code"></div>
+      <label class="gone" for="find">Find</label><input id="find" type="search" placeholder="Find" spellcheck="false" autocapitalize="off">
+      <span class="seg" role="group" aria-label="How to see it"><button type="button" data-view="dials" aria-pressed="true">Dials</button><button type="button" data-view="code" aria-pressed="false">Code</button><button type="button" data-view="text" aria-pressed="false" id="astext" hidden>File</button></span></div>
+    <div id="bar"><div id="one"></div><div id="mini" class="scope" aria-hidden="true"></div></div>
+    <p class="hint" id="hint"></p>
+    <div id="dials"></div>
+    <div id="code" hidden></div>
+    <div class="foot" id="foot"><details class="pop up" id="shotpop"><summary>Snapshots</summary><div class="card" id="shots"></div></details><button type="button" id="reset" disabled>Reset</button><span id="count"></span><button type="button" id="keepcode" disabled>Save to the code</button></div>
     <div id="textbox" hidden><label class="gone" for="text">The file</label><textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26"></textarea></div>
   </section>
 
@@ -88,6 +90,7 @@
 <script src="wasi.js"></script>
 <script src="measure.js"></script>
 <script src="numbers.js"></script>
+<script src="names.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

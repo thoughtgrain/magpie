@@ -9,7 +9,7 @@
   --line:light-dark(#dcdee4,#33363f);--edge:light-dark(#8a8e9b,#777c8a);--fill:light-dark(#e8eaef,#31343d);
   --wing:light-dark(#2340c4,#9db0ff);--strong:light-dark(#14151a,#eeeff3);--onstrong:light-dark(#fff,#14151a);--pick:light-dark(#e3e8ff,#2b3563);
   --scope:#10194a;--grid:#2a3672;--faint:#aab4e6;--real:#6f7ec4;--ours:#86ead4;
-  --shadow:0 12px 32px light-dark(rgb(20 25 60/.16),rgb(0 0 0/.5));
+  --knob:light-dark(#1b1d24,#4a4f5e);--knobon:light-dark(#343846,#5c6273);--turned:#3f63f2;--shadow:0 12px 32px light-dark(rgb(20 25 60/.16),rgb(0 0 0/.5));
   --ui:Instrument,"Helvetica Neue",Helvetica,Arial,sans-serif;--mono:Mono,ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 var(--ui)}
@@ -78,10 +78,26 @@ main{padding:18px 24px 40px;display:grid;gap:26px;align-content:start}main:focus
 table{border-collapse:collapse;font-size:14px}th,td{text-align:right;padding:3px 18px 3px 0;border-bottom:1px solid var(--line)}th:first-child{text-align:left}td{font-family:var(--mono);font-size:13px}#table{overflow-x:auto}
 
 /* the code, with its numbers to drag */
-#one{position:sticky;top:-18px;z-index:5;background:var(--card);border:1px solid var(--edge);border-radius:12px;box-shadow:var(--shadow);padding:10px 14px;display:grid;grid-template-columns:auto minmax(80px,1fr) auto auto;gap:8px 16px;align-items:center;margin:4px 0 10px}
-#one b{font:600 19px var(--mono)}#one p{grid-column:1/-1;font-size:14px;color:var(--soft)}
-@media(max-width:560px){#one{grid-template-columns:1fr 1fr}#one label{grid-column:1/-1}}
-.part{margin-top:18px}.part h4{margin:0;font-size:15px;font-weight:600}.part>p{font-size:14px;color:var(--soft)}
+#bar{position:sticky;top:-18px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1fr) 270px;margin:4px 0 12px;min-height:134px}
+#mini{margin:8px;padding:8px 10px;align-self:center}#mini p{font-size:14px;color:#e6eaff}#mini .rl{stroke-width:4}
+@media(max-width:1000px){#bar{grid-template-columns:1fr}#mini{margin-top:0}}
+#one{padding:12px 14px;align-self:center;display:grid;grid-template-columns:minmax(0,1fr) 9ch auto auto;gap:8px 10px;align-items:center}
+#one.none{grid-template-columns:1fr}#one code,#one #onep{grid-column:1/-1}
+#one #called{border-color:transparent;background:transparent;font-weight:600;font-size:17px;padding:0 6px;margin-left:-7px}#one #called:hover,#one #called:focus{border-color:var(--edge);background:var(--page)}
+#one #type{font:600 15px var(--mono);text-align:center}#one code{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft)}#one mark{background:var(--wing);color:var(--page);border-radius:5px;padding:1px 5px;font-weight:600}
+#one #onep{font-size:14px;color:var(--soft)}#one #onep:empty{display:none}
+@media(max-width:620px){#one{grid-template-columns:1fr 1fr}#bar{position:static}#one #called,#one #fit{grid-column:1/-1}}
+/* the dials: a solid knob, like the ones on the unit. Straight up is where the number started, and the wedge that opens is how far it's been turned */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:20px 8px;padding:16px 0 8px}
+.one{display:grid;justify-items:center;align-content:start;text-align:center;padding:8px 2px;border-radius:12px}.one.on{background:var(--pick)}
+.dial{width:60px;height:60px;border-radius:50%;cursor:ns-resize;touch-action:none}.dial svg{display:block;width:100%;height:100%;overflow:visible}
+.cap{fill:var(--knob)}.dial:hover .cap{fill:var(--knobon)}.fill{fill:var(--turned)}.hand{stroke:#fff;stroke-width:3.5;stroke-linecap:round}.home{stroke:var(--edge);stroke-width:2;stroke-linecap:round}
+.one output{font:15px var(--mono);margin-top:7px}.one .say{font-size:13.5px;line-height:1.25;color:var(--soft)}.one .say b{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.one.moved output{color:var(--wing);font-weight:600}.one.still{--knob:light-dark(#a3a7b3,#3a3e49)}.one.still .say b{color:var(--soft)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}#count{margin-left:auto;color:var(--soft)}
+.up .card{right:auto;left:0;top:auto;bottom:calc(100% + 8px)}.card .c{display:flex;gap:8px}.card .c>:first-child{flex:1;overflow:hidden}
+details.part{border-bottom:1px solid var(--line)}details.part>summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:8px 0 8px 22px;position:relative}details.part>summary::before{content:"";position:absolute;left:4px;top:15px;width:7px;height:7px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(-45deg)}details.part[open]>summary::before{transform:rotate(45deg);top:13px}
+#code .part{margin-top:22px}.part h4{margin:0;font-size:15px;font-weight:600}.part>p{font-size:14px;color:var(--soft)}
 .row{font:13px/1.9 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 0 4px 14px;border-left:2px solid var(--line);margin-top:6px}
 .row .why{display:block;font:14px/1.45 var(--ui);color:var(--soft)}.row .note{color:var(--soft)}
 .row input.n{font:600 13px/1 var(--mono);height:24px;border:0;border-radius:6px;background:var(--pick);color:var(--wing);text-align:center;padding:0 5px;cursor:ew-resize;touch-action:pan-y;box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--wing) calc(var(--w,0)*100%),transparent)}

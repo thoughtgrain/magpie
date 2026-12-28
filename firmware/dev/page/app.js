@@ -253,6 +253,7 @@ function parts(s) {
 }
 const numbers = (s) => parts(s).flatMap((p) => p.rows.flatMap((r) => r.numbers.map((n) => ({...n, part: p.title, code: r.code}))));
 const moved = (s) => (s.file && !s.loaded ? [] : numbers(s).filter((n) => n.value !== n.was));
+const with_names = (s, m) => { const all = new Map(named(s).map((n) => [n.which, n])); return m.map((n) => ({...n, called: caps(full_name(all.get(n.which)))})); };
 const dirty = (s) => (s.file ? s.loaded && s.text !== s.saved : moved(s).length > 0);
 const as_asked = (s) => ({file: s.id, text: s.file ? s.text : '', changes: s.file ? {} : {...s.changes}});
 
@@ -316,15 +317,17 @@ function numbers_here() {
 function draw_changes() {
   const seen = new Set(), all = [...sounds.values()].map((s) => [s, moved(s).filter((n) => s.file || (!seen.has(n.which) && seen.add(n.which)))]).filter(([s, m]) => m.length || (s.file && dirty(s))), count = all.reduce((n, [, m]) => n + Math.max(1, m.length), 0);
   $('undo').disabled = !S?.history.length;
+  const here_n = S ? Math.max(moved(S).length, dirty(S) ? 1 : 0) : 0;
+  $('reset').disabled = !here_n; $('keepcode').disabled = !count; $('count').textContent = `${here_n} ${here_n === 1 ? 'change' : 'changes'}`;
   $('changed').hidden = !count;
   if (!count) $('changed').open = false;
   $('howmany').textContent = `${count} ${count === 1 ? 'change' : 'changes'}`;
   document.title = (count ? `(${count}) ` : '') + 'MAGPIE dev harness';
   document.querySelectorAll('#sounds button').forEach((b) => { const s = sounds.get(b.dataset.id), n = s ? Math.max(moved(s).length, dirty(s) ? 1 : 0) : 0; b.querySelector('small').textContent = n ? `${n} changed` : ''; });
-  $('changes').replaceChildren(...all.flatMap(([s, m]) => [el('h4', {textContent: s.name}), ...(m.length ? m.map((n) => {
+  $('changes').replaceChildren(...all.flatMap(([s, m]) => [el('h4', {textContent: s.name}), ...(m.length ? with_names(s, m).map((n) => {
     const b = el('button', {type: 'button', textContent: 'Put back', ariaLabel: `Put ${n.text} back to ${n.was}`});
     b.addEventListener('click', () => { const w = snapshot(s); set_number(s, n.which, n.was); keep(s, w); s === S ? altered() : draw_changes(); });
-    return el('div', {className: 'c'}, el('span', {textContent: `${n.part ? n.part + ': ' : ''}${N.tidy(n.was)} is now ${n.text}`}), b);
+    return el('div', {className: 'c'}, el('span', {textContent: `${n.called}: ${N.tidy(n.was)} is now ${n.text}`}), b);
   }) : [el('p', {className: 'hint', textContent: 'Its text has changed.'})]),
   (() => { const b = el('button', {type: 'button', textContent: `Put all of ${s.name} back`}); b.addEventListener('click', () => { const w = snapshot(s); if (s.file) s.text = s.saved; else for (const n of m) set_number(s, n.which, n.was); keep(s, w); s === S ? altered() : draw_changes(); }); return b; })()]),
   el('p', {className: 'hint', textContent: 'Build and push writes these into the code. git can take them out again.'}));
@@ -334,8 +337,98 @@ addEventListener('beforeunload', (e) => { if ([...sounds.values()].some(dirty)) 
 /* -------- the code, with every number something to drag */
 
 const weights = new Map();
-let chosen = null, dragging = false;
+let chosen = null, dragging = false, view = 'dials', given = {};
+const plain_code = (c) => c.replace(/\s*(\/\/|#).*$/, '');
+const key_of = (s, n) => `${s.file ? s.id : 'engine'}|${n.part}|${plain_code(n.code).replace(/(?<![\w.])\d*\.?\d+f?/g, '#').replace(/\s+/g, ' ')}|${n.nth}`;
+// Every number with a name: [what it's for, what it does there]
+function named(s) {
+  const out = [];
+  for (const p of parts(s)) for (const r of p.rows) r.numbers.forEach((n, nth) => {
+    const code = plain_code(r.code), long = n.long ?? n.text.length, one = {...n, nth, part: p.title, about: r.about || (/(?:\/\/|#)\s*(.*)$/.exec(r.code)?.[1] ?? ''), code: r.code, row: r, section: p, long};
+    [one.what, one.how] = Names.name(code, n.at, long);
+    one.dull = Names.dull(code, n.at, long, n.was);
+    one.key = key_of(s, one);
+    one.given = given[one.key];
+    out.push(one);
+  });
+  return out;
+}
+const full_name = (n) => n.given ?? [n.what, n.how].filter(Boolean).join(', ');
+const caps = (w) => w && w[0].toUpperCase() + w.slice(1);
+
+/* the dials */
+const TURN = 135, WIDEST = 4;  // all the way round is four times as much, or a quarter
+const turned = (v, was) => (was ? Math.max(-1, Math.min(1, Math.log(Math.max(v, 1e-9) / was) / Math.log(WIDEST))) : Math.min(1, v) * 2 - 1);
+const unturned = (a, was) => (was ? was * WIDEST ** a : (a + 1) / 2);
+const spot = (deg, far) => { const q = (deg - 90) * Math.PI / 180; return `${(28 + far * Math.cos(q)).toFixed(2)},${(28 + far * Math.sin(q)).toFixed(2)}`; };
+const wedge = (a) => (Math.abs(a) < 0.5 ? '' : `M28,28L${spot(Math.min(0, a), 22)}A22,22 0 0 1 ${spot(Math.max(0, a), 22)}Z`);
+function dial(n) {
+  const d = el('div', {className: 'dial', tabIndex: 0}), called = n.given ? [n.given, ''] : [n.what, n.how];
+  const box = el('div', {className: 'one'}, d, el('output', {textContent: n.text}), el('span', {className: 'say'}, el('b', {textContent: called[0]}), ' ' + called[1]));
+  box.dataset.which = n.which;
+  d.setAttribute('role', 'slider'); d.setAttribute('aria-label', full_name(n)); d.setAttribute('aria-valuemin', -100); d.setAttribute('aria-valuemax', 100);
+  d.innerHTML = `<svg viewBox="0 0 56 56" aria-hidden="true"><path class="home" d="M${spot(0, 28)}L${spot(0, 25)}"/><circle class="cap" cx="28" cy="28" r="22"/><path class="fill"/><path class="hand"/></svg>`;
+  grip(d, n.which, {both: true});
+  d.addEventListener('dblclick', () => put_back(n.which));
+  return box;
+}
+function put_back(which) { const w = snapshot(S), n = numbers(S).find((q) => q.which === which); set_number(S, which, n.was); keep(S, w); altered({redraw: false}); }
+const folded = new Set();  // sections that have been shut, by name
+function section(id, title, about, inside) {
+  const shut = S.id + id, d = el('details', {className: 'part', open: !folded.has(shut)}, el('summary', {}, el('h4', {textContent: title}), el('span', {className: 'hint', textContent: caps(about)})), inside);
+  d.addEventListener('toggle', () => { d.open ? folded.delete(shut) : folded.add(shut); });
+  return d;
+}
+function draw_dials() {
+  const all = named(S).filter((n) => !n.dull), out = [];
+  let part = null, grid = null;
+  for (const n of all) {
+    if (n.section !== part) { part = n.section; grid = el('div', {className: 'grid'}); out.push(section(part.title, part.title || 'Everything', part.about, grid)); }
+    const one = dial(n);
+    one.dataset.has = `${part.title} ${part.about} ${full_name(n)} ${n.about} ${n.code}`.toLowerCase();
+    grid.append(one);
+  }
+  $('dials').replaceChildren(el('div', {id: 'most'}), ...out);
+  draw_most();
+}
+// The ones that change the sound most, at the front. Only looked at again when a different sound is being heard, so they don't jump about.
+function draw_most() {
+  const w = weights.get(S.id), box = $('most');
+  if (!box) return;
+  const best = w ? named(S).filter((n) => !n.dull && w[n.which] > 0.01).sort((a, b) => w[b.which] - w[a.which]).slice(0, 8) : [];
+  box.hidden = best.length < 3;
+  box.replaceChildren(section('most', 'What changes it most', '', el('div', {className: 'grid'}, ...best.map((n) => { const d = dial(n); d.dataset.has = full_name(n).toLowerCase(); return d; }))));
+  refresh_numbers();
+}
+
+/* snapshots: a sound's numbers, kept under a name to go back to */
+let shots = {};
+const keep_shots = () => ask('snapshots', {method: 'PUT', body: shots}).catch((e) => tell(e.message));
+function draw_shots() {
+  const s = S, mine = shots[s.id] ??= [], name = el('input', {type: 'text', placeholder: 'Name', ariaLabel: 'Name for this snapshot', spellcheck: false}), keep_it = el('button', {className: 'strong', textContent: 'Keep this one'});
+  const form = el('form', {className: 'c'}, name, keep_it);
+  form.addEventListener('submit', (e) => { e.preventDefault(); mine.push({name: name.value.trim() || `Snapshot ${mine.length + 1}`, numbers: s.file ? null : Object.fromEntries(named(s).filter((n) => n.value !== n.was).map((n) => [n.key, n.value])), text: s.file ? s.text : null}); keep_shots(); draw_shots(); });
+  $('shots').replaceChildren(form, ...mine.map((q, i) => {
+    const go = el('button', {type: 'button', textContent: q.name}), gone = el('button', {type: 'button', textContent: 'Remove', ariaLabel: `Remove ${q.name}`});
+    go.addEventListener('click', () => {
+      const w = snapshot(s);
+      if (s.file) s.text = q.text; else for (const n of named(s)) { const v = q.numbers[n.key] ?? n.was; if (v !== n.value) set_number(s, n.which, v); }
+      keep(s, w); close_pops(); altered(); draw_one(true); weigh_soon();
+    });
+    gone.addEventListener('click', () => { mine.splice(i, 1); keep_shots(); draw_shots(); });
+    return el('div', {className: 'c'}, go, gone);
+  }), ...(mine.length ? [] : [el('p', {className: 'hint', textContent: 'Keep the numbers as they are now, and come back to them after trying something else.'})]));
+}
+$('shotpop').addEventListener('toggle', () => { if ($('shotpop').open) draw_shots(); });
+$('reset').addEventListener('click', () => { const s = S, w = snapshot(s); if (s.file) s.text = s.saved; else for (const n of moved(s)) set_number(s, n.which, n.was); keep(s, w); altered(); draw_one(true); weigh_soon(); });
+$('keepcode').addEventListener('click', async () => { if (await save_all()) tell('Written into the code. The MPC has it after the next build.'); });
+
 function draw_code() {
+  if (chosen !== null && !numbers(S).some((n) => n.which === chosen)) chosen = null;
+  $('dials').hidden = view !== 'dials'; $('code').hidden = view !== 'code'; $('textbox').hidden = view !== 'text'; $('bar').hidden = view === 'text';
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
+  if (view === 'dials') { draw_dials(); return; }
+  if (view === 'text') { if ($('text').value !== S.text) $('text').value = S.text; $('hint').textContent = ''; return; }
   const ps = parts(S);
   $('code').replaceChildren(...ps.map((p) => {
     const box = el('div', {className: 'part'});
@@ -353,37 +446,45 @@ function draw_code() {
     }
     return box;
   }));
-  if (chosen !== null && !numbers(S).some((n) => n.which === chosen)) choose(null);
   refresh_numbers();
 }
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.view; draw_code(); draw_one(true); }));
 function chip(n, where) {
   const i = el('input', {className: 'n', type: 'text', inputMode: 'decimal', value: n.text, spellcheck: false, autocomplete: 'off'});
   i.dataset.which = n.which;
-  i.setAttribute('role', 'spinbutton'); i.setAttribute('aria-label', `${where}, ${n.text}`); i.setAttribute('aria-valuenow', n.value);
+  i.setAttribute('role', 'spinbutton'); i.setAttribute('aria-label', `${where}, ${n.text}`);
+  grip(i, n.which, {typed: true});
+  return i;
+}
+// Dragging, and the arrow keys, for a dial or for a number in the code.
+function grip(i, which, {typed = false, both = false}) {
   let from = null, before = null;
-  const now = () => numbers(S).find((q) => q.which === n.which).value;
-  const to = (v) => { if (!Number.isFinite(v)) return; before ??= snapshot(S); set_number(S, n.which, v); altered({redraw: false}); };
+  const find = () => numbers(S).find((q) => q.which === which), now = () => find().value;
+  const to = (v) => { if (!Number.isFinite(v)) return; before ??= snapshot(S); set_number(S, which, v); altered({redraw: false}); };
   const done = () => { if (before) { keep(S, before); before = null; draw_changes(); weigh_soon(); } };
-  i.addEventListener('pointerdown', (e) => { if (e.button || document.activeElement === i) return; e.preventDefault(); i.setPointerCapture(e.pointerId); from = {x: e.clientX, v: now(), far: false}; });
+  i.addEventListener('pointerdown', (e) => { if (e.button || (typed && document.activeElement === i)) return; e.preventDefault(); i.setPointerCapture(e.pointerId); from = {x: e.clientX, y: e.clientY, v: now(), was: find().was, far: false}; if (!typed) i.focus({preventScroll: true}); });
   i.addEventListener('pointermove', (e) => {
     if (!from) return;
-    const d = e.clientX - from.x;
-    if (!from.far && Math.abs(d) < 4) return;
-    if (!from.far) { from.far = dragging = true; choose(n.which); }
-    to(from.v ? from.v * Math.exp(d * (e.shiftKey ? 0.0008 : 0.006)) : Math.max(0, d) * 0.005);
+    const d = e.clientX - from.x - (both ? e.clientY - from.y : 0);
+    if (!from.far && Math.abs(d) < 3) return;
+    if (!from.far) { from.far = dragging = true; choose(which); }
+    const slow = e.shiftKey ? 0.15 : 1;
+    if (both) to(unturned(Math.max(-1, Math.min(1, turned(from.v, from.was) + d * slow / 110)), from.was));
+    else to(from.v ? from.v * Math.exp(d * slow * 0.006) : Math.max(0, d) * 0.005);
   });
-  const up = () => { if (!from) return; const was = from; from = null; dragging = false; if (was.far) done(); else { i.focus(); i.select(); } };
+  const up = () => { if (!from) return; const was = from; from = null; dragging = false; if (was.far) done(); else { i.focus({preventScroll: true}); if (typed) i.select(); } };
   i.addEventListener('pointerup', up); i.addEventListener('pointercancel', up);
-  i.addEventListener('focus', () => choose(n.which));
+  i.addEventListener('focus', () => choose(which));
   i.addEventListener('keydown', (e) => {
-    const step = {ArrowUp: 1.02, ArrowDown: 1 / 1.02, PageUp: 1.2, PageDown: 1 / 1.2}[e.key];
-    if (step) { e.preventDefault(); const v = now(); to(v ? v * (e.shiftKey ? step ** 5 : step) : step > 1 ? 0.01 : 0); i.value = shown(n.which); }
-    else if (e.key === 'Enter') { to(parseFloat(i.value)); done(); i.value = shown(n.which); i.select(); }
-    else if (e.key === 'Escape') { if (before) { Object.assign(S, before); before = null; altered({redraw: false}); } i.value = shown(n.which); }
+    const step = {ArrowUp: 1.02, ArrowDown: 1 / 1.02, ArrowRight: typed ? 0 : 1.02, ArrowLeft: typed ? 0 : 1 / 1.02, PageUp: 1.2, PageDown: 1 / 1.2}[e.key];
+    if (step) { e.preventDefault(); const v = now(); to(v ? v * (e.shiftKey ? step ** 5 : step) : step > 1 ? 0.01 : 0); if (typed) i.value = shown(which); }
+    else if (e.key === 'Escape' && before) { Object.assign(S, before); before = null; altered({redraw: false}); if (typed) i.value = shown(which); }
+    else if (!typed && (e.key === 'Home' || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); put_back(which); }
+    else if (!typed && (/^[\d.]$/.test(e.key) || e.key === 'Enter')) { e.preventDefault(); $('type').focus(); $('type').select(); if (e.key !== 'Enter') $('type').value = e.key; }
+    else if (typed && e.key === 'Enter') { to(parseFloat(i.value)); done(); i.value = shown(which); i.select(); }
   });
   i.addEventListener('keyup', (e) => { if (/^(Arrow|Page)/.test(e.key)) done(); });
-  i.addEventListener('blur', () => { const v = parseFloat(i.value); if (Number.isFinite(v) && +N.tidy(v) !== now()) to(v); done(); i.value = shown(n.which); });
-  return i;
+  i.addEventListener('blur', () => { if (typed) { const v = parseFloat(i.value); if (Number.isFinite(v) && +N.tidy(v) !== now()) to(v); } done(); if (typed) i.value = shown(which); });
 }
 const shown = (which) => numbers(S).find((q) => q.which === which)?.text ?? '';
 function refresh_numbers() {
@@ -399,42 +500,56 @@ function refresh_numbers() {
     i.classList.toggle('still', heavy === 0 && n.value === n.was);
     i.style.setProperty('--w', heavy === undefined ? 0 : Math.min(1, Math.sqrt(heavy * 2)));
   });
+  document.querySelectorAll('.one').forEach((b) => {
+    const n = all.get(+b.dataset.which);
+    if (!n) return;
+    const a = turned(n.value, n.was) * TURN, d = b.firstChild, heavy = w[n.which];
+    b.classList.toggle('moved', n.value !== n.was); b.classList.toggle('still', heavy === 0 && n.value === n.was); b.classList.toggle('on', n.which === chosen);
+    d.querySelector('.fill').setAttribute('d', wedge(a));
+    d.querySelector('.hand').setAttribute('d', `M${spot(a, 19)}L${spot(a, 9)}`);
+    b.children[1].textContent = n.text;
+    d.setAttribute('aria-valuenow', Math.round(a / TURN * 100)); d.setAttribute('aria-valuetext', n.value === n.was ? n.text : `${n.text}, was ${N.tidy(n.was)}`);
+  });
   sift(); draw_one();
 }
 function sift() {
+  if (view === 'text') return;
   const s = $('find').value.trim().toLowerCase(), only = $('only').checked, w = weights.get(S.id) ?? {};
   let any = 0;
-  document.querySelectorAll('.part').forEach((p) => {
-    let some = false;
-    p.querySelectorAll('.row').forEach((r) => { const dead = only && !r.contains(document.activeElement) && [...r.querySelectorAll('.n')].every((i) => w[i.dataset.which] === 0 && !i.classList.contains('moved')); r.hidden = dead || !r.dataset.has.includes(s); some ||= !r.hidden; });
-    p.hidden = !some; any += some;
-  });
-  $('hint').textContent = any ? 'Drag a number left or right, or click it and use the arrow keys. A thicker underline means it changes more of what you’re hearing.' : s ? 'No line has that in it.' : 'Nothing in here changes what you’re hearing yet. Turn a knob below, or show all the lines.';
+  const dead = (b, all) => only && !b.contains(document.activeElement) && all.every((i) => w[i.dataset.which] === 0 && !i.classList.contains('moved'));
+  document.querySelectorAll(view === 'dials' ? '.one' : '.row').forEach((r) => { r.hidden = dead(r, view === 'dials' ? [r] : [...r.querySelectorAll('.n')]) || !r.dataset.has.includes(s); any += !r.hidden; });
+  document.querySelectorAll('#dials>.part,#code>.part').forEach((p) => { p.hidden = !p.querySelector('.one:not([hidden]),.row:not([hidden])'); });
+  const help = !any ? (s ? 'Nothing has that in it.' : 'Nothing in here changes what you’re hearing yet. Turn a knob below, or show the rest.') : view === 'dials' ? 'Straight up is where each one started. Drag to turn, hold Shift to go slowly, double-click to put it back.' : 'Drag a number left or right, or click it and type. A thicker underline means it changes more of what you’re hearing.';
+  if ($('hint').textContent !== help) $('hint').textContent = help;
 }
 $('find').addEventListener('input', sift); $('only').addEventListener('change', sift);
 
-// The one that's been picked, with a slider and Fit.
-function choose(which) { if (chosen === which) return; chosen = which; draw_one(true); }
+// The one that's been picked: its name, a place to type, and the line of code it's from.
+function choose(which) { if (chosen === which) return; chosen = which; draw_one(true); document.querySelectorAll('.one').forEach((b) => b.classList.toggle('on', +b.dataset.which === chosen)); }
 function draw_one(fresh = false) {
-  const n = chosen === null ? null : numbers(S).find((q) => q.which === chosen), box = $('one');
-  box.hidden = !n;
-  if (!n) return;
+  const n = chosen === null ? null : named(S).find((q) => q.which === chosen), box = $('one');
+  box.classList.toggle('none', !n);
+  if (!n) { box.dataset.which = ''; box.replaceChildren(el('p', {className: 'hint', textContent: view === 'dials' ? 'Pick a dial to see the line of code it’s from.' : 'Pick a number to see what it’s called.'})); return; }
   const can = S.takes.some((t) => t.use && t.m);
   if (fresh || box.dataset.which !== S.id + chosen) {
     box.dataset.which = S.id + chosen;
-    const [lo, hi] = N.range(n.value), r = el('input', {type: 'range', min: 0, max: 1000, value: (n.value - lo) / (hi - lo) * 1000, ariaLabel: `${n.part || 'This number'}, from ${N.tidy(lo)} to ${N.tidy(hi)}`});
-    const back = el('button', {type: 'button', textContent: 'Put back', id: 'back'}), fit = el('button', {type: 'button', textContent: 'Fit to the recording', id: 'fit'});
-    let before = null;
-    r.addEventListener('input', () => { before ??= snapshot(S); set_number(S, chosen, lo + (hi - lo) * r.value / 1000); altered({redraw: false}); });
-    r.addEventListener('change', () => { if (before) keep(S, before); before = null; draw_changes(); weigh_soon(); });
-    back.addEventListener('click', () => { const w = snapshot(S); set_number(S, chosen, numbers(S).find((q) => q.which === chosen).was); keep(S, w); altered({redraw: false}); draw_one(true); });
-    fit.addEventListener('click', () => fit_one(lo, hi));
-    box.replaceChildren(el('b', {id: 'onev'}), r, back, fit, el('p', {id: 'onep'}));
+    const type = el('input', {type: 'text', id: 'type', inputMode: 'decimal', spellcheck: false, autocomplete: 'off', ariaLabel: `${full_name(n)}, type a value`}), back = el('button', {type: 'button', textContent: 'Put back', id: 'back'}), fit = el('button', {type: 'button', textContent: 'Fit to the recording', id: 'fit'});
+    const name = el('input', {type: 'text', id: 'called', value: caps(full_name(n)), spellcheck: false, autocomplete: 'off', ariaLabel: 'Name', title: 'Type a better name'});
+    const typed = () => { const v = parseFloat(type.value); if (Number.isFinite(v) && +N.tidy(v) !== numbers(S).find((q) => q.which === chosen)?.value) { const w = snapshot(S); set_number(S, chosen, v); keep(S, w); altered({redraw: false}); weigh_soon(); } };
+    type.addEventListener('keydown', (e) => { if (e.key === 'Enter') { typed(); type.select(); } });
+    type.addEventListener('blur', () => { typed(); type.value = shown(chosen); });
+    name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
+    name.addEventListener('change', () => { const v = name.value.trim(), k = n.key; if (v && v !== caps([n.what, n.how].filter(Boolean).join(', '))) given[k] = v; else delete given[k]; ask('names', {method: 'PUT', body: given}).catch((e) => tell(e.message)); draw_code(); draw_one(true); });
+    back.addEventListener('click', () => put_back(chosen));
+    fit.addEventListener('click', () => { const [lo, hi] = N.range(numbers(S).find((q) => q.which === chosen).value); fit_one(lo, hi); });
+    box.replaceChildren(name, type, back, fit, el('code', {id: 'line'}), el('p', {id: 'onep'}));
   }
-  $('onev').textContent = n.text;
+  if (document.activeElement !== $('type')) $('type').value = n.text;
+  const code = plain_code(n.code);
+  $('line').replaceChildren(code.slice(0, n.at), el('mark', {textContent: n.text}), code.slice(n.at + n.long));
   $('back').disabled = n.value === n.was;
   $('fit').disabled = !can || fitting;
-  $('onep').textContent = (n.value === n.was ? '' : `It was ${N.tidy(n.was)}. `) + (can ? '' : 'Add a recording, and Fit can find the value that comes closest to it.');
+  $('onep').textContent = [n.about && caps(n.about) + (/[.!?]$/.test(n.about) ? '' : '.'), n.value === n.was ? '' : `It was ${N.tidy(n.was)}.`, can ? '' : 'Import a recording, and Fit can find the value that comes closest to it.'].filter(Boolean).join(' ');
 }
 let fitting = false;
 async function fit_one(lo, hi) {
@@ -460,12 +575,13 @@ async function weigh() {
     if (mine !== weighing || s !== S) return;
     some.forEach((n, k) => { found[n.which] = got.weights[k] < 1e-6 ? 0 : got.weights[k]; });
   }
+  const heard = JSON.stringify([s.knobs, note.note, note.drum, note.hit, s.pick, current().dry]);
   weights.set(s.id, found);
-  if (!dragging) refresh_numbers();
+  if (view === 'dials' && s.heard !== heard && !dragging && !$('most')?.contains(document.activeElement)) { s.heard = heard; draw_most(); }
+  else if (!dragging) refresh_numbers();
 }
 const weigh_soon = settled(weigh, 500);
 
-$('astext').addEventListener('click', () => { const on = $('textbox').hidden; $('textbox').hidden = !on; $('code').hidden = on; $('hint').hidden = on; $('astext').textContent = on ? 'Back to the numbers' : 'Edit the file'; if (on) { $('text').value = S.text; $('text').focus(); } else draw_code(); });
 $('text').addEventListener('input', settled(() => { const w = snapshot(S); S.text = $('text').value; keep(S, w); draw_changes(); play(); weigh_soon(); }, 350));
 
 /* ------------------------------------------------------------ picking one */
@@ -502,9 +618,10 @@ async function open(id) {
   document.querySelectorAll('#sounds button').forEach((b) => { b.dataset.id === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); });
   $('name').textContent = s.name;
   $('says').textContent = s.about || (s.file ? '' : 'Written in C++, in ' + s.code.file);
-  $('astext').hidden = !s.file; $('astext').textContent = 'Edit the file'; $('textbox').hidden = true; $('code').hidden = false; $('hint').hidden = false;
+  $('astext').hidden = !s.file; if (view === 'text') view = 'dials';
   tell(''); $('main').scrollTop = 0; $('find').value = ''; $('knobs').replaceChildren(); $('knobs').dataset.for = '';
-  draw_code(); draw_changes(); draw_takes(); can_send();
+  s.heard = null;
+  draw_code(); draw_one(true); draw_changes(); draw_takes(); can_send();
   await play();
   if (!s.asked) { s.asked = true; await recordings(s); }
   weigh_soon();
@@ -690,7 +807,9 @@ function draw_results() {
     $('moments').replaceChildren(...(t.m ?? o).moments.map((v, i) => { const b = el('button', {type: 'button', textContent: v === 0 ? 'the start' : `${v} s`, onclick: () => { s.moment = i; draw_results(); }}); b.setAttribute('aria-pressed', i === k); return b; }));
     if (had) $('moments').children[k]?.focus();
   }
-  draw_wave(t, seconds, W, synth);
+  draw_wave($('wave'), t, seconds, W, 190, synth);
+  draw_wave($('mini'), t, seconds, 250, 86, synth);
+  $('mini').append(el('p', {textContent: c ? `${c.tone.toFixed(1)} dB away` : 'MAGPIE'}));
   // how loud each overtone is, or each third of an octave
   const row = c ? c.levels[k] : o.levels[k].map((v) => ({real: null, ours: v, counts: true, diff: null})), top = Math.max(...row.map((v) => (c ? v.real : v.ours) ?? -200)), H = 190, w = HALF / row.length, high = (v) => (v === null ? 0 : Math.max(1, (Math.max(-60, v - top) + 60) * 2.4));
   $('tonecap').textContent = (synth ? 'Overtones' : 'Pitches') + (seconds ? `, ${seconds} seconds in` : ', at the start') + (c && synth ? '. Above each: how far off, in dB' : '');
@@ -711,20 +830,20 @@ function draw_results() {
 }
 document.querySelectorAll('[data-span]').forEach((b) => b.addEventListener('click', () => { S.span = b.dataset.span; draw_results(); }));
 
-function draw_wave(t, seconds, W, synth) {
-  const H = 190, mid = H / 2, o0 = t.o.start, r0 = t.m?.start, grid = `<line class="g" x1="0" x2="${W}" y1="${mid}" y2="${mid}"/>`, peak = (v) => Math.max(1e-6, ...v.map(Math.abs));
+function draw_wave(into_, t, seconds, W, H, synth) {
+  const small = H < 150, mid = H / 2, edge = small ? 4 : 16, o0 = t.o.start, r0 = t.m?.start, grid = `<line class="g" x1="0" x2="${W}" y1="${mid}" y2="${mid}"/>`, peak = (v) => Math.max(1e-6, ...v.map(Math.abs));
   if (S.span === 'all') {  // the outline of the whole sound, highest and lowest in each step
     const long = Math.min(t.x ? t.x.length - r0 : Infinity, t.ours.length - o0), cols = 420, outline = (x, from) => { const hi = [], lo = []; for (let c = 0; c < cols; c++) { let a = 0, b = 0; for (let i = Math.floor(c / cols * long); i < (c + 1) / cols * long; i++) { const v = x[from + i] || 0; if (v > a) a = v; if (v < b) b = v; } hi.push(a); lo.push(b); } return [hi, lo]; };
-    const draw = ([hi, lo], cl) => { const p = Math.max(peak(hi), peak(lo)), f = (v, i) => [i / (cols - 1) * W, mid - v / p * (mid - 16)]; return `<path class="${cl}" d="${path([...hi.map(f), ...lo.map(f).reverse()])}Z"/>`; };
+    const draw = ([hi, lo], cl) => { const p = Math.max(peak(hi), peak(lo)), f = (v, i) => [i / (cols - 1) * W, mid - v / p * (mid - edge)]; return `<path class="${cl}" d="${path([...hi.map(f), ...lo.map(f).reverse()])}Z"/>`; };
     const here_ = (seconds * M.RATE) / long * W;
-    $('wave').innerHTML = svg(W, H, grid + (t.x ? draw(outline(t.x, r0), 'r') : '') + draw(outline(t.ours, o0), 'oa') + [0, 1, 2, 3].map((q) => `<text x="${q / 4 * W + (q ? 0 : 1)}" y="${H - 2}">${(q / 4 * long / M.RATE).toFixed(2)} s</text>`).join('') + (here_ > 2 && here_ < W ? `<line class="g" style="stroke:var(--faint)" x1="${here_}" x2="${here_}" y1="4" y2="${H - 16}" stroke-dasharray="3 4"/>` : ''), `The whole waveform${t.x ? ', the recording behind and MAGPIE in front' : ''}, ${(long / M.RATE).toFixed(1)} seconds long.`);
+    into_.innerHTML = svg(W, H, grid + (t.x ? draw(outline(t.x, r0), 'r') : '') + draw(outline(t.ours, o0), 'oa') + (small ? [] : [0, 1, 2, 3]).map((q) => `<text x="${q / 4 * W + (q ? 0 : 1)}" y="${H - 2}">${(q / 4 * long / M.RATE).toFixed(2)} s</text>`).join('') + (!small && here_ > 2 && here_ < W ? `<line class="g" style="stroke:var(--faint)" x1="${here_}" x2="${here_}" y1="4" y2="${H - 16}" stroke-dasharray="3 4"/>` : ''), `The whole waveform${t.x ? ', the recording behind and MAGPIE in front' : ''}, ${(long / M.RATE).toFixed(1)} seconds long.`);
     return;
   }
   const span = Math.min(8192, Math.round(synth ? M.RATE / M.hzOf(t.note) * 6 : 1800)), a = t.x ? r0 + Math.round(seconds * M.RATE) : 0, b = o0 + Math.round(seconds * M.RATE), most = t.x ? (synth ? Math.ceil(M.RATE / M.hzOf(t.note)) : 200) : 0;
   let slide = 0, best = -Infinity;  // the two are slid to where they match best
   for (let d = 0; d < most; d++) { let q = 0; for (let i = 0; i < span; i += 3) q += (t.x[a + i] || 0) * (t.ours[b + i + d] || 0); if (q > best) { best = q; slide = d; } }
-  const line = (x, from) => { const v = Array.from({length: 601}, (_, i) => x[from + Math.round(i / 600 * span)] || 0), p = peak(v); return path(v.map((q, i) => [i / 600 * W, mid - q / p * (mid - 16)])); };
-  $('wave').innerHTML = svg(W, H, grid + (t.x ? `<path class="rl" d="${line(t.x, a)}"/>` : '') + `<path class="ol" d="${line(t.ours, b + slide)}"/><text x="0" y="${H - 2}">0</text><text x="${W}" y="${H - 2}" text-anchor="end">${(span / M.RATE * 1000).toFixed(span < 800 ? 1 : 0)} ms</text>`, `A close-up of the waveform${t.x ? ', the recording as a wide line and MAGPIE as a thin one on top' : ''}.`);
+  const line = (x, from) => { const v = Array.from({length: 601}, (_, i) => x[from + Math.round(i / 600 * span)] || 0), p = peak(v); return path(v.map((q, i) => [i / 600 * W, mid - q / p * (mid - edge)])); };
+  into_.innerHTML = svg(W, H, grid + (t.x ? `<path class="rl" d="${line(t.x, a)}"/>` : '') + `<path class="ol" d="${line(t.ours, b + slide)}"/>` + (small ? '' : `<text x="0" y="${H - 2}">0</text><text x="${W}" y="${H - 2}" text-anchor="end">${(span / M.RATE * 1000).toFixed(span < 800 ? 1 : 0)} ms</text>`), `A close-up of the waveform${t.x ? ', the recording as a wide line and MAGPIE as a thin one on top' : ''}.`);
 }
 new ResizeObserver(settled(() => { if (S) draw_results(); }, 80)).observe($('compare'));
 
@@ -753,6 +872,7 @@ document.querySelectorAll('[data-hear]').forEach((b) => b.addEventListener('clic
     $('ssh').readOnly = all.pretend;
     try { $('first').checked = localStorage.getItem('first') !== 'no'; } catch { $('first').checked = true; }
     $('first').addEventListener('change', () => { try { localStorage.setItem('first', $('first').checked ? 'yes' : 'no'); } catch { /* on again next time */ } });
+    given = await ask('names'); shots = await ask('snapshots');
     await read_code();
     library = [...C.engines.map((e) => ({id: e.id, name: e.name, about: '', file: false, group: e.id === 'strike' ? 'drum' : e.kind})),
       ...all.modules.filter((m) => !m.from).map((m) => ({id: m.file, name: m.name, about: m.about, file: true, group: {syn: 'synth', drm: 'drum', efx: 'effect'}[m.file.split('.').pop()]}))].sort((a, b) => a.name.localeCompare(b.name));

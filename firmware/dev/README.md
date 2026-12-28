@@ -33,9 +33,19 @@ The harness can't type a password for you, so the unit has to accept an SSH key.
 
 Pick a sound on the left. Everything MAGPIE makes a sound with is there: the synths and drums, and the effects.
 
-**What makes the sound** is the code itself, and every number in it can be changed. Drag one left or right, or click it and use the arrow keys, or type. Hold Shift while you drag to go slowly. You hear it straight away.
+**What makes the sound** has a dial for every number inside it, the ones a player never sees.
 
-The lines you can see are the ones that matter for what you're hearing now. The harness finds that out by moving each number a little and checking whether the sound changes. So if LATTICE is on FM, you get the lines for FM and not the ones for PLUCK. A thicker underline means a bigger change. Untick **Only what you can hear now** for the rest.
+- Drag a dial to turn it. Hold Shift to go slowly, and double-click to put it back. The arrow keys work too, and you can type a number.
+- Straight up is where the number started. The blue wedge is how far you've turned it. All the way round is four times as much one way, and a quarter the other.
+- **What changes it most** is at the top. The harness finds that out by moving each number a little and listening for a difference. Numbers that do nothing right now are left out, so if LATTICE is on FM, you get the dials for FM and not the ones for PLUCK. Untick **Only what you can hear now** for the rest.
+
+Pick a dial and the bar above shows the line of code it's from, with its number marked, and a small copy of the waveform so you can watch it change.
+
+**The names are guesses.** Numbers in code don't have names, so they're worked out from the line around them: "swing, with BARK" is how much BARK adds to `swing`. Click a name in the bar to type a better one. Names are saved in `dev/names.json`, and that goes in git, so you only have to do it once.
+
+**Code** shows the same numbers in their lines, and you can drag them there as well. For a sound that's a text file, **File** is the whole text to edit. A few numbers are only in the code and not on a dial, like the 100 that turns a percentage into a fraction, because there's nothing to tune in them.
+
+**Snapshots** keep a sound's numbers under a name, so you can try something else and come back. **Reset** puts this sound back to what the code says. **Save to the code** writes your changes to the files without building.
 
 **Knobs on the MPC** are the ones a player has. Turn them to hear your change at other settings. They don't change what gets built.
 
@@ -93,6 +103,7 @@ Your recordings are kept in `dev/recordings`, and git ignores them. They're for 
 | --- | --- |
 | `harness.py` | The part that runs on your computer: the files, the builds, and SSH |
 | `page/` | The page. `measure.js` compares two sounds and `numbers.js` finds the numbers in a text file |
+| `page/names.js` | Works out a name for each number |
 | `tweak.py` | Finds the numbers in the C++ engines, and writes new ones back |
 | `probe.cpp` | Plays one note of a sound, for the page. It's MAGPIE's own code, compiled for the browser |
 | `link.cpp` | Inside MAGPIE on the unit: sends the screen out, and takes presses and synths in |

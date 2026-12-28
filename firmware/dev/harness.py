@@ -36,6 +36,8 @@ FIRMWARE = HERE.parent
 MODULES = FIRMWARE / "modules"
 RECORDINGS = HERE / "recordings"  # yours, and git doesn't see them
 REMEMBERED = HERE / "settings.json"  # nor this
+SNAPSHOTS = HERE / "snapshots.json"
+NAMES = HERE / "names.json"  # git does keep this one
 MODULE_NAME = re.compile(r"[A-Za-z0-9_-]{1,11}\.(syn|efx|drm)")
 SOUND_NAME = re.compile(r"[a-z]{2,12}|" + MODULE_NAME.pattern)  # an engine written in C++, or a file
 RECORDING_NAME = re.compile(r"[\w .()#+-]{1,120}\.(wav|aif|aiff|flac|mp3|ogg|m4a)", re.I)
@@ -485,6 +487,22 @@ class Page(BaseHTTPRequestHandler):
         (RECORDINGS / name / "notes.json").write_text(json.dumps(data, indent=1) + "\n")
         self.json({})
 
+    # -- names people have given the numbers. These are kept with the code, so everyone has them
+    def names(self) -> None:
+        self.json(json.loads(NAMES.read_text(encoding="utf-8")) if NAMES.exists() else {})
+
+    def keep_names(self) -> None:
+        got = {str(k)[:400]: str(v)[:60] for k, v in json.loads(self.body()).items() if v}
+        NAMES.write_text(json.dumps(got, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+        self.json({})
+
+    def snapshots(self) -> None:
+        self.json(json.loads(SNAPSHOTS.read_text(encoding="utf-8")) if SNAPSHOTS.exists() else {})
+
+    def keep_snapshots(self) -> None:
+        SNAPSHOTS.write_text(json.dumps(json.loads(self.body()), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        self.json({})
+
     # -- jobs
     def job(self) -> None:
         self.jobs.start(json.loads(self.body())["what"])
@@ -566,10 +584,10 @@ class Page(BaseHTTPRequestHandler):
         except Trouble as e:
             self.unit.tell("off", str(e))
 
-    GETS = [(r"/", page), (r"/((?:fonts/)?[\w-]+\.\w+)", file), (r"/api/everything", everything), (r"/api/code", code), (r"/api/module/([^/]+)", read_module), (r"/api/recordings/([^/]+)", recordings),
+    GETS = [(r"/", page), (r"/((?:fonts/)?[\w-]+\.\w+)", file), (r"/api/everything", everything), (r"/api/code", code), (r"/api/names", names), (r"/api/snapshots", snapshots), (r"/api/module/([^/]+)", read_module), (r"/api/recordings/([^/]+)", recordings),
             (r"/api/recordings/([^/]+)/([^/]+)", recording), (r"/api/job/(\d+)", job_text), (r"/api/unit", from_unit), (r"/api/unit/log", unit_log)]
     POSTS = [(r"/api/job", job), (r"/api/job/stop", stop_job), (r"/api/connect", connect), (r"/api/disconnect", disconnect), (r"/api/giveback", give_back), (r"/api/unit", to_unit), (r"/api/unit/again", again)]
-    PUTS = [(r"/api/code", write_code), (r"/api/module/([^/]+)", write_module), (r"/api/recordings/([^/]+)/notes", keep_notes), (r"/api/recordings/([^/]+)/([^/]+)", keep_recording)]
+    PUTS = [(r"/api/code", write_code), (r"/api/names", keep_names), (r"/api/snapshots", keep_snapshots), (r"/api/module/([^/]+)", write_module), (r"/api/recordings/([^/]+)/notes", keep_notes), (r"/api/recordings/([^/]+)/([^/]+)", keep_recording)]
 
 
 def main() -> int:
