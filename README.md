@@ -19,9 +19,9 @@ It's easier to get around, and there's a lot more to play.
 **Getting around**
 
 - **[Tap SHIFT for a menu](docs/04-navigation.md#this-screens-menu):** It lists the jobs that are hardest to reach on the screen you're on, with the shortcut beside each one.
-- **[The buttons above the screen](docs/04-navigation.md#the-idea):** B1 and B2 are tabs on every screen, and B3 does something. They used to mean something different on each one.
-- **[SHAPE](docs/04-navigation.md#shape):** TOUCH, 2ND, LEAN, ENVELOPE and EQ are on B2 from SOUND. You used to count backwards to them with B1.
-- **[The MENU is in groups](docs/04-navigation.md#help-and-the-menu):** It was one long list. Now it's PROJECT, SOUND, STEPS, PLAYING, SAMPLES AND TAPE, MIX, SETTINGS and SYSTEM, with UNDO and REDO at the top.
+- **[The buttons above the screen](docs/04-navigation.md#the-idea):** On most screens now, B1 and B2 switch between pages and B3 is an action, like MUTE or TURN OFF.
+- **[SHAPE](docs/04-navigation.md#shape):** On SOUND, press B2 for TOUCH, 2ND, LEAN, ENVELOPE and EQ, one after another.
+- **[The MENU is in groups](docs/04-navigation.md#help-and-the-menu):** It was one list of more than fifty things. Now you pick a group first, like SOUND, STEPS or SETTINGS.
 - **[Hold MUTE or PAD FX](docs/04-navigation.md#mix--mute):** From any screen, the pads mute tracks or play effects until you let go.
 - **[Hold SHIFT and ERASE to copy](docs/04-navigation.md#copy):** Tap where a step, a scene, an effect or a sound should go. Let go without tapping and there's a list instead.
 - **Undo:** SHIFT and − takes back changes to scenes and songs too.
@@ -46,16 +46,16 @@ It's easier to get around, and there's a lot more to play.
 
 **Settings**
 
-- **[RECORDING](docs/04-navigation.md#settings-pages):** A new page for REC LENGTH, REC QUANTIZE, STEMS and how many steps to skip as you write. The first three were on METRONOME.
-- **[METRONOME](docs/04-navigation.md#meter):** Only the click, its level, the count-in, and METER: 4/4, 3/4, 5/4, 6/8 or 7/8.
-- **[FADER](docs/04-navigation.md#the-fader):** The slider has its own job on each screen, and this page changes any of them. It used to be one job everywhere.
-- **[TEXT AND TOUCH](docs/04-navigation.md#settings-pages):** STEPS FOLLOW and NEW TRACKS moved here from METRONOME. FULL LEVEL and DRUM ROWS IN STEPS are here too, and SHIFT AND ERASE can work with a tap, if holding them is hard.
+- **[RECORDING](docs/04-navigation.md#settings-pages):** Everything about recording steps and stems is on its own page. It used to be mixed in with the metronome.
+- **[METRONOME](docs/04-navigation.md#meter):** This page is only about the click now. It also has METER, which is new: 4/4, 3/4, 5/4, 6/8 or 7/8.
+- **[FADER](docs/04-navigation.md#the-fader):** The slider now does what's most useful on the screen you're on. On SOUND it's the track's volume, and on STEPS it's how hard a step hits. The FADER page is where you pick something else for a screen.
+- **[TEXT AND TOUCH](docs/04-navigation.md#settings-pages):** If holding a button down is hard, SHIFT and ERASE can stay on after a tap. STEPS FOLLOW and NEW TRACKS are on this page now too.
 
 **Synths**
 
 - **[Rhodes, Wurlitzer and piano](docs/08-instruments.md#tines-reeds-and-piano):** TINES, REEDS and PIANO, with 21 presets between them. They're worked out as you play, with no samples.
 - **[PHASE BEND](docs/17-phase-bend.md#step-8-the-page-after):** Ring modulation, noise, two waves that take turns, all eight Casio CZ shapes, and a bend that bounces in time.
-- **[A and B sounds](docs/04-navigation.md#a-and-b-a-tracks-other-sound):** Each track has a second sound to switch to. Hold PAD BANK and tap pad 5, 6, 7 or 8.
+- **[A and B sounds](docs/04-navigation.md#a-and-b-a-tracks-other-sound):** Each track can hold two sounds, and you can switch between them while it plays. Hold PAD BANK and tap pad 5 for track 1, 6 for track 2, and so on.
 
 **Presets and samples**
 
@@ -74,13 +74,13 @@ It's easier to get around, and there's a lot more to play.
 - **[ANALOG and SPRING](docs/04-navigation.md#effects--knob-fx):** A delay that darkens and bends like an old pedal, and the spring reverb from a guitar amp.
 - **[26 more chains](docs/04-navigation.md#effects--knob-fx):** 38 in all. Ten are built round ANALOG and SPRING.
 - **[Five more PAD FX sets](docs/04-navigation.md#perform--pad-fx):** FILTERS, BUILD UPS, HEAVY, WIDE and ROBOTS.
-- **[The slider as a modulator](docs/04-navigation.md#modulators):** Set a modulator to FADER, and SHIFT and the slider moves everything it's tied to.
+- **[The slider as a modulator](docs/04-navigation.md#modulators):** Tie several settings to the slider, then hold SHIFT and slide to move them all together.
 
 **Steps, tape and projects**
 
-- **[The PATTERN page](docs/04-navigation.md#the-three-tabs):** LENGTH, SPEED, SWING, QUANTIZE and SKIP together, with TIGHTEN to pull your playing onto the grid by as much as you like.
-- **[Change every step at once](docs/04-navigation.md#all-of-them-or-one):** With nothing held, the knobs move the whole pattern together. SHIFT and the ENCODER moves it earlier or later.
-- **[Tape](docs/04-navigation.md#record-and-tape--sample-record):** LOOP twice presses the track and goes back to the pads. LIFT takes the layers off one at a time.
+- **[The PATTERN page](docs/04-navigation.md#the-three-tabs):** The settings for a whole pattern are in one place, like its length and swing. TIGHTEN is new: it pulls your playing closer to the beat, as much or as little as you like.
+- **[Change every step at once](docs/04-navigation.md#all-of-them-or-one):** Turn a knob without holding a step, and every step changes together. Hold SHIFT and turn the ENCODER to move the pattern earlier or later.
+- **[Tape](docs/04-navigation.md#record-and-tape--sample-record):** Press LOOP twice to keep what you just played and go straight back to the pads for the next layer. LIFT takes layers off one at a time.
 - **[NEW PROJECT](docs/04-navigation.md#keeping-your-work):** Start again without quitting. SAVE AS NEW can pick a name at random.
 
 **Speed**
