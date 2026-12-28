@@ -164,26 +164,27 @@
   }
 
   // Two of those. diff is how much louder ours is, in dB; null where the recording is too quiet for it to matter.
-  // For a sound against itself before a change, own is true: then they're made equally loud where the note begins, because one
-  // may be over long before the other, and nothing counts as further apart than silence is.
+  // For a sound against itself before a change, own is true. One may be over long before the other, so then they're made
+  // equally loud at each moment, moments where one is over are left out, and fades has the rest. loud is how much louder it begins.
   function compare(real, ours, own = false) {
     const most = (d) => (own ? Math.max(-NEAR, Math.min(NEAR, d)) : d);
-    const loudest = Math.max(...real.levels[0].filter((v) => v !== null)), pairs = [], first = [];
+    const loudest = Math.max(...real.levels[0].filter((v) => v !== null)), pairs = [], tops = ours.levels.map((r) => Math.max(...r.filter((q) => q !== null)));
     const levels = real.levels.map((row, t) => row.map((v, k) => {
       const o = ours.levels[t]?.[k];
       const top = Math.max(...row.filter((q) => q !== null));
-      const counts = v !== null && o !== null && o !== undefined && v > top - NEAR && v > loudest - 70;
+      const counts = v !== null && o !== null && o !== undefined && v > top - NEAR && v > loudest - 70 && !(own && tops[t] < Math.max(...tops) - 60);
       if (counts) pairs.push(o - v);
-      if (counts && t === 0) first.push(o - v);
       return {real: v, ours: o ?? null, counts};
     }));
-    const gain = mean(own ? first : pairs);  // ours is this much louder overall, so that much is taken off
+    if (own) for (const row of levels) { const by = mean(row.filter((c) => c.counts).map((c) => c.ours - c.real)); for (const c of row) if (c.ours !== null) c.ours -= by; }
+    if (own) pairs.splice(0, pairs.length, ...levels.flat().filter((c) => c.counts).map((c) => c.ours - c.real));
+    const gain = mean(pairs), begins = (f) => Math.max(...f.slice(0, 10)), loud = begins(ours.fade) - begins(real.fade);  // ours is this much louder overall, so that much is taken off
     for (const row of levels) for (const c of row) { if (c.ours !== null) c.ours -= gain; c.diff = c.counts ? most(c.ours - c.real) : null; }
     const peak = Math.max(...real.fade), n = Math.min(real.fade.length, ours.fade.length), off = [];
-    const lift = mean(real.fade.slice(0, 20).map((v, i) => (ours.fade[i] ?? v) - v));
+    const lift = own ? loud : mean(real.fade.slice(0, 20).map((v, i) => (ours.fade[i] ?? v) - v));
     for (let i = 0; i < n; i++) if (real.fade[i] > peak - 50) off.push(Math.abs(most(ours.fade[i] - lift - real.fade[i])));
     const tone = mean(pairs.map((d) => Math.abs(most(d - gain)))), fades = mean(off);
-    return {levels, gain, lift, tone, fades, total: 0.7 * tone + 0.3 * fades, counted: pairs.length};
+    return {levels, gain, loud, lift, tone, fades, total: 0.7 * tone + 0.3 * fades, counted: pairs.length};
   }
 
   home.Measure = {RATE, MOMENTS, HITS, OVERTONES, THIRDS, dB, hzOf, noteOf, nameOf, onset, pitch, spectrum, overtones, measure, compare, journey, gone, LOW, HIGH};

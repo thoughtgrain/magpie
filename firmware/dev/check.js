@@ -33,7 +33,9 @@ check(M.pitch(Float32Array.from({length: 44100}, () => Math.random() - 0.5)) ===
   const f = M.compare(a, M.measure(tone(220, levels, 3, 0.25), 'synth', 220));
   check(f.fades > 4, 'a shorter note fades differently');
   const short = M.compare(a, M.measure(tone(220, levels, 3, 0.04).map((v) => v * 0.5), 'synth', 220), true);
-  check(short.gain < -3 && short.gain > -16 && short.fades <= 45, `a much shorter note at half the level is only a little quieter at the start (${short.gain})`);
+  near(short.loud, -6.5, 1, 'how much quieter a shorter note at half the level begins');
+  near(short.tone, 0, 0.6, 'a shorter note has the same tone');
+  check(short.fades > 20 && short.fades <= 45, `and fades much sooner (${short.fades})`);
 }
 { // finding the numbers, and putting them back
   const text = '# How bright\nbright = 0.12 + voice * 0.0072  # not 5\nknob A 1 to 9 start 3\nchoice E 1/16, 1/8 start 1/8\nx2 = sine(2.5 * note) ^ .5\n';
