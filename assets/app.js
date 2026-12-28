@@ -31,12 +31,31 @@
     sync();
   }
 
+  /* ------------------------------------------------------- the sections */
+  // On a narrow window they're behind Menu. The one you're reading is filled in.
+  function buildSections() {
+    var nav = document.getElementById('sections'), b = document.getElementById('menu-btn');
+    function open(yes) { nav.classList.toggle('open', yes); b.setAttribute('aria-expanded', yes ? 'true' : 'false'); }
+    b.addEventListener('click', function () { open(!nav.classList.contains('open')); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('a')) open(false); });
+    nav.parentElement.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); b.focus(); } });
+    var links = [].slice.call(nav.querySelectorAll('a[href^="#"]')), waiting = false;
+    function mark() {
+      waiting = false;
+      var here = null;
+      links.forEach(function (a) { var s = document.getElementById(a.hash.slice(1)); if (s && s.getBoundingClientRect().top < innerHeight * 0.4) here = a; });
+      links.forEach(function (a) { if (a === here) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    }
+    addEventListener('scroll', function () { if (!waiting) { waiting = true; requestAnimationFrame(mark); } }, { passive: true });
+    mark();
+  }
+
   /* ------------------------------------------------------- sounds */
   // One at a time: a clip, a song or the video stops whatever else was playing.
   function buildSounds() {
     var links = [].slice.call(document.querySelectorAll('a.hear'));
     links.forEach(function (a) {
-      var b = el('button', { type: 'button', class: 'hear', 'aria-pressed': 'false', text: a.textContent }), sound = null;
+      var b = el('button', { type: 'button', class: 'hear', 'aria-pressed': 'false' }, [el('span', { text: a.textContent })]), sound = null;
       function off() { b.setAttribute('aria-pressed', 'false'); }
       b.addEventListener('click', function () {
         if (!sound) {
@@ -140,6 +159,7 @@
   function attempt(f) { try { f(); } catch (e) { console.error('MAGPIE:', e); } }
   function init() {
     attempt(buildTheme);
+    attempt(buildSections);
     attempt(buildSong);
     attempt(buildSounds);
     attempt(openFold);

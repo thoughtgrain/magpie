@@ -27,10 +27,10 @@ const BASE = '/magpie/spec';
 const DATA_URL = '/magpie/docs/data';
 const REPO = 'https://github.com/thoughtgrain/magpie/blob/main';
 
-// Monochrome Mermaid themes that match the site's two greys.
+// Mermaid themes in the screen's own inks: warm white on black, and the other way round.
 const MERMAID_THEMES = {
-  dark: { background: 'transparent', primaryColor: '#313131', primaryTextColor: '#E8E8E8', primaryBorderColor: '#8A8A8A', lineColor: '#C4C4C4', textColor: '#E8E8E8', fontFamily: 'Instrument Sans, Arial, sans-serif', fontSize: '15px' },
-  light: { background: 'transparent', primaryColor: '#E2E2E2', primaryTextColor: '#1F1F1F', primaryBorderColor: '#5C5C5C', lineColor: '#3D3D3D', textColor: '#1F1F1F', fontFamily: 'Instrument Sans, Arial, sans-serif', fontSize: '15px' },
+  dark: { background: 'transparent', primaryColor: '#0A0A0A', primaryTextColor: '#E9E6DC', primaryBorderColor: '#E9E6DC', lineColor: '#9D9B95', textColor: '#E9E6DC', fontFamily: 'Instrument Sans, Arial, sans-serif', fontSize: '15px' },
+  light: { background: 'transparent', primaryColor: '#E9E6DC', primaryTextColor: '#0A0A0A', primaryBorderColor: '#0A0A0A', lineColor: '#46443F', textColor: '#0A0A0A', fontFamily: 'Instrument Sans, Arial, sans-serif', fontSize: '15px' },
 };
 
 function fail(msg) {
@@ -114,7 +114,7 @@ function renderMermaid(md, slug) {
     }
     // The diagram restates the text around it, so the source goes in a <details>
     // for screen readers and anyone who wants to copy it.
-    return `<figure class="mm-fig" role="group" aria-label="Diagram">\n${imgs.join('\n')}\n<details><summary>Diagram source</summary>\n\n\`\`\`text\n${src}\`\`\`\n\n</details>\n</figure>\n`;
+    return `<figure class="mm-fig" role="group" aria-label="Diagram" tabindex="0">\n${imgs.join('\n')}\n<details><summary>Diagram source</summary>\n\n\`\`\`text\n${src}\`\`\`\n\n</details>\n</figure>\n`;
   });
 }
 

@@ -14,20 +14,21 @@ export default defineConfig({
     starlight({
       title: 'MAGPIE',
       favicon: '/favicon.svg',
+      logo: { src: '../assets/magpie.svg', alt: '' },
       description: 'The MAGPIE design spec: a sculpting synth and sampler firmware concept for the Akai MPC Sample, inspired with love for the Torso S-4.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/thoughtgrain/magpie' }],
       customCss: [
         '@fontsource-variable/instrument-sans',
         '@fontsource/jetbrains-mono/400.css',
         '@fontsource/jetbrains-mono/600.css',
-        './src/styles/torso.css',
+        './src/styles/screen.css',
       ],
       components: {
         ThemeProvider: './src/components/ThemeProvider.astro',
         ThemeSelect: './src/components/ThemeSelect.astro',
       },
       sidebar: [
-        { label: 'Walkthrough site', link: 'https://thoughtgrain.github.io/magpie/' },
+        { label: 'Homepage', link: 'https://thoughtgrain.github.io/magpie/' },
         { label: 'Spec', items: chapters },
       ],
       lastUpdated: false,

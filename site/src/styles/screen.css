@@ -1,0 +1,118 @@
+/* The docs, drawn like MAGPIE's screen and matching the homepage (assets/styles.css):
+   black and warm white, square corners, one-pixel rules, headings in the firmware's own letters,
+   and a filled label for the page you're on. The light theme is the same screen inverted.
+   Body and secondary text are 7:1 or better in both. */
+
+:root {
+  --sl-font: 'Instrument Sans Variable', 'Helvetica Neue', Arial, sans-serif;
+  --sl-font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --sl-text-h1: clamp(1.9rem, 4vw, 2.75rem);
+  --sl-text-h2: clamp(1.45rem, 3vw, 1.85rem);
+  --sl-text-h3: 1.3rem;
+  --sl-text-h4: 1.1rem;
+  --sl-line-height: 1.65;
+
+  --sl-color-white: #E9E6DC;
+  --sl-color-gray-1: #E9E6DC;
+  --sl-color-gray-2: #E9E6DC;   /* body text: 15.9:1 */
+  --sl-color-gray-3: #B3B0A8;   /* secondary: 9.1:1 */
+  --sl-color-gray-4: #9D9B95;   /* 7.1:1 */
+  --sl-color-gray-5: #3A3936;   /* rules only */
+  --sl-color-gray-6: #1C1C1A;
+  --sl-color-gray-7: #141413;
+  --sl-color-black: #0A0A0A;
+  --sl-color-accent-low: #1C1C1A;
+  --sl-color-accent: #E9E6DC;
+  --sl-color-accent-high: #E9E6DC;
+  --sl-color-text-accent: #E9E6DC;
+  --sl-color-text-invert: #0A0A0A;
+  --sl-color-bg-nav: #0A0A0A;
+  --sl-color-bg-sidebar: #0A0A0A;
+  --sl-color-bg-inline-code: #242422;
+  --sl-color-hairline-light: #3A3936;
+  --sl-color-hairline: #3A3936;
+  --sl-color-hairline-shade: #3A3936;
+  --sl-shadow-sm: none; --sl-shadow-md: none; --sl-shadow-lg: none;
+}
+:root[data-theme='light'] {
+  --sl-color-white: #0A0A0A;
+  --sl-color-gray-1: #0A0A0A;
+  --sl-color-gray-2: #0A0A0A;   /* body text: 15.9:1 */
+  --sl-color-gray-3: #46443F;   /* secondary: 7.7:1 */
+  --sl-color-gray-4: #46443F;
+  --sl-color-gray-5: #B9B5A9;   /* rules only */
+  --sl-color-gray-6: #DAD6CA;
+  --sl-color-gray-7: #E1DDD2;
+  --sl-color-black: #E9E6DC;
+  --sl-color-accent-low: #DAD6CA;
+  --sl-color-accent: #0A0A0A;
+  --sl-color-accent-high: #0A0A0A;
+  --sl-color-text-accent: #0A0A0A;
+  --sl-color-text-invert: #E9E6DC;
+  --sl-color-bg-nav: #E9E6DC;
+  --sl-color-bg-sidebar: #E9E6DC;
+  --sl-color-bg-inline-code: #D6D2C5;
+  --sl-color-hairline-light: #B9B5A9;
+  --sl-color-hairline: #B9B5A9;
+  --sl-color-hairline-shade: #B9B5A9;
+}
+
+/* ---------- letters ---------- */
+.content-panel h1, .sl-markdown-content :is(h1, h2, h3, h4), .site-title {
+  font-family: var(--sl-font-mono); font-weight: 600; letter-spacing: -0.045em;
+}
+.sl-markdown-content :is(h2, h3, h4) { line-height: 1.25; }
+.sl-markdown-content .sl-heading-wrapper.level-h2 { margin-top: 4rem; padding-top: 1.25rem; border-top: 2px solid var(--sl-color-white); }
+.site-title { font-size: 1.25rem; color: var(--sl-color-white); text-transform: lowercase; }
+.site-title img { width: 32px; height: 32px; }
+
+/* links are underlined, never color alone */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover { text-decoration-thickness: 3px; }
+:focus-visible { outline: 3px solid var(--sl-color-white); outline-offset: 2px; }
+
+/* ---------- square corners ---------- */
+.sidebar-content a, .sidebar-content summary, .pagination-links a, site-search button, site-search dialog,
+.starlight-aside, starlight-menu-button button, mobile-starlight-toc .toggle, .sl-markdown-content img, .sl-markdown-content code { border-radius: 0; }
+
+/* the page you're on is filled in, like the chosen name on the screen */
+.sidebar-content a { padding-block: 0.4rem; }
+.sidebar-content a[aria-current='page'], .sidebar-content a[aria-current='page']:is(:hover, :focus) {
+  background: var(--sl-color-white); color: var(--sl-color-black); font-weight: 600;
+}
+.right-sidebar a[aria-current='true'] { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.pagination-links a { border: 2px solid var(--sl-color-white); }
+.pagination-links a:hover { background: var(--sl-color-gray-6); }
+site-search button { border-color: var(--sl-color-gray-4); }
+
+/* ---------- tables and code ---------- */
+.sl-markdown-content table { display: block; overflow-x: auto; border: 0; }
+.sl-markdown-content :is(th, td) { padding: 0.6rem 1.25rem 0.6rem 0; border-bottom: 1px solid var(--sl-color-gray-5); }
+.sl-markdown-content :is(th, td):last-child { padding-right: 0; }
+.sl-markdown-content th { font-weight: 600; color: var(--sl-color-white); border-bottom: 2px solid var(--sl-color-white); }
+.expressive-code .frame { --ec-brdRad: 0px; }
+.expressive-code .frame pre { border-radius: 0; }
+
+/* ---------- diagrams: one SVG per theme ---------- */
+/* they never get narrower than this, so labels stay readable, and the box scrolls if it has to */
+.mm-fig { margin: 1.75rem 0; padding: 1.5rem; border: 1px solid var(--sl-color-gray-5); overflow-x: auto; }
+.mm-fig img { display: block; margin: 0 auto; max-width: none; width: 100%; min-width: 44rem; height: auto; }
+:root[data-theme='light'] .mm-dark,
+:root:not([data-theme='light']) .mm-light { display: none; }
+.mm-fig details { margin-top: 1rem; }
+.mm-fig summary { cursor: pointer; font-weight: 600; }
+
+/* ---------- recordings and videos, with their words underneath ---------- */
+.listen { margin: 1.75rem 0; padding: 1rem 0; border-block: 1px solid var(--sl-color-gray-5); }
+.listen figcaption, .watch figcaption { margin-bottom: 0.6rem; font-weight: 600; color: var(--sl-color-white); }
+.listen audio { display: block; width: 100%; margin: 0; }
+.watch { margin: 1.75rem 0 0.75rem; }
+.watch video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0A0A0A; }
+.words { margin: 0 0 1.75rem; border-block: 1px solid var(--sl-color-gray-5); }
+.words summary { display: flex; align-items: center; gap: 0.9rem; min-height: 3.25rem; padding: 0.6rem 0; cursor: pointer; font-weight: 600; color: var(--sl-color-white); list-style: none; }
+.words summary::-webkit-details-marker { display: none; }
+.words summary::before { content: ''; width: 18px; height: 18px; flex: none; border: 2px solid var(--sl-color-white); }
+.words[open] summary::before { background: var(--sl-color-white); }
+.words > :last-child { padding-bottom: 1.25rem; }
