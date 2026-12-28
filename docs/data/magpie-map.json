@@ -3923,6 +3923,84 @@
       ]
     },
     {
+      "id": "minty",
+      "slot": "insert",
+      "name": "MINTY",
+      "kind": "insert",
+      "group": "Dynamics",
+      "what": "Compressor and EQ in one: it evens out, clamps down or sags, and the EQ opens up when you play harder.",
+      "cost": 2,
+      "visual": "comp",
+      "pages": [
+        [
+          [
+            [
+              "SENSE",
+              "50",
+              0.5
+            ],
+            [
+              "DYNAMICS",
+              "35",
+              0.35
+            ],
+            [
+              "EQ",
+              "0",
+              0.5
+            ],
+            [
+              "MODE",
+              "STABLE",
+              0
+            ]
+          ],
+          [
+            [
+              "SWELL",
+              "OFF",
+              0
+            ],
+            [
+              "MIX",
+              "100",
+              1
+            ],
+            [
+              "INPUT",
+              "SYNTH",
+              0
+            ],
+            [
+              "OUT",
+              "0.0",
+              0.5
+            ]
+          ]
+        ],
+        [
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      ],
+      "actions": [
+        "—",
+        "—",
+        "—",
+        "—"
+      ]
+    },
+    {
       "id": "crush",
       "slot": "insert",
       "name": "CRUSH",

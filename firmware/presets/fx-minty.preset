@@ -1,0 +1,71 @@
+# MINTY
+from MINTY
+
+name ONLY THE EQ
+set DYNAMICS 0
+set EQ -45
+
+name LEVEL IT OUT
+set SENSE 45
+set DYNAMICS 22
+
+name GLUE
+set SENSE 35
+set DYNAMICS 14
+set OUT 1
+
+name DARK UNTIL HIT
+set SENSE 50
+set DYNAMICS 25
+set EQ -65
+
+name THIN UNTIL HIT
+set SENSE 50
+set DYNAMICS 25
+set EQ 55
+
+name STEADY BASS
+set SENSE 50
+set DYNAMICS 42
+set EQ -12
+
+name PINNED
+set SENSE 70
+set DYNAMICS 75
+
+name TIRED AMP
+set SENSE 55
+set DYNAMICS 92
+set EQ -20
+
+name BREATHING PAD
+set SENSE 60
+set DYNAMICS 45
+set EQ -25
+set MODE WOBBLE
+
+name BAD CABLE
+set SENSE 65
+set DYNAMICS 60
+set MODE TWITCHY
+
+name CRUMBLE
+set SENSE 55
+set DYNAMICS 35
+set EQ -10
+set MODE DUSTY
+
+name FADE IN
+set SENSE 60
+set DYNAMICS 35
+set SWELL ON
+
+name UNDERNEATH
+set SENSE 75
+set DYNAMICS 70
+set MIX 40
+
+name GUITAR IN
+set SENSE 50
+set DYNAMICS 35
+set INPUT GUITAR

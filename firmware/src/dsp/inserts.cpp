@@ -1,4 +1,4 @@
-// The insert library: 25 effects in seven families. Each family reads its
+// The insert library: 26 effects in seven families. Each family reads its
 // parameters by label at the start of every period, so an effect only needs
 // the labels its page in the map actually has.
 #include <cmath>
@@ -34,12 +34,13 @@ InsertFx::InsertFx(const params::DeviceSpec& s) : Device(s) {
   if (in(id, {"filter", "lowpass", "comb", "fold"})) fam_ = Family::Filter;
   else if (in(id, {"eq", "paraeq"})) fam_ = Family::Eq;
   else if (in(id, {"chorus", "flanger", "phaser", "wow", "pitch", "shifter"})) fam_ = Family::Mod;
-  else if (in(id, {"gate", "transient", "comp"})) fam_ = Family::Dyn;
+  else if (in(id, {"gate", "transient", "comp", "minty"})) fam_ = Family::Dyn;
   else if (in(id, {"crush", "shaper"})) fam_ = Family::Dirt;
   else if (in(id, {"delay", "tapedly", "analog"})) fam_ = Family::Delay;
   else fam_ = Family::Reverb;
   int max_delay = fam_ == Family::Delay ? static_cast<int>(kSr * 4) : static_cast<int>(kSr * 0.25f);
   for (auto& d : dl_) d.init(max_delay);
+  if (id == "minty") minty_ = std::make_unique<Minty>();
   if (id == "spring") { springs_ = std::make_unique<Springs>(); for (auto& x : springs_->line) x.init(4096); }
   else if (fam_ == Family::Reverb) fdn_.init();
   fol_.set(2, 200); fol2_.set(20, 300);
@@ -291,6 +292,7 @@ void InsertFx::dyn(float* l, float* r, int n, const Ctx& c) {
     }
     return;
   }
+  if (id == "minty") return minty(l, r, n);
   // COMP: feed-forward, soft knee, optional sidechain from another track
   static constexpr float ratios[5] = {1.5f, 2, 4, 8, 20};
   const float thresh = V("THRESH", -18), ratio = ratios[static_cast<size_t>(std::clamp(vi(p("RATIO")), 0, 4))];
@@ -310,6 +312,11 @@ void InsertFx::dyn(float* l, float* r, int n, const Ctx& c) {
     live_ = gr;
     l[s] = lerp(l[s], l[s] * g, mix); r[s] = lerp(r[s], r[s] * g, mix);
   }
+}
+
+void InsertFx::minty(float* l, float* r, int n) {
+  minty_->process(l, r, n, {PCT("SENSE", 50), PCT("DYNAMICS", 35), PCT("EQ", 0), vi(p("MODE")), vi(p("SWELL")) == 1, vi(p("INPUT")) == 1, PCT("MIX", 100), params::db_to_gain(V("OUT", 0))});
+  live_ = minty_->down; st_[0] = minty_->open; st_[1] = minty_->level;
 }
 
 void InsertFx::dirt(float* l, float* r, int n) {

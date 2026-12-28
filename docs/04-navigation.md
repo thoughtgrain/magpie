@@ -331,7 +331,7 @@ This is the track's **chain**. Sound goes through it left to right: the engine f
 
 ERASE is the button in the bottom left corner. The buttons above the screen are **CHAIN**, which is here (again for the effect's next page), **MODS**, and on or off.
 
-**Presets.** SHIFT and B3 lists five to ten for the effect you're on. Turn to hear them, push to keep one, B1 to go back.
+**Presets.** SHIFT and B3 lists at least five for the effect you're on. Turn to hear them, push to keep one, B1 to go back.
 
 **Chains.** On the engine's own place, the first one, B3 is CHAINS: whole sets of effects that already work together, played to you as you turn. (On + ADD, it's SHIFT and B3.) They replace what's there, and SHIFT and − brings that back. **SAVE THIS CHAIN**, the first line, keeps yours for any track and any project. It's a small text file, `MAGPIE/presets/NAME.chain`, so you can give it to someone else.
 
@@ -348,6 +348,20 @@ There are about forty. These ten are built round the two newest effects, ANALOG 
 | LONG WAY HOME | A far-off echo that arrives after you've finished |
 | WORN DUB | The same idea on a tape that's nearly finished |
 | HAUNTED HALL | Springs in a very large room |
+
+**MINTY** is a compressor and an EQ that listen to each other. It started as my patch for the Polyend Endless, where it had three knobs and a footswitch. Here everything has a setting of its own:
+
+| Setting | What it does |
+| --- | --- |
+| SENSE | How quiet a sound can be and still set it off. In DUSTY it's the drive too |
+| DYNAMICS | At 0 it doesn't compress at all. Up to 50 it evens things out more and more, up to 80 it clamps down, and past that it sags like a tired amp, so louder comes out quieter. The volume is made up for you |
+| EQ | Below 0 is darker, above 0 is thinner. A loud note pushes it back open, then it drifts to where you left it |
+| MODE | STABLE just compresses. WOBBLE lets the volume swing after each note, TWITCHY makes it flutter, and DUSTY clips |
+| SWELL | Fades each phrase in once it's louder than SENSE |
+| MIX | How much of it you hear against the sound as it came in |
+| INPUT | SYNTH for anything inside MAGPIE. GUITAR listens for something quieter and spikier, and SWELL starts over on each note |
+
+For only the EQ, turn DYNAMICS to 0, or start from the preset ONLY THE EQ. It never lets a track past −1 dB while MIX is at 100 and OUT is at 0. It plays 1.5 ms late, because it hears each hit before it lets it through, and that's how it turns down in time.
 
 **Why four?** Each effect costs processing power, and all four tracks share it. Three always felt one shy of enough, because there was never room for a reverb on the end. New tracks start with none. If you'd like some waiting for you, **NEW TRACKS** on the [TEXT AND TOUCH](#settings-pages) page does that. The list greys out anything that won't fit.
 

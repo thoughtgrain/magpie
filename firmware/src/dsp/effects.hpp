@@ -1,11 +1,12 @@
 // Effects: the four core stages and the insert library. Effects process in place.
-// The 25 inserts share seven implementations by family; each reads only the
+// The 26 inserts share seven implementations by family; each reads only the
 // parameters its map page has.
 #pragma once
 #include <cstring>
 #include <array>
 
 #include "dsp/device.hpp"
+#include "dsp/minty.hpp"
 
 namespace magpie::dsp {
 
@@ -138,6 +139,7 @@ class InsertFx final : public Device {
   void reverb(float* l, float* r, int n);
   void analog(float* l, float* r, int n, const Ctx& c);
   void spring(float* l, float* r, int n);
+  void minty(float* l, float* r, int n);
   std::array<Svf, 8> svf_{};
   float key_ = 60;  // KEYTRK: the note the filter is following
   std::array<Delay, 2> dl_{};
@@ -148,6 +150,7 @@ class InsertFx final : public Device {
   Fdn fdn_;
   std::array<Bucket, 2> buckets_{};
   std::unique_ptr<Springs> springs_;  // only SPRING has them
+  std::unique_ptr<Minty> minty_;      // and only MINTY this
   Rng rng_{55};
   double phase_ = 0;
   // For the picture: peak in and out over the last ~0.75 s (4 periods per slot),
