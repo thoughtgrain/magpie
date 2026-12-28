@@ -14,42 +14,87 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 ### v0.7.4 · December 27, 2026
 
-**New**
+The shortcuts, the MENU and the settings are reorganized, and there are 212 more presets.
 
-- **[Three pianos](docs/08-instruments.md#tines-reeds-and-piano):** TINES is a Rhodes, REEDS is a Wurlitzer and PIANO is a grand. 21 presets between them, from FELT PIANO to HONKY-TONK. None of it is samples.
-- **[More of a CZ in PHASE BEND](docs/17-phase-bend.md#step-8-the-page-after):** ring modulation, noise, two waves that take turns, all eight shapes, and a bend that bounces in time with the song. Eight presets show it off, starting with WOW BASS.
-- **[CR-78 and 606 kits](docs/08-instruments.md#the-classic-kits):** and the 808 and 909 are closer to the real ones now.
-- **ANALOG and SPRING:** a delay that darkens and bends like an old pedal, and the spring from a guitar amp. [Ten chains](docs/04-navigation.md#effects--knob-fx) put them to work, from DUB STATION to HAUNTED HALL.
-- **[A menu for the screen you're on](docs/04-navigation.md#this-screens-menu):** tap SHIFT. It has the jobs that are hardest to reach from there.
-- **[Hear a sample before you load it](docs/04-navigation.md#browse--sample-select):** stop on one, and it plays in time with the song.
-- **[Kinds and favorites](docs/04-navigation.md#sound--sample):** show only the basses, or star the ones you go back to.
-- **[A and B sounds](docs/04-navigation.md#a-and-b-a-tracks-other-sound):** each track has a second sound to switch to. Hold PAD BANK and tap pad 5 to 8.
-- **[The PATTERN page](docs/04-navigation.md#the-three-tabs):** a whole sequence on one page, with TIGHTEN to ease your playing onto the grid.
-- **[METER](docs/04-navigation.md#meter):** 3/4, 5/4, 6/8 and 7/8.
-- **[Copy](docs/04-navigation.md#copy):** hold SHIFT and ERASE, and tap where a step, a scene, an effect or a sound should go.
-- **FADER, a modulator:** SHIFT and the slider moves whatever you've tied it to.
-- **FILTER and TUNE in 16 LEVELS:** the last note from dark to bright. Drums and slices tune across the pads too.
-- **More PAD FX sets:** FILTERS, BUILD UPS, HEAVY, WIDE and ROBOTS.
-- **NEW PROJECT,** with a random name if you'd like one.
+**Getting around**
 
-**Changed**
+- **[Tap SHIFT for a menu](docs/04-navigation.md#this-screens-menu):** It lists the jobs that are hardest to reach on the screen you're on, with the shortcut beside each one.
+- **[The buttons above the screen](docs/04-navigation.md#the-idea):** B1 and B2 are tabs on every screen, and B3 does something. They used to mean something different on each one.
+- **[SHAPE](docs/04-navigation.md#shape):** TOUCH, 2ND, LEAN, ENVELOPE and EQ are on B2 from SOUND. You used to count backwards to them with B1.
+- **[The MENU is in groups](docs/04-navigation.md#help-and-the-menu):** It was one long list. Now it's PROJECT, SOUND, STEPS, PLAYING, SAMPLES AND TAPE, MIX, SETTINGS and SYSTEM, with UNDO and REDO at the top.
+- **[Hold MUTE or PAD FX](docs/04-navigation.md#mix--mute):** From any screen, the pads mute tracks or play effects until you let go.
+- **[Hold SHIFT and ERASE to copy](docs/04-navigation.md#copy):** Tap where a step, a scene, an effect or a sound should go. Let go without tapping and there's a list instead.
+- **Undo:** SHIFT and − takes back changes to scenes and songs too.
 
-- **[The tracks share three cores](docs/04-navigation.md#sound-cores)** instead of one, so busy songs have more room before they crackle. The sound is the same, sample for sample.
-- **The buttons above the screen work the same way everywhere.** B1 and B2 are tabs, and B3 does something. On SOUND, B2 is SHAPE: TOUCH, 2ND, LEAN, ENVELOPE and EQ.
-- **SHIFT and SEQ RECORD keeps what you just played.** It used to record the mix to a file, and that's on MIX now, with everything else about the mix.
-- **SHIFT and pad 15 opens the modulators.**
-- **Hold MUTE or PAD FX on any screen** and the pads mute, or play effects, until you let go.
-- **The fader has a job for each screen**, and you can change any of them.
-- **ERASE and SAMPLE clears only the sound.** The steps wait for the next one. ERASE and PAD BANK still clears the track.
-- **The MENU is in groups.**
-- **The songs and sounds are their own download,** so updating is quicker.
-- Synths from files take less processing power, and so does STRIKE.
+**Shortcuts that moved**
 
-**Fixed**
+| To | In v0.7.3 | Now |
+| --- | --- | --- |
+| Keep what you just played, as steps | Hold SEQ, press LOOP | SHIFT and SEQ RECORD |
+| Record the mix to a file | SHIFT and SEQ RECORD | MUTE, then B2 until it says RECORD, then B3 |
+| TOUCH, 2ND, LEAN, ENVELOPE, EQ | SOUND, B1 | SOUND, B2 |
+| LENGTH, SPEED and SWING of a pattern | STEPS, B1 twice | STEPS, B1 until it says PATTERN |
+| SONG | SCENES, B1 | SCENES, B2 |
+| When the next scene starts | SCENES, B2 | SCENES, B3 |
+| A scene at random | SCENES, B3 | SCENES, SHIFT and B3 |
+| LOOP PART in a song | B2 | SHIFT and B2 |
+| Untie a modulator | B1 | SHIFT and B3 |
+| Set up the modulators | KNOB FX, B2 | The same, or SHIFT and pad 15 from any screen |
+| Copy and paste | SHIFT and ERASE, twice | Hold SHIFT and ERASE, and tap where it goes |
+| Forget what you played | ERASE and LOOP | ERASE and SEQ RECORD |
+| Clear a whole track | ERASE and SAMPLE, or PAD BANK | ERASE and PAD BANK. With SAMPLE, the steps stay |
 
-- **Flickering steps:** the velocity bar blinked with every step you wrote.
-- **WARMTH was noisy:** the preset turned up everything quiet, hiss included.
-- **The metronome** could push loud music past the top. It's entirely separate from the mix now.
+**Settings**
+
+- **[RECORDING](docs/04-navigation.md#settings-pages):** A new page for REC LENGTH, REC QUANTIZE, STEMS and how many steps to skip as you write. The first three were on METRONOME.
+- **[METRONOME](docs/04-navigation.md#meter):** Only the click, its level, the count-in, and METER: 4/4, 3/4, 5/4, 6/8 or 7/8.
+- **[FADER](docs/04-navigation.md#the-fader):** The slider has its own job on each screen, and this page changes any of them. It used to be one job everywhere.
+- **[TEXT AND TOUCH](docs/04-navigation.md#settings-pages):** STEPS FOLLOW and NEW TRACKS moved here from METRONOME. FULL LEVEL and DRUM ROWS IN STEPS are here too, and SHIFT AND ERASE can work with a tap, if holding them is hard.
+
+**Synths**
+
+- **[Rhodes, Wurlitzer and piano](docs/08-instruments.md#tines-reeds-and-piano):** TINES, REEDS and PIANO, with 21 presets between them. They're worked out as you play, with no samples.
+- **[PHASE BEND](docs/17-phase-bend.md#step-8-the-page-after):** Ring modulation, noise, two waves that take turns, all eight Casio CZ shapes, and a bend that bounces in time.
+- **[A and B sounds](docs/04-navigation.md#a-and-b-a-tracks-other-sound):** Each track has a second sound to switch to. Hold PAD BANK and tap pad 5, 6, 7 or 8.
+
+**Presets and samples**
+
+- **212 more presets:** There are 728 now: 437 sounds and 291 for the effects.
+- **[KIND and favorites](docs/04-navigation.md#sound--sample):** In a list of presets, B2 shows one kind at a time. SHIFT and a push stars the one you're on.
+- **[Hear a sample first](docs/04-navigation.md#browse--sample-select):** Stop on a file and it plays, in time with the song. Push to load it.
+- **New files for the card:** Drum loops, blips, wavetables and tunings, in the second download.
+
+**Drums**
+
+- **[Nine more kits](docs/08-instruments.md#the-classic-kits):** Two CR-78s and a 606 are among them. The 808 and 909 are closer to recordings of the real ones.
+- **[Tune drums on the pads](docs/04-navigation.md#pad-modes):** TUNE in 16 LEVELS plays one drum or slice at sixteen pitches. FILTER is new, and goes from dark to bright.
+
+**Effects**
+
+- **[ANALOG and SPRING](docs/04-navigation.md#effects--knob-fx):** A delay that darkens and bends like an old pedal, and the spring reverb from a guitar amp.
+- **[26 more chains](docs/04-navigation.md#effects--knob-fx):** 38 in all. Ten are built round ANALOG and SPRING.
+- **[Five more PAD FX sets](docs/04-navigation.md#perform--pad-fx):** FILTERS, BUILD UPS, HEAVY, WIDE and ROBOTS.
+- **[The slider as a modulator](docs/04-navigation.md#modulators):** Set a modulator to FADER, and SHIFT and the slider moves everything it's tied to.
+
+**Steps, tape and projects**
+
+- **[The PATTERN page](docs/04-navigation.md#the-three-tabs):** LENGTH, SPEED, SWING, QUANTIZE and SKIP together, with TIGHTEN to pull your playing onto the grid by as much as you like.
+- **[Change every step at once](docs/04-navigation.md#all-of-them-or-one):** With nothing held, the knobs move the whole pattern together. SHIFT and the ENCODER moves it earlier or later.
+- **[Tape](docs/04-navigation.md#record-and-tape--sample-record):** LOOP twice presses the track and goes back to the pads. LIFT takes the layers off one at a time.
+- **[NEW PROJECT](docs/04-navigation.md#keeping-your-work):** Start again without quitting. SAVE AS NEW can pick a name at random.
+
+**Speed**
+
+- **[Three cores](docs/04-navigation.md#sound-cores):** The four tracks share three of the unit's cores, so a busy song has more room before it crackles. SOUND CORES in the MENU puts them back on one.
+- **Less work:** STRIKE takes less than half the processing it did, and synths from files take less too.
+
+**Bug fixes**
+
+- **Flickering steps:** The velocity bar blinked with every step you wrote.
+- **RANDOM modulators:** Set to UNIPOLAR, they stuck at the top and stopped moving.
+- **Noisy WARMTH:** That preset turned up everything quiet, hiss included.
+- **The metronome:** Its click could push loud music past the top. It's separate from the mix now.
+- **Sound that stopped:** If the audio hits an error, it starts itself again.
 
 ### v0.7.3 · December 26, 2026
 
