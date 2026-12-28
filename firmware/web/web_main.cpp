@@ -17,6 +17,7 @@
 #include "engine/engine.hpp"
 #include "hal/display.hpp"
 #include "hal/midi.hpp"
+#include "hal/page.hpp"
 #include "hal/surface.hpp"
 #include "ui/app.hpp"
 #include "ui/screen.hpp"
@@ -24,32 +25,12 @@
 namespace {
 using namespace magpie;
 
-// What the app writes to the panel, decoded into light states for the page.
-struct Lights {
-  uint8_t button[surface::kButtonCount] = {};  // 0 off, 1 dim, 2 full
-  uint8_t bank[8] = {};
-  uint8_t pad[16][3] = {};
-};
-Lights lights;
+surface::Lights lights;
 
 class WebPort final : public surface::Port {
  public:
   long read(uint8_t*, size_t) override { return 0; }
-  bool write(std::span<const uint8_t> b) override {
-    if (b.size() >= 12 && b[0] == 0xF0 && b[4] == 0x65) {  // pad colour SysEx: index, R, G, B (7-bit)
-      const int p = b[7];
-      if (p < 16) for (int c = 0; c < 3; ++c) lights.pad[p][c] = static_cast<uint8_t>(b[8 + static_cast<size_t>(c)] * 2);
-      return true;
-    }
-    if (b.size() >= 3 && (b[0] & 0xF0) == 0xB0) {
-      if (b[1] >= 57 && b[1] <= 64) { lights.bank[b[1] - 57] = b[2]; return true; }
-      if (auto btn = surface::button_for_note(b[1])) {
-        const auto led = surface::info(*btn).led;
-        lights.button[static_cast<size_t>(*btn)] = static_cast<uint8_t>(led == surface::Led::Bicolour ? b[2] / 4 : b[2]);
-      }
-    }
-    return true;
-  }
+  bool write(std::span<const uint8_t> b) override { lights.saw(b); return true; }
 };
 
 std::unique_ptr<engine::Engine> eng;
@@ -78,19 +59,7 @@ EXPORT(magpie_init) void magpie_init() {
 EXPORT(magpie_event) void magpie_event(int type, int a, int value, double now) {
   if (!app) return;
   start_screen = false;
-  surface::Event ev;
-  using T = surface::Event::Type;
-  switch (type) {
-    case 0: ev.type = T::PadDown; ev.pad = a; ev.value = value; break;
-    case 1: ev.type = T::PadUp; ev.pad = a; break;
-    case 2: ev.type = T::PadPressure; ev.pad = a; ev.value = value; break;
-    case 3: ev.type = T::ButtonDown; ev.button = static_cast<surface::Button>(a); break;
-    case 4: ev.type = T::ButtonUp; ev.button = static_cast<surface::Button>(a); break;
-    case 5: ev.type = T::Absolute; ev.control = static_cast<surface::Control>(a); ev.value = value; break;
-    case 6: ev.type = T::Encoder; ev.control = surface::Control::Encoder; ev.delta = value; break;
-    default: return;
-  }
-  app->handle(ev, static_cast<int64_t>(now));
+  if (const auto ev = surface::from_page(type, a, value)) app->handle(*ev, static_cast<int64_t>(now));
 }
 
 EXPORT(magpie_tick) void magpie_tick(double now) {

@@ -38,7 +38,7 @@ MAP = [  # the first that fits, most particular first
     ("firmware/src/engine/", "sequencer engine_audio engine_lanes scene_sounds song same_scene tape cores"),
     ("firmware/src/dsp/scales", "scales"), ("firmware/src/dsp/tuning", "tuning apx scales"), ("firmware/src/dsp/", "engine_audio devices_stable touch envelopes apx"),
     ("firmware/src/modules/", "modules phase_bend organ file_drums"), ("firmware/src/core/", "params"), ("firmware/gen/", "params default_project"),
-    ("firmware/tests/test_", "TESTS"), ("firmware/tests/rig.hpp", "app"), ("firmware/tests/main.cpp", "app"), ("firmware/tests/", ""), ("firmware/web/", ""), ("firmware/sim/", ""), ("firmware/packaging/", ""),
+    ("firmware/tests/test_", "TESTS"), ("firmware/tests/rig.hpp", "app"), ("firmware/tests/main.cpp", "app"), ("firmware/tests/", ""), ("firmware/web/", ""), ("firmware/dev/", ""), ("firmware/sim/", ""), ("firmware/packaging/", ""),
     ("firmware/Makefile", ""), ("firmware/", "app"),
 ]
 WALK = ("firmware/src/ui/", "firmware/src/hal/surface")

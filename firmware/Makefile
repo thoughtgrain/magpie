@@ -17,18 +17,21 @@ SRC       := src/hal/midi.cpp src/hal/surface.cpp src/hal/display.cpp src/hal/au
              src/ui/app.cpp src/ui/lists.cpp src/ui/buttons.cpp src/ui/knobs.cpp src/ui/edits.cpp src/ui/pads.cpp src/ui/views.cpp src/ui/step_view.cpp src/ui/values_view.cpp src/ui/erase_view.cpp src/ui/arp_view.cpp src/ui/gen_view.cpp src/ui/settings_view.cpp src/ui/tape_view.cpp src/ui/second_view.cpp src/ui/lean_view.cpp src/ui/preset_view.cpp src/ui/main_view.cpp src/ui/splash.cpp src/ui/envelope_view.cpp src/ui/measure.cpp src/ui/speak.cpp src/ui/keep_view.cpp src/ui/bounce_view.cpp src/ui/export_view.cpp src/ui/song_view.cpp src/ui/name_view.cpp src/ui/racks_view.cpp src/ui/copy_view.cpp src/ui/pattern_view.cpp src/ui/hands.cpp src/ui/here_view.cpp src/core/params.cpp src/dsp/device.cpp src/dsp/tuning.cpp src/dsp/sources.cpp src/dsp/slicers.cpp \
              src/dsp/core_fx.cpp src/dsp/inserts.cpp src/engine/engine.cpp src/engine/lanes.cpp src/engine/pattern.cpp src/engine/sequencer.cpp src/engine/takes.cpp src/engine/midi_out.cpp src/engine/modulation.cpp src/engine/scenes.cpp src/engine/scene_sounds.cpp src/engine/arp.cpp src/engine/gen.cpp src/engine/gen_print.cpp src/engine/files.cpp src/engine/disk.cpp \
              src/engine/midi_router.cpp src/engine/tape.cpp src/engine/bounce.cpp src/engine/export.cpp src/engine/racks.cpp src/hal/midi_ports.cpp src/modules/compile.cpp src/modules/run.cpp src/modules/library.cpp
-HDRS      := $(wildcard src/*/*.hpp) $(wildcard gen/*.inc) $(wildcard tests/*.hpp)
+# presets.inc has the synths in it and only library.cpp reads it, so changing a synth doesn't build everything again
+HDRS      := $(wildcard src/*/*.hpp) $(filter-out gen/presets.inc,$(wildcard gen/*.inc)) $(wildcard tests/*.hpp)
 WARN      := -Wall -Wextra -Wshadow
 CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g1 -fsanitize=address,undefined -fno-omit-frame-pointer
 TESTS     := tests/main.cpp $(wildcard tests/test_*.cpp)  # one for each area; tests/rig.hpp is what they share
 
-.PHONY: test check ready walk sim guide journey touch tour device package fonts params clean web web-check
+.PHONY: harness dev-web dev-device dev-pretend test check ready walk sim guide journey touch tour device package fonts params clean web web-check
 
 # a file at a time, so `make -j` can build them side by side
 build/host/dbg/%.o: %.cpp $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) $(HOST_DBG) -c $< -o $@
+
+build/host/dbg/src/modules/library.o build/host/opt/src/modules/library.o: gen/presets.inc
 
 build/host/magpie-tests: $(SRC:%.cpp=build/host/dbg/%.o) $(TESTS:%.cpp=build/host/dbg/%.o)
 	$(CXX) $(HOST_DBG) $^ -o $@ -lpthread
@@ -37,7 +40,7 @@ build/host/opt/%.o: %.cpp $(HDRS)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -O2 -c $< -o $@
 
-build/host/magpie-sim: $(SRC) sim/sim_main.cpp $(HDRS)
+build/host/magpie-sim: $(SRC) sim/sim_main.cpp $(HDRS) gen/presets.inc
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -O2 $(SRC) sim/sim_main.cpp -o $@ -lpthread
 
@@ -79,7 +82,7 @@ guide: build/host/magpie-sim
 	python3 ../tools/guide_images.py build/guide ../docs/img
 
 # a whole song, played through the panel: the screens and audio in docs/16-a-whole-track.md (needs ffmpeg)
-build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_hands.inc sim/journey_script.inc sim/files_script.inc sim/blues_script.inc $(HDRS)
+build/host/magpie-journey: $(SRC) sim/journey.cpp sim/journey_hands.inc sim/journey_script.inc sim/files_script.inc sim/blues_script.inc $(HDRS) gen/presets.inc
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -I. -Isim -O2 $(SRC) sim/journey.cpp -o $@ -lpthread
 
@@ -100,7 +103,7 @@ tour: build/host/magpie-sim
 	./build/host/magpie-sim --tour build/tour
 	./build/host/magpie-sim --seq build/seq
 
-build/device/magpie: $(SRC) src/main.cpp src/hal/power.cpp $(HDRS)
+build/device/magpie: $(SRC) src/main.cpp src/hal/power.cpp $(HDRS) gen/presets.inc
 	@mkdir -p $(@D)
 	$(ZIG) c++ -target aarch64-linux-musl -static -O2 -s -mcpu=cortex_a55 $(CXXFLAGS) $(SRC) src/main.cpp src/hal/power.cpp -o $@
 	@file $@ 2>/dev/null || true
@@ -118,7 +121,7 @@ package: build/device/magpie build/host/magpie-sim
 # single-threaded. web/index.html draws the panel around it.
 WEB_SRC := $(filter-out src/hal/audio.cpp,$(SRC)) web/web_main.cpp
 web: build/web/magpie.wasm
-build/web/magpie.wasm: $(WEB_SRC) $(HDRS) web/wasi_threads.hpp web/index.html web/wasi.js
+build/web/magpie.wasm: $(WEB_SRC) $(HDRS) web/wasi_threads.hpp web/index.html web/wasi.js gen/presets.inc
 	mkdir -p build/web
 	$(ZIG) c++ -target wasm32-wasi -mexec-model=reactor -O2 -std=c++20 -Isrc -fno-exceptions -include web/wasi_threads.hpp -D_WASI_EMULATED_MMAN $(WEB_SRC) -o $@ -s
 	cp web/index.html web/wasi.js build/web/
@@ -126,6 +129,26 @@ build/web/magpie.wasm: $(WEB_SRC) $(HDRS) web/wasi_threads.hpp web/index.html we
 # it has to start, draw and play too: that it builds says nothing about whether a browser will open it (needs node)
 web-check: web
 	node web/check.js build/web
+
+# The dev harness (dev/README.md): a page on this computer that tests, builds, runs on the unit and measures synths
+# against recordings. None of this is in a release: the link is only compiled with MAGPIE_DEV.
+harness: dev-web
+	python3 dev/harness.py $(ARGS)
+
+dev-web: build/dev/web/magpie.wasm
+build/dev/web/magpie.wasm: $(WEB_SRC) dev/probe.cpp dev/asked.hpp $(HDRS) web/wasi_threads.hpp gen/presets.inc
+	@mkdir -p $(@D)
+	$(ZIG) c++ -target wasm32-wasi -mexec-model=reactor -O2 -std=c++20 -Isrc -fno-exceptions -include web/wasi_threads.hpp -D_WASI_EMULATED_MMAN $(WEB_SRC) dev/probe.cpp -o $@ -s
+
+dev-device: build/dev/magpie
+build/dev/magpie: $(SRC) src/main.cpp src/hal/power.cpp dev/link.cpp dev/link.hpp dev/asked.hpp $(HDRS) gen/presets.inc
+	@mkdir -p $(@D)
+	$(ZIG) c++ -target aarch64-linux-musl -static -O2 -s -mcpu=cortex_a55 -DMAGPIE_DEV $(CXXFLAGS) $(SRC) src/main.cpp src/hal/power.cpp dev/link.cpp -o $@
+
+dev-pretend: build/dev/pretend
+build/dev/pretend: $(SRC:%.cpp=build/host/opt/%.o) dev/pretend.cpp dev/link.cpp dev/link.hpp dev/asked.hpp
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -O2 $(filter %.o,$^) dev/pretend.cpp dev/link.cpp -o $@ -lpthread
 
 fonts:
 	python3 ../tools/gen_font.py

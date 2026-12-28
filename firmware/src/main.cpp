@@ -44,6 +44,9 @@
 #include "hal/surface.hpp"
 #include "ui/app.hpp"
 #include "ui/screen.hpp"
+#ifdef MAGPIE_DEV  // the dev harness (dev/README.md): never in a release
+#include "../dev/link.hpp"
+#endif
 
 namespace {
 volatile std::sig_atomic_t g_stop = 0;
@@ -138,7 +141,10 @@ void midi_thread(magpie::engine::Engine* e, magpie::App* app, std::atomic<bool>*
 }
 }  // namespace
 
-int main() {
+int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) {
+#ifdef MAGPIE_DEV
+  if (argc == 3 && std::string(argv[1]) == "--link") return magpie::dev::join(argv[2]);
+#endif
   std::signal(SIGTERM, on_signal);
   std::signal(SIGINT, on_signal);
 
@@ -156,7 +162,12 @@ int main() {
   if (moved.ran) std::fprintf(stderr, "magpie: from the CHISEL folder: %d copied, %d not\n", moved.copied, moved.failed);
 
   magpie::engine::Engine engine;
-  magpie::App app(engine, *port);
+#ifdef MAGPIE_DEV
+  magpie::dev::Watched to_panel(*port);
+#else
+  auto& to_panel = *port;
+#endif
+  magpie::App app(engine, to_panel);
   app.trace(true);
   app.autosave(true);
   app.share_cores(true);
@@ -257,18 +268,28 @@ int main() {
       lk.lock();
     }
   });
+  std::atomic<bool> asked{false};  // the dev harness wants something
+#ifdef MAGPIE_DEV
+  magpie::dev::Desk desk(app, engine, to_panel, "{\"unit\":true}");
+  desk.late = [&] { return pcm_out ? pcm_out->xruns() : 0; };
+  if (const char* at = std::getenv("MAGPIE_LINK"); at && !desk.link.open(at, [&] { { std::lock_guard lk(inbox_m); asked = true; } inbox_cv.notify_one(); }, &err)) std::fprintf(stderr, "magpie: no link to the harness (%s)\n", err.c_str());
+#endif
   while (!g_stop && !app.quit_requested()) {
     alive.store(now_ms());
     int wait = static_cast<int>(std::max<int64_t>(0, next_frame - now_ms()));
     {
       std::unique_lock lk(inbox_m);
-      inbox_cv.wait_for(lk, std::chrono::milliseconds(wait), [&] { return !inbox.empty() || panel_lost; });
+      inbox_cv.wait_for(lk, std::chrono::milliseconds(wait), [&] { return !inbox.empty() || panel_lost || asked; });
+      asked = false;
       std::swap(inbox, taken);
     }
     for (const auto& c : taken) { stamp = c.at; parser.feed({c.bytes.data(), c.n}); }
     taken.clear();
     if (panel_lost) { std::fprintf(stderr, "magpie: lost the control surface\n"); break; }
     int64_t t = now_ms();
+#ifdef MAGPIE_DEV
+    desk.tick(t);
+#endif
     app.tick(t);
     if (power.pressed()) app.power_pressed();
     if (t >= next_glitch_look) {  // for last-run.log: what was heard as a click, and which kind
@@ -284,6 +305,9 @@ int main() {
     if (t >= next_frame) {
       if (!sending.load(std::memory_order_acquire)) {
         magpie::screen::render(back, app.model());
+#ifdef MAGPIE_DEV
+        desk.link.show(back);
+#endif
         const auto dirty = magpie::display::diff(back, front);
         if (!dirty.empty()) {
           front = back; to_send = dirty;

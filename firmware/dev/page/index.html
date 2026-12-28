@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="key" content="%KEY%">
+<title>MAGPIE dev harness</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141414'/%3E%3Cpath d='M3 16h5l3-9 5 18 4-13 2 4h7' fill='none' stroke='%23f1efe8' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#synth">Skip to the synth</a>
+<header>
+  <h1>MAGPIE <span>dev harness</span></h1>
+  <form id="connect">
+    <label for="ssh">SSH command</label>
+    <input id="ssh" spellcheck="false" autocapitalize="off" autocomplete="off">
+    <button id="join">Connect</button>
+    <button type="button" id="giveback" hidden>Back to Akai's software</button>
+  </form>
+  <p id="about" role="status">Starting…</p>
+  <div class="jobs">
+    <button type="button" data-job="test">Test</button>
+    <button type="button" data-job="build">Build</button>
+    <button type="button" data-job="push">Send the last build</button>
+    <button type="button" class="main" data-job="test,build,push">Test, build and run on the MPC</button>
+    <button type="button" id="stop" hidden>Stop</button>
+  </div>
+</header>
+
+<main>
+  <section id="unit" aria-labelledby="unith">
+    <div class="head">
+      <h2 id="unith">Screen</h2>
+      <div class="seg" role="group" aria-label="Which screen">
+        <button type="button" data-show="unit" aria-pressed="true">MPC Sample</button><button type="button" data-show="here" aria-pressed="false">This computer</button>
+      </div>
+    </div>
+    <div class="shell">
+      <div class="softs" id="softs"></div>
+      <div class="glass"><canvas id="screen" width="320" height="240" role="img" aria-label="MAGPIE's screen"></canvas><p id="dark">Connect to your MPC, then send it a build. Its screen shows up here.</p></div>
+      <div class="turns" id="turns"></div>
+      <div class="pads" id="pads"></div>
+      <div class="keys" id="keys"></div>
+    </div>
+    <dl id="stats" hidden></dl>
+    <p class="small" id="unitnote"></p>
+  </section>
+
+  <section id="synth" aria-labelledby="synthh" tabindex="-1">
+    <div class="head">
+      <h2 id="synthh">Synth</h2>
+      <label for="file" class="gone">File</label><select id="file"></select>
+      <button type="button" id="undo" disabled>Undo</button>
+      <button type="button" id="save" disabled>Save</button>
+    </div>
+    <p id="wrong" role="status"></p>
+    <p class="send"><button type="button" id="send" disabled>Send to the MPC</button> <label class="tick"><input type="checkbox" id="auto"> Send every change</label></p>
+    <details open><summary><h3>Knobs</h3></summary><p class="small">These only change what you hear in here. To change where one starts, edit its line in the file.</p><div id="knobs"></div></details>
+    <details open><summary><h3>Hidden numbers</h3></summary>
+      <p class="small">Every number in the file that isn't on a knob. <b>Fit</b> tries a number at many values, and keeps the one that brings it closest to your recordings.</p>
+      <p><label for="find">Show lines with</label> <input id="find" type="search" spellcheck="false" autocapitalize="off"></p>
+      <div id="numbers"></div>
+    </details>
+    <details id="textbox"><summary><h3>The file</h3></summary><label for="text" class="gone">The file's text</label><textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" rows="24"></textarea></details>
+  </section>
+
+  <section id="against" aria-labelledby="againsth">
+    <div class="head"><h2 id="againsth">Compared with a recording</h2></div>
+    <div id="drop">
+      <label for="files" class="pick">Add recordings</label><input type="file" id="files" multiple accept=".wav,.aif,.aiff,.flac,.mp3,.ogg,.m4a,audio/*">
+      <span>One note in each file, or drop them here. They stay on this computer.</span>
+    </div>
+    <div id="recordings"></div>
+    <div id="results" hidden>
+      <p id="score" role="status"></p>
+      <p class="hear"><button type="button" data-hear="ours">Play MAGPIE</button> <button type="button" data-hear="real">Play the recording</button> <button type="button" data-hear="both">One, then the other</button></p>
+      <div class="seg" role="group" aria-label="Moment in the note" id="moments"></div>
+      <figure><figcaption id="tonecap"></figcaption><div class="scope" id="tone"></div></figure>
+      <figure><figcaption>The wave at that moment</figcaption><div class="scope" id="wave"></div></figure>
+      <figure><figcaption>How it fades</figcaption><div class="scope" id="fade"></div></figure>
+      <p class="key"><i class="real"></i> the recording <i class="ours"></i> MAGPIE. Both are made equally loud first.</p>
+      <details><summary>The numbers</summary><div id="table"></div></details>
+    </div>
+  </section>
+</main>
+
+<section id="log" aria-labelledby="logh">
+  <div class="head"><h2 id="logh">Log</h2>
+    <p id="job" role="status">Nothing has run yet.</p>
+    <button type="button" id="unitlog">Read the unit's log</button>
+  </div>
+  <pre id="out" tabindex="0" aria-label="What the last job printed"></pre>
+</section>
+<script src="wasi.js"></script>
+<script src="measure.js"></script>
+<script src="numbers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

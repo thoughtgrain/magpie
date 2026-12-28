@@ -383,7 +383,7 @@ GitHub runs the same checks on every pull request that changes the code, so if y
 | Your message never shows | Another `say()` came after it | Search for the words that do show |
 | A test you didn't touch fails | It uses what you changed to get somewhere | Open it at that line, and read upwards |
 | It clicks, only on the unit | Something slow in `render()` | The last lines of `autorun/last-run.log` on the card say how long the slowest block took, and where in the song |
-| It works in the browser, not on the unit | Speed, or the real panel | MENU, SYSTEM, MEASURE DSP says what each sound costs |
+| It works in the browser, not on the unit | Speed, or the real panel | MENU, SYSTEM, MEASURE DSP says what each sound costs, and the [dev harness](../firmware/dev/README.md) runs your build on the unit with its screen on your computer |
 
 ## C++ you'll keep seeing
 

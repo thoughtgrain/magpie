@@ -1,0 +1,11 @@
+#!/bin/sh
+# Skips systemd-run's own options and starts the rest in the background.
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -p) shift 2 ;;
+    --*) shift ;;
+    *) break ;;
+  esac
+done
+nohup "$@" > /dev/null 2>&1 < /dev/null &
+echo $! > "$PRETEND_DIR/unit"

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Enough of systemctl for the harness. PRETEND_DIR has a file for the one program it keeps track of.
+alive() { [ -f "$PRETEND_DIR/unit" ] && kill -0 "$(cat "$PRETEND_DIR/unit")" 2>/dev/null; }
+case "$1 $2" in
+  "is-active magpie-dev.service") if alive; then echo active; else echo inactive; exit 3; fi ;;
+  "is-active ac50.service") if alive; then echo inactive; exit 3; else echo active; fi ;;
+  "is-active "*) echo inactive; exit 3 ;;
+  "stop magpie-dev.service")
+    if alive; then
+      kill "$(cat "$PRETEND_DIR/unit")" 2>/dev/null
+      kill "$(cat "$PRETEND_DIR/pid")" 2>/dev/null
+      n=0
+      while kill -0 "$(cat "$PRETEND_DIR/pid")" 2>/dev/null && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+    fi
+    rm -f "$PRETEND_DIR/unit" ;;
+esac
+exit 0

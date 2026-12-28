@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stands in for SSH to a unit: runs the last thing it's given on this computer, with a pretend systemctl and systemd-run.
+HERE=$(cd "$(dirname "$0")" && pwd)
+for line in "$@"; do :; done
+PATH="$HERE/bin:$PATH" exec /bin/sh -c "$line"

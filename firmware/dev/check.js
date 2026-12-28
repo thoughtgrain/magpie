@@ -1,0 +1,76 @@
+// Checks the harness's measuring against sounds whose answers are known, and that its copy of MAGPIE plays every file.
+//   node dev/check.js      from firmware/, after make dev-web
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const here = __dirname, root = path.join(here, '..');
+require('./page/measure.js'); require('./page/numbers.js');
+const M = globalThis.Measure, N = globalThis.Numbers;
+let bad = 0;
+const check = (ok, what) => { if (!ok) { bad++; console.log('✕', what); } };
+const near = (a, b, by, what) => check(Math.abs(a - b) <= by, `${what}: ${a} should be ${b}`);
+const tone = (hz, levels, seconds, half = 0.5, start = 0.1) => {  // overtones at these levels in dB, halving every `half` seconds
+  const x = new Float32Array(M.RATE * seconds);
+  for (let i = Math.round(start * M.RATE); i < x.length; i++) {
+    const t = i / M.RATE - start;
+    levels.forEach((l, k) => { if (l !== null) x[i] += 0.2 * 10 ** (l / 20) * Math.sin(2 * Math.PI * hz * (k + 1) * t + k) * 0.5 ** (t / half); });
+  }
+  return x;
+};
+const levels = [0, -6, -20, -13, null, -30, -38];
+for (const hz of [41.2, 82.4, 130.8, 261.6, 440, 1046.5]) {
+  const x = tone(hz, levels, 3);
+  near(M.pitch(x) / hz, 1, 0.003, `pitch of ${hz}`);
+  const o = M.overtones(x, M.onset(x) + 2205, hz);
+  levels.forEach((l, k) => { if (l !== null) near(o[k] - o[0], l, 0.35, `${hz} Hz, overtone ${k + 1}`); });
+}
+check(M.pitch(Float32Array.from({length: 44100}, () => Math.random() - 0.5)) === null, 'noise has no pitch');
+{ // the same sound at another level is no different, and a known change is found
+  const a = M.measure(tone(220, levels, 3), 'synth', 220), quiet = M.measure(tone(220, levels, 3).map((v) => v * 0.2), 'synth', 220);
+  const same = M.compare(a, quiet);
+  near(same.total, 0, 0.02, 'the same sound, quieter');
+  const more = [...levels]; more[1] += 9;
+  const c = M.compare(a, M.measure(tone(220, more, 3), 'synth', 220));
+  near(c.levels[0][1].diff - c.levels[0][0].diff, 9, 0.3, 'an overtone turned up by 9 dB');
+  const f = M.compare(a, M.measure(tone(220, levels, 3, 0.25), 'synth', 220));
+  check(f.fades > 4, 'a shorter note fades differently');
+}
+{ // finding the numbers, and putting them back
+  const text = '# How bright\nbright = 0.12 + voice * 0.0072  # not 5\nknob A 1 to 9 start 3\nchoice E 1/16, 1/8 start 1/8\nx2 = sine(2.5 * note) ^ .5\n';
+  const all = N.find(text).flatMap((l) => l.numbers);
+  check(all.map((n) => n.text).join() === '0.12,0.0072,2.5,.5', 'which numbers: ' + all.map((n) => n.text));
+  check(N.put(text, all[1], 0.01).includes('voice * 0.01  # not 5'), 'putting one back');
+  check(N.find(text)[0].about === 'How bright', 'the comment above');
+  for (const [v, s] of [[1.70001, '1.7'], [0.0000123, '0.0000123'], [12345.6, '12350'], [0, '0']]) check(N.tidy(v) === s, `tidy ${v}: ${N.tidy(v)}`);
+}
+(async () => {
+  const ctx = vm.createContext({console, performance, TextDecoder, TextEncoder, BigInt, crypto: globalThis.crypto, WebAssembly});
+  vm.runInContext(fs.readFileSync(path.join(root, 'web/wasi.js'), 'utf8') + ';this.magpieWasi = magpieWasi', ctx);
+  let x = null;
+  const {instance} = await WebAssembly.instantiate(fs.readFileSync(path.join(root, 'build/dev/web/magpie.wasm')), {wasi_snapshot_preview1: ctx.magpieWasi(() => x.memory)});
+  x = instance.exports; x._initialize();
+  const load = (file, text) => {
+    const b = new TextEncoder().encode(file + '\n\n' + text);
+    new Uint8Array(x.memory.buffer, x.dev_text(), b.length).set(b);
+    const p = x.dev_load(b.length), m = new Uint8Array(x.memory.buffer); let e = p; while (m[e]) e++;
+    return JSON.parse(new TextDecoder().decode(m.slice(p, e)));
+  };
+  const play = (...a) => { const n = x.dev_play(...a); return new Float32Array(x.memory.buffer, x.dev_sound(), n).slice(); };
+  let files = 0, numbers = 0;
+  for (const f of fs.readdirSync(path.join(root, 'modules')).filter((n) => /\.(syn|efx|drm)$/.test(n))) {
+    const text = fs.readFileSync(path.join(root, 'modules', f), 'utf8'), about = load(f, text);
+    if (about.wrong) { check(/ONLY SETS UP/.test(about.wrong), `${f}: ${about.wrong}`); continue; }
+    files++;
+    const s = play(0, 0.8, 0.8, 1.5);
+    let top = 0; for (const v of s) top = Math.max(top, Math.abs(v));
+    check(/^sample /m.test(text) || top > 0.005, `${f} makes no sound (${top})`);
+    check(s.every(Number.isFinite), `${f} isn't finite`);
+    for (const n of N.find(text).flatMap((l) => l.numbers)) { numbers++; check(text.slice(n.at, n.end) === n.text, `${f}: ${n.text}`); check(!load(f, N.put(text, n, n.value || 0.5)).wrong, `${f}: putting ${n.text} back broke it`); }
+  }
+  const tines = fs.readFileSync(path.join(root, 'modules/tines.syn'), 'utf8');
+  load('tines.syn', tines);
+  const n = M.pitch(play(12, 0.8, 1, 1.5));
+  near(M.noteOf(n), 12, 0.15, 'tines plays the note it was asked for');
+  const a = M.measure(play(0, 0.8, 1, 2), 'synth', M.hzOf(0)), b = M.measure(play(0, 0.8, 1, 2), 'synth', M.hzOf(0));
+  near(M.compare(a, b).total, 0, 0.3, 'tines against itself');
+  console.log(bad ? `${bad} wrong` : `the harness measures right: ${files} files play, ${numbers} numbers found`);
+  process.exit(bad ? 1 : 0);
+})();
