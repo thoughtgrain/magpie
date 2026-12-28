@@ -666,7 +666,7 @@ async function open(id, preset = null) {
   $('name').textContent = s.name;
   $('says').textContent = s.about || (s.file ? '' : s.group === 'sample' ? 'Plays a sample. Pick one to go into it below.' : 'Written in C++, in ' + s.code.file);
   $('astext').hidden = !s.file; if (view === 'text') view = 'dials';
-  tell(''); $('main').scrollTop = 0; $('find').value = ''; $('knobs').replaceChildren(); $('knobs').dataset.for = '';
+  tell(''); $('main').scrollTop = 0; $('find').value = ''; $('knobs').replaceChildren(); knobs_drawn = null;
   s.heard = null;
   $('inside').hidden = s.group === 'sample'; $('against').dataset.for = '';
   draw_code(); draw_one(true); draw_changes(); draw_takes(); can_send(); draw_preset(); mark_bank();
