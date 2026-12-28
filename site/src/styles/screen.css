@@ -98,7 +98,7 @@ site-search button { border-color: var(--sl-color-gray-4); }
 /* ---------- diagrams: one SVG per theme ---------- */
 /* they never get narrower than this, so labels stay readable, and the box scrolls if it has to */
 .mm-fig { margin: 1.75rem 0; padding: 1.5rem; border: 1px solid var(--sl-color-gray-5); overflow-x: auto; }
-.mm-fig img { display: block; margin: 0 auto; max-width: none; width: 100%; min-width: 44rem; height: auto; }
+.mm-fig img { display: block; margin: 0 auto; max-width: none; width: 100%; min-width: 36rem; height: auto; }
 :root[data-theme='light'] .mm-dark,
 :root:not([data-theme='light']) .mm-light { display: none; }
 .mm-fig details { margin-top: 1rem; }
