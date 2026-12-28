@@ -31,7 +31,7 @@ Glint can't type a password for you, so the unit has to accept an SSH key. If so
 
 **Save your project on the unit first.** Starting a build closes whatever is running.
 
-The two buttons at the ends of the top bar put away the list of sounds and the MPC, for when you want the room. The keys `[` and `]` do the same.
+The two buttons at the ends of the top bar put away the list of sounds and the MPC, for when you want the room. The keys `[` and `]` do the same. When there's enough room, the graphs go two by two, so you can see all four at once.
 
 ## Change a sound
 

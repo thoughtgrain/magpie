@@ -1145,7 +1145,7 @@ function draw_results() {
   document.querySelectorAll('[data-against]').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.against === 'saved') === saved));
   document.querySelectorAll('[data-hear]').forEach((b) => { if (b.dataset.hear === 'ours') return; b.hidden = !t.x; if (b.dataset.hear === 'real') b.textContent = saved ? 'Play the saved one' : 'Play the recording'; });
   document.querySelectorAll('#takes button').forEach((b) => { const q = s.takes.find((x) => x.name === b.dataset.name); b.querySelector('small').textContent = q?.c ? `${q.c.tone.toFixed(1)} dB` : ''; });
-  const synth = s.group === 'synth', at_most = (c ? c.levels.length : o.levels.length) - 1, k = Math.min(s.moment, at_most), seconds = o.moments[k] ?? 0, wide = $('compare').clientWidth, W = Math.max(330, Math.min(1100, wide - 30)), HALF = wide > 672 ? W / 2 - 20 : W;
+  const synth = s.group === 'synth', at_most = (c ? c.levels.length : o.levels.length) - 1, k = Math.min(s.moment, at_most), seconds = o.moments[k] ?? 0, wide = $('compare').clientWidth, two = wide >= 1080, full = Math.max(330, wide - 28), HALF = wide > 672 ? (wide - 12) / 2 - 28 : full, W = two ? HALF : full;
   const called = safe(soft(s.picked ? `${name_of(s.picked)} on ${s.name}` : s.name));
   const says = !c ? `This is ${called}. Turn something, or import a recording, and the two are compared here.` : saved ? (c.tone < 0.05 && c.fades < 0.05 && Math.abs(c.loud) < 0.05 ? 'Your changes don’t alter this note.' : `Your changes move it <b>${c.tone.toFixed(1)} dB</b> on average ${synth ? 'for each overtone' : 'across the pitches in it'}, and <b>${c.fades.toFixed(1)} dB</b> as it fades. It’s ${Math.abs(c.loud) < 0.3 ? 'as loud as before' : `${Math.abs(c.loud).toFixed(1)} dB ${c.loud > 0 ? 'louder' : 'quieter'}`} at the start.`) : `<b>${c.tone.toFixed(1)} dB</b> away on average ${synth ? 'for each overtone' : 'across the pitches in it'}, and <b>${c.fades.toFixed(1)} dB</b> as it fades. ${c.tone < 3 ? 'That’s very close.' : c.tone < 7 ? 'That’s close, but you could tell them apart.' : 'That’s some way off.'}` + (saved || !c || t.cents == null || Math.abs(t.cents) < 3 ? '' : ` The recording is ${Math.abs(t.cents)} cents ${t.cents < 0 ? 'flat' : 'sharp'}.`);
   if ($('score').innerHTML !== says) $('score').innerHTML = says;
@@ -1158,13 +1158,14 @@ function draw_results() {
     $('moments').replaceChildren(...(t.m ?? o).moments.map((v, i) => { const b = el('button', {type: 'button', textContent: v === 0 ? 'the start' : `${v} s`, onclick: () => { s.moment = i; draw_results(); }}); b.setAttribute('aria-pressed', i === k); return b; }));
     if (had) $('moments').children[k]?.focus();
   }
-  draw_wave($('wave'), t, seconds, W, 190, synth);
+  $('compare').classList.toggle('pairs', two);
   draw_wave($('mini'), t, seconds, 250, 86, synth);
   const watch = !!s.picked;
   $('watch').hidden = !watch;
   if (watch) draw_wave($('wwave'), t, seconds, 250, 96, synth);
   $('wsays').textContent = c && saved ? `${c.tone.toFixed(1)} dB from the saved one` : '';
   draw_time(t, seconds, W, watch ? Math.max(260, $('wtime').clientWidth) : 0);
+  draw_wave($('wave'), t, seconds, W, two ? $('time').offsetHeight + $('timesays').offsetHeight + 6 : 190, synth);  // side by side, they end level
   $('mini').append(el('p', {textContent: c ? `${c.tone.toFixed(1)} dB ${saved ? 'from the saved one' : 'away'}` : 'MAGPIE'}));
   // how loud each overtone is, or each third of an octave
   const row = c ? c.levels[k] : o.levels[k].map((v) => ({real: null, ours: v, counts: true, diff: null})), top = Math.max(...row.map((v) => (c ? v.real : v.ours) ?? -200)), H = 190, w = HALF / row.length, high = (v) => (v === null ? 0 : Math.max(1, (Math.max(-60, v - top) + 60) * 2.4));
