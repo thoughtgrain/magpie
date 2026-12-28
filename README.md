@@ -59,7 +59,7 @@ It's easier to get around, and there's a lot more to play. Some shortcuts have b
 
 **Presets and samples**
 
-- **212 more presets:** There are 728 now: 437 sounds and 291 for the effects.
+- **226 more presets:** There are 742 now: 437 sounds and 305 for the effects.
 - **[KIND and favorites](docs/04-navigation.md#sound--sample):** In a list of presets, B2 shows one kind at a time. SHIFT and a push stars the one you're on.
 - **[Hear a sample first](docs/04-navigation.md#browse--sample-select):** Stop on a file and it plays, in time with the song. Push to load it.
 - **New files for the card:** Drum loops, blips, wavetables and tunings, in the second download.
@@ -72,6 +72,7 @@ It's easier to get around, and there's a lot more to play. Some shortcuts have b
 **Effects**
 
 - **[ANALOG and SPRING](docs/04-navigation.md#effects--knob-fx):** A delay that darkens and bends like an old pedal, and the spring reverb from a guitar amp.
+- **[MINTY](docs/04-navigation.md#minty):** A compressor and an EQ that listen to each other, from my patch for the Polyend Endless. Play harder and the EQ opens up. It can even things out, clamp down, or sag like a tired amp.
 - **[26 more chains](docs/04-navigation.md#effects--knob-fx):** 38 in all. Ten are built round ANALOG and SPRING.
 - **[Five more PAD FX sets](docs/04-navigation.md#perform--pad-fx):** FILTERS, BUILD UPS, HEAVY, WIDE and ROBOTS.
 - **[The slider as a modulator](docs/04-navigation.md#modulators):** Tie several settings to the slider, then hold SHIFT and slide to move them all together.

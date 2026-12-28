@@ -335,7 +335,7 @@ ERASE is the button in the bottom left corner. The buttons above the screen are 
 
 **Chains.** On the engine's own place, the first one, B3 is CHAINS: whole sets of effects that already work together, played to you as you turn. (On + ADD, it's SHIFT and B3.) They replace what's there, and SHIFT and − brings that back. **SAVE THIS CHAIN**, the first line, keeps yours for any track and any project. It's a small text file, `MAGPIE/presets/NAME.chain`, so you can give it to someone else.
 
-There are about forty. These ten are built round the two newest effects, ANALOG and SPRING:
+There are about forty. These ten are built round ANALOG and SPRING:
 
 | Chain | What it's like |
 | --- | --- |
@@ -349,7 +349,9 @@ There are about forty. These ten are built round the two newest effects, ANALOG 
 | WORN DUB | The same idea on a tape that's nearly finished |
 | HAUNTED HALL | Springs in a very large room |
 
-**MINTY** is a compressor and an EQ that listen to each other. It started as my patch for the Polyend Endless, where it had three knobs and a footswitch. Here everything has a setting of its own:
+#### MINTY
+
+This is a compressor and an EQ that listen to each other. It started as my patch for the Polyend Endless, where it had three knobs and a footswitch. Here everything has a setting of its own:
 
 | Setting | What it does |
 | --- | --- |
@@ -363,7 +365,9 @@ There are about forty. These ten are built round the two newest effects, ANALOG 
 
 For only the EQ, turn DYNAMICS to 0, or start from the preset ONLY THE EQ. It never lets a track past −1 dB while MIX is at 100 and OUT is at 0. It plays 1.5 ms late, because it hears each hit before it lets it through, and that's how it turns down in time.
 
-**Why four?** Each effect costs processing power, and all four tracks share it. Three always felt one shy of enough, because there was never room for a reverb on the end. New tracks start with none. If you'd like some waiting for you, **NEW TRACKS** on the [TEXT AND TOUCH](#settings-pages) page does that. The list greys out anything that won't fit.
+#### Why four effects?
+
+Each effect costs processing power, and all four tracks share it. Three always felt one shy of enough, because there was never room for a reverb on the end. New tracks start with none. If you'd like some waiting for you, **NEW TRACKS** on the [TEXT AND TOUCH](#settings-pages) page does that. The list greys out anything that won't fit.
 
 You can write your own effects too ([how](15-tutorial-effect.md)). They're in the same list, marked FILE.
 
