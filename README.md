@@ -14,7 +14,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 ### v0.7.4 · December 27, 2026
 
-The shortcuts, the MENU and the settings are reorganized, and there are 212 more presets.
+It's easier to get around, and there's a lot more to play.
 
 **Getting around**
 
