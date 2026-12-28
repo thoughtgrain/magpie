@@ -102,7 +102,6 @@ site-search button { border-color: var(--sl-color-gray-4); }
 :root[data-theme='light'] .mm-dark,
 :root:not([data-theme='light']) .mm-light { display: none; }
 .mm-fig details { margin-top: 1rem; }
-.mm-fig summary { cursor: pointer; font-weight: 600; }
 
 /* ---------- recordings and videos, with their words underneath ---------- */
 .listen { margin: 1.75rem 0; padding: 1rem 0; border-block: 1px solid var(--sl-color-gray-5); }
@@ -111,8 +110,11 @@ site-search button { border-color: var(--sl-color-gray-4); }
 .watch { margin: 1.75rem 0 0.75rem; }
 .watch video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0A0A0A; }
 .words { margin: 0 0 1.75rem; border-block: 1px solid var(--sl-color-gray-5); }
-.words summary { display: flex; align-items: center; gap: 0.9rem; min-height: 3.25rem; padding: 0.6rem 0; cursor: pointer; font-weight: 600; color: var(--sl-color-white); list-style: none; }
-.words summary::-webkit-details-marker { display: none; }
-.words summary::before { content: ''; width: 18px; height: 18px; flex: none; background: linear-gradient(currentColor, currentColor) center / 18px 3px no-repeat, linear-gradient(currentColor, currentColor) center / 3px 18px no-repeat; }
-.words[open] summary::before { background: linear-gradient(currentColor, currentColor) center / 18px 3px no-repeat; }
 .words > :last-child { padding-bottom: 1.25rem; }
+
+/* ---------- folded parts: a plus to open one and a minus to close it, in place of Starlight's arrow ---------- */
+.sl-markdown-content details:not(.not-content *) { --sl-details-border-color: transparent; border: 0; padding: 0; }
+.sl-markdown-content details:not(.not-content *) > summary { display: flex; align-items: center; gap: 0.9rem; min-height: 3.25rem; margin: 0; padding: 0.6rem 0; cursor: pointer; font-weight: 600; color: var(--sl-color-white); list-style: none; }
+.sl-markdown-content details:not(.not-content *) > summary::before { content: ''; position: static; width: 18px; height: 18px; margin: 0; flex: none; transform: none; -webkit-mask: none; mask: none; background: linear-gradient(currentColor, currentColor) center / 18px 3px no-repeat, linear-gradient(currentColor, currentColor) center / 3px 18px no-repeat; }
+.sl-markdown-content details[open]:not(.not-content *) > summary::before { transform: none; background: linear-gradient(currentColor, currentColor) center / 18px 3px no-repeat; }
+.sl-markdown-content details.words { border-block: 1px solid var(--sl-color-gray-5); }
