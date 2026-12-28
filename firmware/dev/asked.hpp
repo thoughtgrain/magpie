@@ -1,4 +1,4 @@
-// A synth, effect or drum as the harness sends it: the file's name, any knobs to turn, an empty line, and the text.
+// A synth, effect or drum as Glint sends it: the file's name, any knobs to turn, an empty line, and the text.
 //
 //   tines.syn
 //   |set VOICE 40     a line of a preset, as in presets/*.preset. All of them together are one preset
@@ -39,7 +39,7 @@ struct Asked {
     if (!preset.empty()) {
       std::vector<modules::Preset> got;
       modules::Problem wrong;
-      if (!modules::parse_presets("harness", "from " + std::string(d.id()) + "\n" + preset, got, &wrong)) return wrong.text;
+      if (!modules::parse_presets("glint", "from " + std::string(d.id()) + "\n" + preset, got, &wrong)) return wrong.text;
       if (!got.empty()) dress(d, got.back());
     }
     const auto& sp = d.spec();

@@ -42,7 +42,7 @@ bool write_all(int fd, const char* b, size_t n) {
 }  // namespace
 
 bool Link::open(const std::string& path, std::function<void()> on_message, std::string* error) {
-  std::signal(SIGPIPE, SIG_IGN);  // the harness going away isn't a reason to stop
+  std::signal(SIGPIPE, SIG_IGN);  // Glint going away isn't a reason to stop
   auto fail = [&](const char* what) { *error = std::string(what) + ": " + std::strerror(errno); close(); return false; };
   sockaddr_un a;
   if (!address(path, &a)) { *error = "that path is too long for a socket: " + path; return false; }

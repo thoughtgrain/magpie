@@ -1,5 +1,5 @@
-// The dev harness's page. measure.js does the measuring, numbers.js finds the numbers in a file, worker.js plays
-// MAGPIE's sounds, and harness.py, on the same computer, has the files, the builds and the way to the unit.
+// Glint's page. measure.js does the measuring, numbers.js finds the numbers in a file, worker.js plays
+// MAGPIE's sounds, and glint.py, on the same computer, has the files, the builds and the way to the unit.
 {
 const $ = (id) => document.getElementById(id);
 const soft = Names.shown;  // names without all the capitals
@@ -8,12 +8,12 @@ const el = (tag, {raw, ...set} = {}, ...inside) => { if (!raw) for (const k of [
 const M = Measure, N = Numbers, P = Presets;
 const KEY = document.querySelector('meta[name=key]').content;
 
-/* ------------------------------------------------------------ asking the harness */
+/* ------------------------------------------------------------ asking Glint */
 
 async function ask(path, {method = 'GET', body} = {}) {
   let r;
   try { r = await fetch('/api/' + path, {method, headers: {'X-Key': KEY}, body: body === undefined || body instanceof Uint8Array || body instanceof Blob ? body : JSON.stringify(body)}); }
-  catch { throw new Error('The harness has stopped. Start it again with make harness, and reload this page.'); }
+  catch { throw new Error('Glint has stopped. Start it again with make glint, and reload this page.'); }
   if (r.headers.get('Content-Type') === 'application/octet-stream') return r.arrayBuffer();
   if (r.headers.get('Content-Type') !== 'application/json') throw new Error(await r.text());
   const got = await r.json();
@@ -188,7 +188,7 @@ async function listen() {
         }
         got = all.slice(at);
       }
-    } catch { linked = false; $('about').textContent = 'The harness has stopped. Start it again with make harness, and reload this page.'; look(); }
+    } catch { linked = false; $('about').textContent = 'Glint has stopped. Start it again with make glint, and reload this page.'; look(); }
     await new Promise((f) => setTimeout(f, 1500));
   }
 }
@@ -356,7 +356,7 @@ function draw_changes() {
   $('changed').hidden = !count;
   if (!count) $('changed').open = false;
   $('howmany').textContent = `${count} ${count === 1 ? 'change' : 'changes'}`;
-  document.title = (count ? `(${count}) ` : '') + 'Magpie dev harness';
+  document.title = (count ? `(${count}) ` : '') + 'Glint';
   document.querySelectorAll('#sounds button').forEach((b) => { const s = sounds.get(b.dataset.id), n = (s ? Math.max(moved(s).length, dirty(s) ? 1 : 0) : 0) + (banks.has(b.dataset.id) ? bank_changes(banks.get(b.dataset.id)).length : 0); b.querySelector('small').textContent = n ? `${n} changed` : ''; });
   $('changes').replaceChildren(...all.flatMap(([s, m]) => [el('h4', {textContent: s.name}), ...(m.length ? with_names(s, m).map((n) => {
     const b = el('button', {type: 'button', textContent: 'Put back', ariaLabel: `Put ${n.text} back to ${n.was}`});
@@ -644,7 +644,22 @@ $('seek').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.stopPropagation(); seek(false); $('seekit').focus(); }
   if (e.key === 'Enter') { const b = document.querySelector($('banks').hidden ? '#sounds div:not([hidden]) button:not([hidden])' : '#banks details:not([hidden]) button:not([hidden])'); if (b) { b.click(); seek(false); b.focus(); } }
 });
-addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest('input,textarea,select')) { e.preventDefault(); seek(true); } });
+addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest('input,textarea,select')) { e.preventDefault(); show_side('library', true); seek(true); } });
+
+// Either side can be put away, and stays away the next time. [ is the list of sounds, and ] is the MPC.
+const SIDES = {library: ['showlib', 'the list of sounds', '['], unit: ['showunit', 'the MPC', ']']};
+function show_side(id, on, keep_it = true) {
+  const [button, name, key] = SIDES[id], b = $(button);
+  $(id).hidden = !on; b.setAttribute('aria-expanded', on); b.title = `${on ? 'Hide' : 'Show'} ${name} (${key})`;
+  if (keep_it) try { localStorage.setItem('side-' + id, on ? 'yes' : 'no'); } catch { /* it's back the next time */ }
+}
+for (const [id, [button, , key]] of Object.entries(SIDES)) {
+  let on = true;
+  try { on = localStorage.getItem('side-' + id) !== 'no'; } catch { /* shown */ }
+  show_side(id, on, false);
+  $(button).addEventListener('click', () => show_side(id, $(id).hidden));
+  addEventListener('keydown', (e) => { if (e.key === key && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input,textarea,select')) show_side(id, $(id).hidden); });
+}
 
 async function open(id, preset = null) {
   const about = library.find((s) => s.id === id);
@@ -980,11 +995,20 @@ function draw_knobs(about, old) {
       }
       one.box.dataset.knob = id_of(k);
       drawn.all.set(id_of(k), one);
-      grids[drum && !k.own ? 1 : titles.findIndex(([most]) => k.page < most)].push(one.box);
+      const in_ = k.part === 'touch' ? 4 : drum && !k.own ? 1 : titles.findIndex(([most]) => k.page < most);
+      one.in_ = in_; one.list = !!k.names; grids[in_].push(one);
     }
     if (drum) titles[1] = [90, 'The whole kit'];
-    const used = grids.filter((g) => g.length).length;
-    $('knobs').replaceChildren(...grids.flatMap((g, i) => (g.length ? [el('div', {className: 'set'}, ...(used > 1 ? [el('h4', {textContent: titles[i][1]})] : []), el('div', {className: 'grid'}, ...g))] : [])));
+    // A group the preset has nothing in starts shut. Once you've opened or shut one, it stays that way.
+    drawn.sets = grids.map((g, i) => {
+      if (!g.length) return null;
+      const title = titles[i][1], group = drum && i === 0 ? 'drum' : title, dials = g.filter((q) => !q.list).map((q) => q.box), lists = g.filter((q) => q.list).map((q) => q.box);
+      const says = el('span', {className: 'hint'}), top = el('summary', {}, el('h4', {textContent: title}), says);
+      const d = el('details', {className: 'part', open: groups_open.get(group) ?? (i === 0 || !p || all.some((k) => drawn.all.get(id_of(k)).in_ === i && P.get(p.text, k.part, k.name) !== undefined))}, top, ...(dials.length ? [el('div', {className: 'grid'}, ...dials)] : []), ...(lists.length ? [el('div', {className: 'lists'}, ...lists)] : []));
+      top.addEventListener('click', () => groups_open.set(group, !d.open));
+      return {d, says};
+    });
+    $('knobs').replaceChildren(...drawn.sets.filter(Boolean).map((q) => q.d));
     knobs_drawn = drawn;
   }
   knobs_drawn.now = now;
@@ -999,8 +1023,14 @@ function draw_knobs(about, old) {
     one.show(k.value, was, k.text);
     one.box.classList.toggle('moved', was !== k.value);
   }
+  knobs_drawn.sets.forEach((q, i) => {
+    if (!q) return;
+    const own = [...now].filter(([id]) => knobs_drawn.all.get(id).in_ === i).map(([, k]) => k), n = p ? own.filter((k) => P.get(p.text, k.part, k.name) !== undefined).length : 0, text = !p ? '' : n ? `${n} of ${own.length} set` : 'Not in this preset';
+    if (q.says.textContent !== text) q.says.textContent = text;
+  });
 }
 let knobs_drawn = null;
+const groups_open = new Map();
 
 /* -------- onto the track, without a build */
 

@@ -1,6 +1,8 @@
-# The dev harness
+# Glint
 
-This is the page I use to work on MAGPIE with a real MPC Sample on the desk. It shows the unit's screen, lets me change the numbers inside any sound or effect while I listen, measures it against recordings of the real thing, and puts new builds on the unit.
+Glint is the page I use to work on MAGPIE with a real MPC Sample on the desk. It shows the unit's screen, lets me change the numbers inside any sound or effect while I listen, measures it against recordings of the real thing, and puts new builds on the unit.
+
+It's named for the flash of something shiny that gets a magpie's attention, because most of this work is spotting small differences in a sound.
 
 It only runs on your own computer. It isn't in a release, and it isn't on the site.
 
@@ -9,25 +11,27 @@ It only runs on your own computer. It isn't in a release, and it isn't on the si
 You need what MAGPIE is built with: Python, a C++ compiler, make, and zig (`pip install ziglang`). From `firmware/`:
 
 ```sh
-make harness
+make glint
 ```
 
 The first time takes a few minutes, because it builds a copy of MAGPIE for the page. Then your browser opens at `http://127.0.0.1:8010`. Control and C in the terminal stops it.
 
 It works out what's in the C++ code when it starts. If you change that code by hand while it's open, press **Build, and don't push**, and reload the page.
 
-To look around without a unit, run `make harness ARGS=--pretend`. That gives you a pretend MPC Sample with a working screen and buttons, and no sound of its own.
+To look around without a unit, run `make glint ARGS=--pretend`. That gives you a pretend MPC Sample with a working screen and buttons, and no sound of its own.
 
 ## Connect to the unit
 
 1. Turn on SSH on the unit. On firmware 1.4 that's Developer Mode: MIDI Config, then Dev Enhancements. On 1.3 it's the community [root SSH](https://github.com/orrpunk-art/mpc-sample-root-ssh) package.
 2. Plug the unit into your computer with a USB-C cable.
 3. In a terminal, run the SSH command that reaches it, and say yes when it asks about the key. The usual one is `ssh root@192.168.155.1`.
-4. In the harness, open **Not connected** at the top, type that same command, and press **Connect**.
+4. In Glint, open **Not connected** at the top, type that same command, and press **Connect**.
 
-The harness can't type a password for you, so the unit has to accept an SSH key. If something's in the way, the line under the command says what it is.
+Glint can't type a password for you, so the unit has to accept an SSH key. If something's in the way, the line under the command says what it is.
 
 **Save your project on the unit first.** Starting a build closes whatever is running.
+
+The two buttons at the ends of the top bar put away the list of sounds and the MPC, for when you want the room. The keys `[` and `]` do the same.
 
 ## Change a sound
 
@@ -39,7 +43,7 @@ Pick a sound on the left. The magnifying glass, or the `/` key, finds one by nam
 
 - Drag a dial to turn it. Hold Shift to go slowly, and double-click to put it back. The arrow keys work too, and you can type a number.
 - Straight up is where the number started. The blue wedge is how far you've turned it. All the way round is four times as much one way, and a quarter the other.
-- **What changes it most** is at the top. The harness finds that out by moving each number a little and listening for a difference. Numbers that do nothing right now are left out, so if LATTICE is on FM, you get the dials for FM and not the ones for PLUCK. Untick **Only what you can hear now** for the rest.
+- **What changes it most** is at the top. Glint finds that out by moving each number a little and listening for a difference. Numbers that do nothing right now are left out, so if LATTICE is on FM, you get the dials for FM and not the ones for PLUCK. Untick **Only what you can hear now** for the rest.
 
 Pick a dial and the bar above shows the line of code it's from, with its number marked, and a small copy of the waveform so you can watch it change.
 
@@ -92,7 +96,7 @@ Your numbers are now in the files, so `git diff` shows what changed, and `git ch
 
 ## The screen
 
-Once a build from the harness is running, its screen shows up on the right with all of its buttons, knobs and pads. The sound comes out of the MPC. Right-click holds a button or pad down, for things like SHIFT and a pad.
+Once a build from Glint is running, its screen shows up on the right with all of its buttons, knobs and pads. The sound comes out of the MPC. Right-click holds a button or pad down, for things like SHIFT and a pad.
 
 Below it are some numbers from the unit. **Processor** is how much of the time it has for sound it's really using. **Clicks** goes up by one each time it runs out.
 
@@ -102,7 +106,7 @@ Below it are some numbers from the unit. **Processor** is how much of the time i
 
 Import recordings of the real thing: WAV, AIFF, FLAC, MP3, OGG or M4A. The recording is the wide soft line, and MAGPIE is the thin bright one.
 
-- **For a synth,** use one note in each file, with nothing else playing. The harness works out which note it is, and you can correct it. Set **How hard** and **Held for** as near as you can to how it was played.
+- **For a synth,** use one note in each file, with nothing else playing. Glint works out which note it is, and you can correct it. Set **How hard** and **Held for** as near as you can to how it was played.
 - **For a drum,** use one hit in each file. For STRIKE, pick which drum it is.
 - **For an effect,** something has to go into it first. Pick a click, a drum hit, a plucked note or a chord, or import a dry sound of your own. Then the recording has to be the real effect with that same sound going in. The easiest way is to send your own dry sound through the real one, and import both.
 
@@ -124,7 +128,7 @@ Your recordings are kept in `dev/recordings`, and git ignores them. They're for 
 
 | File | What it does |
 | --- | --- |
-| `harness.py` | The part that runs on your computer: the files, the builds, and SSH |
+| `glint.py` | The part that runs on your computer: the files, the builds, and SSH |
 | `page/` | The page. `measure.js` compares two sounds and `numbers.js` finds the numbers in a text file |
 | `page/presets.js` | Reads a file of presets, and changes one line of it at a time |
 | `page/names.js` | Works out a name for each number |
@@ -138,6 +142,6 @@ Your recordings are kept in `dev/recordings`, and git ignores them. They're for 
 
 **What isn't covered.** SAMPLER, SLICER, LOOPER and the other engines that play your own samples are there for their presets. They don't have dials for the numbers inside them, because `tweak.py` doesn't read their code. A few parts that every engine shares, like the envelope and the pressure response, aren't either. You can still change those in the code and build.
 
-**Why the link is only in dev builds.** It lets another program press buttons and load synths. So it's compiled in by `make dev-device`, and a release doesn't have it. Even then it opens nothing on the network. The harness reaches it through the SSH connection you've already made.
+**Why the link is only in dev builds.** It lets another program press buttons and load synths. So it's compiled in by `make dev-device`, and a release doesn't have it. Even then it opens nothing on the network. Glint reaches it through the SSH connection you've already made.
 
-**Why the page has a key.** The harness can build and run programs on your computer, so another website mustn't be able to ask it to. It only answers your own computer, and only the page it opened.
+**Why the page has a key.** Glint can build and run programs on your computer, so another website mustn't be able to ask it to. It only answers your own computer, and only the page it opened.

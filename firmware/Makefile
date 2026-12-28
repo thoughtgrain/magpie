@@ -24,7 +24,7 @@ CXXFLAGS  := -std=c++20 -Isrc $(WARN)
 HOST_DBG  := -O1 -g1 -fsanitize=address,undefined -fno-omit-frame-pointer
 TESTS     := tests/main.cpp $(wildcard tests/test_*.cpp)  # one for each area; tests/rig.hpp is what they share
 
-.PHONY: harness dev-web dev-device dev-pretend test check ready walk sim guide journey touch tour device package fonts params clean web web-check
+.PHONY: glint dev-web dev-device dev-pretend test check ready walk sim guide journey touch tour device package fonts params clean web web-check
 
 # a file at a time, so `make -j` can build them side by side
 build/host/dbg/%.o: %.cpp $(HDRS)
@@ -130,10 +130,10 @@ build/web/magpie.wasm: $(WEB_SRC) $(HDRS) web/wasi_threads.hpp web/index.html we
 web-check: web
 	node web/check.js build/web
 
-# The dev harness (dev/README.md): a page on this computer that tests, builds, runs on the unit and measures synths
+# Glint (dev/README.md): a page on this computer that tests, builds, runs on the unit and measures synths
 # against recordings. None of this is in a release: the link is only compiled with MAGPIE_DEV.
-harness: dev-web
-	python3 dev/harness.py $(ARGS)
+glint: dev-web
+	python3 dev/glint.py $(ARGS)
 
 dev-web: build/dev/web/magpie.wasm
 TWEAKED := src/dsp/sources.cpp src/dsp/core_fx.cpp src/dsp/inserts.cpp

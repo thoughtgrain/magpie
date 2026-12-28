@@ -1,5 +1,5 @@
-// A pretend MPC Sample: MAGPIE with the harness's link, and no panel, screen or sound of its own. It's for trying the
-// harness, and for working on it, without a unit. `python3 dev/harness.py --pretend` runs it.
+// A pretend MPC Sample: MAGPIE with Glint's link, and no panel, screen or sound of its own. It's for trying Glint's
+// page, and for working on it, without a unit. `python3 dev/glint.py --pretend` runs it.
 #include <chrono>
 #include <condition_variable>
 #include <csignal>

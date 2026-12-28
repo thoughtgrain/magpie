@@ -44,7 +44,7 @@
 #include "hal/surface.hpp"
 #include "ui/app.hpp"
 #include "ui/screen.hpp"
-#ifdef MAGPIE_DEV  // the dev harness (dev/README.md): never in a release
+#ifdef MAGPIE_DEV  // Glint (dev/README.md): never in a release
 #include "../dev/link.hpp"
 #endif
 
@@ -268,11 +268,11 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) {
       lk.lock();
     }
   });
-  std::atomic<bool> asked{false};  // the dev harness wants something
+  std::atomic<bool> asked{false};  // Glint wants something
 #ifdef MAGPIE_DEV
   magpie::dev::Desk desk(app, engine, to_panel, "{\"unit\":true}");
   desk.late = [&] { return pcm_out ? pcm_out->xruns() : 0; };
-  if (const char* at = std::getenv("MAGPIE_LINK"); at && !desk.link.open(at, [&] { { std::lock_guard lk(inbox_m); asked = true; } inbox_cv.notify_one(); }, &err)) std::fprintf(stderr, "magpie: no link to the harness (%s)\n", err.c_str());
+  if (const char* at = std::getenv("MAGPIE_LINK"); at && !desk.link.open(at, [&] { { std::lock_guard lk(inbox_m); asked = true; } inbox_cv.notify_one(); }, &err)) std::fprintf(stderr, "magpie: no link to Glint (%s)\n", err.c_str());
 #endif
   while (!g_stop && !app.quit_requested()) {
     alive.store(now_ms());

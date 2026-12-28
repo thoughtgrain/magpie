@@ -8,7 +8,7 @@ of MAGPIE this writes the same code again with each number read from a table: 1.
 changes the table, and hears it at once. The unit's builds and releases use the real code, so nothing is slower there.
 
 It writes the code and the table into the first folder, and numbers.json, which says where every number is, into the
-second. harness.py uses `find` and `put` from here too, to show the numbers and to write new ones into the real code.
+second. glint.py uses `find` and `put` from here too, to show the numbers and to write new ones into the real code.
 """
 import hashlib
 import json

@@ -1,7 +1,7 @@
-// The dev harness's way in: MAGPIE's screen, lights and numbers out, and presses and synth files in.
+// Glint's way in: MAGPIE's screen, lights and numbers out, and presses and synth files in.
 //
 // It's only in builds made with MAGPIE_DEV (`make dev-device`), never in a release. It listens on a Unix socket, so
-// nothing is open on the network: you have to be on the unit already, and the harness gets there over SSH by running
+// nothing is open on the network: you have to be on the unit already, and Glint gets there over SSH by running
 // `magpie --link SOCKET`, which joins its own input and output to the socket.
 //
 // Each message is a letter, its length (32 bits, low byte first) and that many bytes.
@@ -31,7 +31,7 @@ class Link {
   ~Link() { close(); }
   bool open(const std::string& path, std::function<void()> on_message, std::string* error);
   void close();
-  bool joined() const { return joined_; }          // the harness is there
+  bool joined() const { return joined_; }          // Glint is there
   bool just_joined() { return fresh_.exchange(false); }
   std::vector<Message> take();                     // what's come in
   void say(char what, const std::string& body);
@@ -65,7 +65,7 @@ class Watched final : public surface::Port {
   surface::Port& p_;
 };
 
-// What the harness asks for, done on the screen's thread like any press.
+// What Glint asks for, done on the screen's thread like any press.
 class Desk {
  public:
   Desk(App& a, engine::Engine& e, Watched& w, std::string about) : app_(a), e_(e), w_(w), about_(std::move(about)) {}

@@ -1,4 +1,4 @@
-// Checks the harness's measuring against sounds whose answers are known, and that its copy of MAGPIE plays every file.
+// Checks Glint's measuring against sounds whose answers are known, and that its copy of MAGPIE plays every file.
 //   node dev/check.js      from firmware/, after make dev-web
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const here = __dirname, root = path.join(here, '..');
@@ -125,6 +125,6 @@ check(M.pitch(Float32Array.from({length: 44100}, () => Math.random() - 0.5)) ===
   near(M.noteOf(n), 12, 0.15, 'tines plays the note it was asked for');
   const a = M.measure(play(0, 0.8, 1, 2), 'synth', M.hzOf(0)), b = M.measure(play(0, 0.8, 1, 2), 'synth', M.hzOf(0));
   near(M.compare(a, b).total, 0, 0.3, 'tines against itself');
-  console.log(bad ? `${bad} wrong` : `the harness measures right: ${files} sounds play, ${numbers} numbers found, ${presets} presets read`);
+  console.log(bad ? `${bad} wrong` : `Glint measures right: ${files} sounds play, ${numbers} numbers found, ${presets} presets read`);
   process.exit(bad ? 1 : 0);
 })();

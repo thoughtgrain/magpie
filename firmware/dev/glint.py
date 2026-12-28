@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The dev harness: a page on this computer for trying MAGPIE builds on an MPC Sample, and for measuring synths
+"""Glint, the dev tool: a page on this computer for trying MAGPIE builds on an MPC Sample, and for measuring synths
 against recordings of the real thing.
 
-    make harness                  from firmware/. It builds the page's copy of MAGPIE first
-    make harness ARGS=--pretend   with a pretend MPC Sample, to see how it works without one
+    make glint                  from firmware/. It builds the page's copy of MAGPIE first
+    make glint ARGS=--pretend   with a pretend MPC Sample, to see how it works without one
 
 It only answers this computer (127.0.0.1), and only the page it opened: it can build and run programs, so nothing else
 should be able to ask. The unit is reached over SSH, through the USB cable. It needs nothing but Python and what MAGPIE
@@ -613,7 +613,7 @@ class Page(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="MAGPIE's dev harness.")
+    ap = argparse.ArgumentParser(description="Glint, for trying MAGPIE builds and shaping its sounds.")
     ap.add_argument("--port", type=int, default=8010)
     ap.add_argument("--pretend", action="store_true", help="use a pretend MPC Sample on this computer")
     ap.add_argument("--no-open", action="store_true", help="don't open the page")
@@ -624,11 +624,11 @@ def main() -> int:
     try:
         server = ThreadingHTTPServer(("127.0.0.1", a.port), Page)
     except OSError:
-        print(f"Port {a.port} is taken, maybe by another harness. Try: make harness ARGS='--port {a.port + 1}'", file=sys.stderr)
+        print(f"Port {a.port} is taken, maybe by another Glint. Try: make glint ARGS='--port {a.port + 1}'", file=sys.stderr)
         return 1
     server.daemon_threads = True
     at = f"http://127.0.0.1:{a.port}/"
-    print(f"The harness is at {at}{'  (with a pretend MPC Sample)' if a.pretend else ''}\nControl and C stops it.")
+    print(f"Glint is at {at}{'  (with a pretend MPC Sample)' if a.pretend else ''}\nControl and C stops it.")
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     if not a.no_open:
         threading.Timer(0.3, webbrowser.open, (at,)).start()

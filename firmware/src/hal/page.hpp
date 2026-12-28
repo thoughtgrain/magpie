@@ -1,5 +1,5 @@
 // What a web page that draws the panel needs: which lights are on, and the page's presses as panel events.
-// The browser version uses it, and so does the dev harness (dev/).
+// The browser version uses it, and so does Glint (dev/).
 #pragma once
 #include <cstdint>
 #include <optional>

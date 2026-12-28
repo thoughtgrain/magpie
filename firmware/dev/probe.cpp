@@ -1,4 +1,4 @@
-// What the harness's page asks of the WebAssembly build: compile this file, tell me its knobs, and play one note of it.
+// What Glint's page asks of the WebAssembly build: compile this file, tell me its knobs, and play one note of it.
 // It goes with the browser version's own code (web/web_main.cpp), in a build of its own: build/dev/web.
 //
 //   dev_text()                             where to write the file, as in asked.hpp
