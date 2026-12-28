@@ -14,7 +14,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 ### v0.7.4 · December 27, 2026
 
-It's easier to get around, and there's a lot more to play.
+It's easier to get around, and there's a lot more to play. Some shortcuts have been reworked to be more consistent.
 
 **Getting around**
 
