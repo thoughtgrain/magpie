@@ -18,8 +18,8 @@ from pathlib import Path
 
 FIRMWARE = Path(__file__).resolve().parent.parent
 SOURCES, CORE, INSERTS = "src/dsp/sources.cpp", "src/dsp/core_fx.cpp", "src/dsp/inserts.cpp"
-COMMON, EFFECTS = "src/dsp/common.hpp", "src/dsp/effects.hpp"
-FILES = (SOURCES, CORE, INSERTS, COMMON, EFFECTS)
+COMMON, EFFECTS, MINTY = "src/dsp/common.hpp", "src/dsp/effects.hpp", "src/dsp/minty.hpp"
+FILES = (SOURCES, CORE, INSERTS, COMMON, EFFECTS, MINTY)
 # Which functions make each engine's sound. Drawing it and naming its settings aren't in here.
 ENGINES = {
     "lattice": (SOURCES, ["Lattice::process", "Lattice::note_on", "Lattice::let_go", "Lattice::sustain_of"]),
@@ -29,7 +29,7 @@ ENGINES = {
     "grains": (CORE, ["Grains::process"]), "resonator": (CORE, ["Resonator::process"]),
     "drive": (CORE, ["Drive::process"]), "echo": (CORE, ["Echo::process"]),
 }
-FAMILIES = {"filter": "filter lowpass comb fold", "eq": "eq paraeq", "mod": "chorus flanger phaser wow pitch shifter", "dyn": "gate transient comp",
+FAMILIES = {"filter": "filter lowpass comb fold", "eq": "eq paraeq", "mod": "chorus flanger phaser wow pitch shifter", "dyn": "gate transient comp", "minty": "minty",
             "dirt": "crush shaper", "delay": "delay tapedly", "analog": "analog", "spring": "spring", "reverb": "room plate reverb ambient"}
 for function, ids in FAMILIES.items():
     for one in ids.split():
@@ -37,13 +37,15 @@ for function, ids in FAMILIES.items():
 
 # Parts that aren't in the engine's own function, by the struct they're in, and what to say about them.
 PARTS = {"Fdn": (COMMON, "The room itself", "ROOM, PLATE, REVERB and AMBIENT share this, so changing it changes all four"),
-         "Bucket": (EFFECTS, "The delay chip", ""), "Springs": (EFFECTS, "The springs", "")}
-USES = {"room": "Fdn", "plate": "Fdn", "reverb": "Fdn", "ambient": "Fdn", "analog": "Bucket", "spring": "Springs"}
+         "Bucket": (EFFECTS, "The delay chip", ""), "Springs": (EFFECTS, "The springs", ""),
+         "Minty": (MINTY, "MINTY", "")}
+USES = {"room": "Fdn", "plate": "Fdn", "reverb": "Fdn", "ambient": "Fdn", "analog": "Bucket", "spring": "Springs", "minty": "Minty"}
 
 # 1.3f, or a whole number from 20 up. Smaller whole numbers are nearly always counts and positions, not part of the sound
 NUMBER = re.compile(r"(?<![\w.\[\"])(?:(\d+\.\d*|\d*\.\d+)f\b|([2-9]\d|\d{3,5})(?![\w.\"]))")
 FALLBACK = re.compile(r'\b(?:PCT|V)\("[^"]*",\s*[\d.]+f?\)')  # PCT("WET", 50): only used if there's no WET knob, and there always is
-COUNTS = re.compile(r"\b(constexpr|static|init|resize|clamp|case|size_t|int|kDeep)\b(?!_cast)|[%\[]\s*\d\d")  # lines whose whole numbers are counts
+COUNTS = re.compile(r"\b(constexpr|init|resize|clamp|case|size_t|int|kDeep)\b(?!_cast)|[%\[]\s*\d\d")  # lines whose whole numbers are counts
+FIXED = re.compile(r"\bconstexpr\b|\bstatic\b(?! \w+ \w+\()")  # a table that never changes. A static function is as good as any other
 TITLES = {"process": "The sound", "note_on": "When a note starts", "let_go": "When a note ends", "sustain_of": "How loud it holds", "voice_sample": "The drums", "fix": "What the knobs come to"}
 
 
@@ -97,10 +99,15 @@ def find(texts: dict[str, str] | None = None) -> dict:
                 sections.append({"title": title if len(title) < 32 else "And then", "about": about.strip() if len(title) < 32 else case[1], "rows": []})
             elif branch:
                 sections.append({"title": ", ".join(names.get(i, (i, ""))[0] for i in re.findall(r'id == "(\w+)"', line)), "about": _about(line), "rows": []})
+            heading = re.match(r"\s*// ---- ([^:]+)(?:: (.+))?", line)  # a long part can say where it changes subject
+            if heading and function in PARTS:
+                sections.append({"title": heading[1].strip(), "about": heading[2] or "", "rows": []})
+                waiting = []
+                continue
             if line.strip().startswith("//"):
                 waiting.append(line.strip()[2:].strip())
                 continue
-            numbers = [] if re.search(r"\b(constexpr|static)\b(?!_cast)", code) else [m for m in NUMBER.finditer(FALLBACK.sub(lambda q: " " * len(q[0]), code)) if (float(m[1]) != 0 if m[1] else not COUNTS.search(code))]
+            numbers = [] if FIXED.search(code) else [m for m in NUMBER.finditer(FALLBACK.sub(lambda q: " " * len(q[0]), code)) if (float(m[1]) != 0 if m[1] else not COUNTS.search(code))]
             if numbers:
                 indent, row = len(line) - len(line.lstrip()), []
                 for m in numbers:
@@ -110,7 +117,7 @@ def find(texts: dict[str, str] | None = None) -> dict:
             waiting = []
         sections_of[file, function] = [s for s in sections if s["rows"]]
     shape = hashlib.sha256(repr([(f, NUMBER.sub("#", t)) for f, t in sorted(texts.items())]).encode()).hexdigest()[:16]
-    engines = [{"id": i, "name": names[i][0], "kind": "synth" if names[i][1] == "Source" else "effect", "file": f, "sections": [s for fn in fns for s in sections_of[f, fn]] + (sections_of[PARTS[USES[i]][0], USES[i]] if i in USES else [])} for i, (f, fns) in ENGINES.items()]
+    engines = [{"id": i, "name": names[i][0], "kind": "synth" if names[i][1] == "Source" else "effect", "file": PARTS[USES[i]][0] if i in USES and not any(sections_of[f, fn] for fn in fns) else f, "sections": [s for fn in fns for s in sections_of[f, fn]] + (sections_of[PARTS[USES[i]][0], USES[i]] if i in USES else [])} for i, (f, fns) in ENGINES.items()]
     return {"shape": shape, "count": len(places), "engines": engines, "places": places}
 
 
