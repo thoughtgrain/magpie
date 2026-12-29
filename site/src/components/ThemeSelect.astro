@@ -1,6 +1,6 @@
 ---
-// Replaces Starlight's auto/dark/light menu with the walkthrough site's
-// circle toggle: soft dark by default, light when pressed. The choice is saved
+// Replaces Starlight's auto/dark/light menu with the homepage's
+// toggle: soft dark by default, light when pressed. The choice is saved
 // under the same "starlight-theme" key the landing page reads.
 ---
 <magpie-theme-toggle>
@@ -30,10 +30,10 @@
 
 <style>
 	.magpie-theme {
-		width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 2px solid var(--sl-color-white);
+		width: 3rem; height: 3rem; border: 0;
 		background: transparent; color: var(--sl-color-white); cursor: pointer;
 		display: inline-flex; align-items: center; justify-content: center;
 	}
-	.magpie-theme svg { width: 1.15rem; height: 1.15rem; }
+	.magpie-theme svg { width: 1.5rem; height: 1.5rem; }
 	.magpie-theme:hover { background: var(--sl-color-gray-6); }
 </style>

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "core/params.hpp"
+#include "dsp/minty.hpp"
 #include "ui/palette.hpp"
 #include "ui/text.hpp"
 
@@ -401,6 +402,32 @@ void transient(Pic& p) {  // TRANSIENT: one drum hit before (filled) and after t
   label(p.c, p.r.x, p.r.y, "HIT", P::kDim);
 }
 
+void minty(Pic& p) {  // MINTY: how far it's turning down, with the sound riding it, and the EQ: where the knob is, and where a loud note has pushed it
+  const float dyn = p.k("DYNAMICS", 35) / 100.0f, eq = p.k("EQ", 0) / 100.0f, th = dsp::Minty::threshold(p.k("SENSE", 50) / 100.0f, p.ki("INPUT") == 1);
+  const Rect g{p.r.x, p.r.y, p.r.h, p.r.h};
+  outline(p.c, g, P::kFaint);
+  line(p.c, g.x, g.y + g.h - 1, g.x + g.w - 1, g.y, P::kFaint);  // 1:1
+  auto px = [&](float d) { return g.x + static_cast<int>((std::clamp(d, -60.0f, 0.0f) + 60) / 60 * static_cast<float>(g.w - 1)); };
+  auto py = [&](float d) { return g.y + g.h - 1 - static_cast<int>((std::clamp(d, -60.0f, 0.0f) + 60) / 60 * static_cast<float>(g.h - 1)); };
+  trace(p.c, g, [&](int i) { const float in = -60.0f + 60.0f * static_cast<float>(i) / static_cast<float>(g.w - 1); return static_cast<float>(py(in - dsp::Minty::steady(in - th, dyn))); }, P::kInk);
+  dotted_v(p.c, px(th), g.y, g.y + g.h - 1, P::kDim);
+  const float lvl = p.v.mark[5], down = p.v.mark[1];
+  if (lvl > -60) dot(p.c, px(lvl), py(lvl - down), 3, P::kInk);  // it wobbles when the gain does
+  const Rect h{g.x + g.w + 12, p.r.y + 16, p.r.w - g.w - 12, p.r.h - 16};
+  const Pic side{p.c, p.v, h, p.sp};
+  auto curve = [&](float open) {
+    return [&side, open, eq](int i) {
+      const float f = side.hz_at(i);
+      return side.ydb(db(svf_mag(0, f / dsp::Minty::cut_top(eq, open), 0.8f)) + db(svf_mag(2, f / dsp::Minty::cut_low(eq, open), 0.8f)), -30, 6);
+    };
+  };
+  hline(p.c, h.x, h.x + h.w - 1, static_cast<int>(side.ydb(0, -30, 6)), P::kFaint);
+  trace(p.c, h, curve(0), P::kDim);
+  trace(p.c, h, curve(p.v.mark[4]), P::kInk);
+  char b[24];
+  std::snprintf(b, sizeof b, "GR %.1f dB", static_cast<double>(std::max(0.0f, down)));
+  label(p.c, h.x, p.r.y - 2, b, P::kInk);
+}
 void comp(Pic& p) {  // COMP: the transfer curve with the signal riding it, and the gain reduction over time
   static constexpr float kRatios[5] = {1.5f, 2, 4, 8, 20};
   const float th = p.k("THRESH", -18), ratio = kRatios[std::clamp(p.ki("RATIO", 2), 0, 4)], knee = p.k("KNEE", 6);
@@ -856,7 +883,7 @@ bool insert(Canvas& c, const Visual& v, Rect area) {
       {"filter", filter}, {"lowpass", lowpass}, {"comb", comb}, {"fold", fold},
       {"eq", eq3}, {"paraeq", paraeq},
       {"chorus", chorus}, {"flanger", flanger}, {"phaser", phaser}, {"wow", wow}, {"pitch", pitch}, {"shifter", shifter},
-      {"gate", gate}, {"transient", transient}, {"comp", comp},
+      {"gate", gate}, {"transient", transient}, {"comp", comp}, {"minty", minty},
       {"crush", crush}, {"shaper", shaper},
       {"delay", delay}, {"tapedly", tapedly}, {"analog", analog},
       {"room", room}, {"plate", plate}, {"reverb", reverb}, {"spring", spring}, {"ambient", ambient},

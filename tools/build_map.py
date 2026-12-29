@@ -292,6 +292,9 @@ EFFECTS = [
     fx("comp", "COMP", "Dynamics", "Compressor with a sidechain from any track.", 1, "comp",
        [("THRESH", "-18", .5), ("RATIO", "4:1", .4), ("ATTACK", "10", .2), ("RELEASE", "120", .3)],
        [("KNEE", "6", .3), ("MAKEUP", "+3", .55), ("SIDECH", "OFF", 0), ("MIX", "100", 1)]),
+    fx("minty", "MINTY", "Dynamics", "Compressor and EQ in one: it evens out, clamps down or sags, and the EQ opens up when you play harder.", 2, "comp",
+       [("SENSE", "50", .5), ("DYNAMICS", "35", .35), ("EQ", "0", .5), ("MODE", "STABLE", 0)],
+       [("SWELL", "OFF", 0), ("MIX", "100", 1), ("INPUT", "SYNTH", 0), ("OUT", "0.0", .5)]),
     # dirt
     fx("crush", "CRUSH", "Dirt", "Bit and rate reduction, dropouts, and a freeze buffer.", 1, "crush",
        [("BITS", "8", .5), ("RATE", "11k", .5), ("DROPOUT", "0", 0), ("FREEZE", "OFF", 0)],

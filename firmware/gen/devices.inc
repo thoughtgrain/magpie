@@ -503,6 +503,18 @@ inline constexpr ParamSpec kParams_comp[] = {
   {"SIDECH", Unit::Enum, 0, 4, 0, kEnum37, 5, 6},
   {"MIX", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
 };
+inline constexpr const char* kEnum38[] = {"STABLE", "WOBBLE", "TWITCHY", "DUSTY"};
+inline constexpr const char* kEnum39[] = {"SYNTH", "GUITAR"};
+inline constexpr ParamSpec kParams_minty[] = {
+  {"SENSE", Unit::Pct, 0.0f, 100.0f, 50.0f, nullptr, 0, 0},
+  {"DYNAMICS", Unit::Pct, 0.0f, 100.0f, 35.0f, nullptr, 0, 1},
+  {"EQ", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 2},
+  {"MODE", Unit::Enum, 0, 3, 0, kEnum38, 4, 3},
+  {"SWELL", Unit::Enum, 0, 1, 0, kEnum3, 2, 4},
+  {"MIX", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 5},
+  {"INPUT", Unit::Enum, 0, 1, 0, kEnum39, 2, 6},
+  {"OUT", Unit::Db, -24.0f, 12.0f, 0.0f, nullptr, 0, 7},
+};
 inline constexpr ParamSpec kParams_crush[] = {
   {"BITS", Unit::Int, 1.0f, 16.0f, 8.0f, nullptr, 0, 0},
   {"RATE", Unit::Hz, 1000.0f, 44100.0f, 11000.0f, nullptr, 0, 1},
@@ -512,10 +524,10 @@ inline constexpr ParamSpec kParams_crush[] = {
   {"NOISE", Unit::Pct, 0.0f, 100.0f, 0.0f, nullptr, 0, 5},
   {"WET", Unit::Pct, 0.0f, 100.0f, 100.0f, nullptr, 0, 7},
 };
-inline constexpr const char* kEnum38[] = {"TANH", "CLIP", "FOLD", "SINE"};
+inline constexpr const char* kEnum40[] = {"TANH", "CLIP", "FOLD", "SINE"};
 inline constexpr ParamSpec kParams_shaper[] = {
   {"DRIVE", Unit::Pct, 0.0f, 100.0f, 40.0f, nullptr, 0, 0},
-  {"SHAPE", Unit::Enum, 0, 3, 0, kEnum38, 4, 1},
+  {"SHAPE", Unit::Enum, 0, 3, 0, kEnum40, 4, 1},
   {"BIAS", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 2},
   {"TONE", Unit::Bip, -100.0f, 100.0f, 0.0f, nullptr, 0, 3},
   {"LOW CUT", Unit::Hz, 20.0f, 1000.0f, 40.0f, nullptr, 0, 4},
@@ -633,6 +645,7 @@ inline constexpr DeviceSpec kDevices[] = {
   {"gate", "GATE", DeviceKind::Insert, 1, 1, kParams_gate, 7, {"\u2014", "\u2014", "\u2014", "\u2014"}, "gate"},
   {"transient", "TRANSIENT", DeviceKind::Insert, 1, 1, kParams_transient, 4, {"\u2014", "\u2014", "\u2014", "\u2014"}, "gate"},
   {"comp", "COMP", DeviceKind::Insert, 1, 1, kParams_comp, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "comp"},
+  {"minty", "MINTY", DeviceKind::Insert, 2, 1, kParams_minty, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "comp"},
   {"crush", "CRUSH", DeviceKind::Insert, 1, 1, kParams_crush, 7, {"\u2014", "\u2014", "\u2014", "\u2014"}, "crush"},
   {"shaper", "SHAPER", DeviceKind::Insert, 1, 1, kParams_shaper, 7, {"\u2014", "\u2014", "\u2014", "\u2014"}, "curve"},
   {"delay", "DELAY", DeviceKind::Insert, 1, 1, kParams_delay, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
@@ -644,7 +657,7 @@ inline constexpr DeviceSpec kDevices[] = {
   {"spring", "SPRING", DeviceKind::Insert, 2, 1, kParams_spring, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
   {"ambient", "AMBIENT", DeviceKind::Insert, 3, 1, kParams_ambient, 8, {"\u2014", "\u2014", "\u2014", "\u2014"}, "decay"},
 };
-inline constexpr int kDeviceCount = 42;
+inline constexpr int kDeviceCount = 43;
 inline constexpr const char* kDefaultSources[4] = {"strike", "empty", "empty", "empty"};
 inline constexpr const char* kClassicEffects[] = {"grains", "resonator", "drive", "echo"};
 inline constexpr int kLaneMax = 7;

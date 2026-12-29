@@ -1,4 +1,5 @@
 // Effects, chains, pad sets, and the mix they all go into.
+#include "dsp/minty.hpp"
 #include "rig.hpp"
 
 TEST(add_after) {
@@ -132,12 +133,46 @@ TEST(fx_presets) {
       CHECK(ok);
     }
   }
-  CHECK(effects == 30);
+  CHECK(effects == 31);
   Rig r; r.app.start(); r.send(tap(Button::KnobFx)); r.send({0xB0, 100, 1}, 100); auto m = r.app.model(); const int at = r.app.pos(); CHECK(at > 0 && m.b[2] == "TURN ON");
   const auto s3 = join({down(Button::Shift), tap(Button::B3), up(Button::Shift)});
   r.send(s3); m = r.app.model(); CHECK(m.vis == screen::Model::Vis::List && m.items[0] == "SAVE THIS EFFECT" && m.items.size() > 5);
   r.send({0xB0, 100, 1}); CHECK(!r.e.track(0).bypass[static_cast<size_t>(at)]); r.send(tap(Button::B1)); CHECK(r.e.track(0).bypass[static_cast<size_t>(at)]);  // heard, and off again
   r.send(s3); r.send({0xB0, 100, 1}); r.send(tap(Button::EncoderPush)); CHECK(!r.e.track(0).bypass[static_cast<size_t>(at)] && r.app.model().b[2] == "TURN OFF");
+}
+
+// MINTY does what it did on the pedal: the slopes are the ones measured there (minty/README.md in thoughtgrain/endless).
+TEST(minty) {
+  using dsp::Minty;
+  struct Heard { double level = 0, left = 0; float top = 0; bool fine = true; };
+  // A tone at HZ and DB through it, and how loud it is once it has settled.
+  const auto tone = [](Minty& m, const Minty::Set& s, float hz, float db, float seconds, float from) {
+    Heard h; const float a = std::pow(10.0f, db / 20); int count = 0, at = 0;
+    std::array<float, dsp::kBlock> l{}, r{};
+    while (static_cast<float>(at) < seconds * dsp::kSr) {
+      for (size_t i = 0; i < l.size(); ++i) l[i] = r[i] = a * std::sin(dsp::kTwoPi * std::fmod(static_cast<float>(at + static_cast<int>(i)) * hz / dsp::kSr, 1.0f));
+      m.process(l.data(), r.data(), dsp::kBlock, s); at += dsp::kBlock;
+      for (float x : l) { h.fine &= std::isfinite(x); h.top = std::max(h.top, std::fabs(x)); if (static_cast<float>(at) > from * dsp::kSr) { h.level += static_cast<double>(x * x); ++count; } }
+    }
+    h.level = 10 * std::log10(std::max(1e-12, h.level / std::max(1, count)) * 2);
+    return h;
+  };
+  Minty::Set flat{0.5f, 0, 0, Minty::kStable, false, false, 1, 1};
+  { Minty m; const auto h = tone(m, flat, 1000, -12, 1, 0.5f); CHECK(std::fabs(h.level + 12) < 0.2); }  // DYNAMICS at 0 and EQ at 0: nothing
+  const auto slope = [&](float dynamics) { auto s = flat; s.dynamics = dynamics; Minty a, b; return (tone(b, s, 1000, -10, 4, 3).level - tone(a, s, 1000, -16, 4, 3).level) / 6; };
+  const double half = slope(0.25f), noon = slope(0.5f), sag = slope(0.95f);
+  std::printf("minty: slope %.2f at 25, %.2f at 50, %.2f at 95\n", half, noon, sag);
+  CHECK(std::fabs(half - 0.5) < 0.05 && noon > 0 && noon < 0.12 && sag < -0.3);
+  { auto s = flat; s.eq = -0.8f; Minty q, d; const double quiet = tone(q, s, 4000, -50, 2, 1).level + 50, hard = tone(d, s, 4000, -10, 2, 1).level + 10; CHECK(quiet < -15 && hard > quiet + 10); }  // dark, and a loud note opens it
+  { auto s = flat; s.eq = 0.8f; Minty q; CHECK(tone(q, s, 80, -50, 2, 1).level + 50 < -20); }  // thin
+  { auto s = flat; s.swell = true; Minty m; tone(m, s, 1000, -80, 1.5f, 1); const auto early = tone(m, s, 1000, -10, 0.1f, 0.05f), late = tone(m, s, 1000, -10, 1, 0.8f); CHECK(early.level < late.level - 12 && late.level > -11); }
+  { auto s = flat; s.dynamics = 1; s.mix = 0; Minty m; CHECK(std::fabs(tone(m, s, 9000, -12, 1, 0.5f).level + 12) < 0.05); }  // MIX at 0 is the sound as it came
+  { auto s = flat; s.mix = 0.5f; Minty m; CHECK(std::fabs(tone(m, s, 9000, -12, 1, 0.5f).level + 12) < 0.3); }              // and halfway the two are in step
+  for (int mode = 0; mode < 4; ++mode) for (float dynamics : {0.0f, 0.5f, 1.0f}) for (bool guitar : {false, true}) {  // far too loud, then nothing
+    auto s = flat; s.mode = mode; s.dynamics = dynamics; s.sense = 1; s.guitar = guitar; s.swell = mode == 2; Minty m;
+    const auto h = tone(m, s, 41, 12, 1, 0.5f), after = tone(m, s, 41, -200, 3, 2.5f); CHECK(h.fine && h.top <= 0.981f && after.fine && after.level < -80);
+  }
+  Minty m; std::array<float, dsp::kBlock> l{}, r{}; l[3] = NAN; r[9] = INFINITY; m.process(l.data(), r.data(), dsp::kBlock, flat); CHECK(std::isfinite(l[100]) && tone(m, flat, 1000, -12, 1, 0.5f).fine);
 }
 
 // Effects as they are since 0.6.2: none to begin with, three at most, and the PAD FX pads bring their own.

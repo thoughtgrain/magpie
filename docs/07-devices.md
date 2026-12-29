@@ -251,6 +251,7 @@ A track can have up to four, in any order. Effects written as `.efx` files join 
 | [GATE](#gate) | Dynamics | Rhythmic gate: chops the sound with a pattern you draw, synced to tempo. |
 | [TRANSIENT](#transient) | Dynamics | Transient shaper: more or less attack and sustain. |
 | [COMP](#comp) | Dynamics | Compressor with a sidechain from any track. |
+| [MINTY](#minty) | Dynamics | Compressor and EQ in one: it evens out, clamps down or sags, and the EQ opens up when you play harder. |
 | [CRUSH](#crush) | Dirt | Bit and rate reduction, dropouts, and a freeze buffer. |
 | [SHAPER](#shaper) | Dirt | Waveshaping distortion with selectable curves. |
 | [DELAY](#delay) | Delay | Clean stereo delay. |
@@ -403,6 +404,15 @@ Compressor with a sidechain from any track.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | THRESH `-18` | RATIO `4:1` | ATTACK `10` | RELEASE `120` | KNEE `6` | MAKEUP `+3` |
 | 2 | SIDECH `OFF` | MIX `100` |  |  |  |  |
+
+#### MINTY
+
+Compressor and EQ in one: it evens out, clamps down or sags, and the EQ opens up when you play harder.
+
+| Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | SENSE `50` | DYNAMICS `35` | EQ `0` | MODE `STABLE` | SWELL `OFF` | MIX `100` |
+| 2 | INPUT `SYNTH` | OUT `0.0` |  |  |  |  |
 
 ### Dirt
 
