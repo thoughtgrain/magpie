@@ -18,15 +18,17 @@ Every screen has the same five parts, from top to bottom. Once you've read one, 
 
 ## One ink, on purpose
 
-The panel can show color. MAGPIE draws in one dark ink on a pale green-gray, like an LCD, and leaves color to the pads. Magpie on the iPhone uses the same two colors, so the two look like they belong together.
+The panel can show color. MAGPIE draws in one ink on one background, like an LCD, and leaves color to the pads. Magpie on the iPhone uses the same two colors, so the two look like they belong together.
+
+**SCREEN: DARK or PALE** picks which way around they go. It's in the MENU, under TEXT AND TOUCH. It starts on DARK, pale ink on a dark screen, because that's less glare in a dim room. PALE is better in daylight. Your choice is saved with the other settings, and the picture at startup follows it.
 
 With one ink, nothing on the screen can depend on color, or on telling one gray from another. Every dot is either ink or it isn't. Where I used to use a gray, there's a pattern of dots instead:
 
 | Name | What it looks like | Used for |
 | --- | --- | --- |
 | Background | `#BFCAB4` | Everything |
-| Ink | `#161F19`, solid | All the text, and whatever you're on now. 9.9:1 against the background |
-| Dim | The ink, four dots in five | A shape that's there but isn't the one you're on: another drum's steps, another track's fader |
+| Ink | Solid: `#BFCAB4` on `#161F19`, or the other way around in PALE | All the text, and whatever you're on now. 9.9:1 against the background |
+| Dim | Half the dots in DARK, four in five in PALE | A shape that's there but isn't the one you're on: another drum's steps, another track's fader |
 | Faint | The ink, one dot in eight | The area under a curve. Never the only sign of anything |
 | Rule | The ink, two dots and a gap | The edge of something empty |
 
@@ -35,6 +37,8 @@ All text is solid ink, at 9.9:1. The strictest level in WCAG (AAA) asks for 7:1.
 **Recording is a filled circle and the word REC**, in the top right corner. The button lights up red too, so there are three signs and only one of them is a color.
 
 The patterns are fixed to the screen, not to the shape, so a moving fader doesn't shimmer. They're in `firmware/src/ui/palette.hpp`, and a test checks that no screen ever draws a third color.
+
+Every screen is drawn in the PALE colors, and DARK trades the two in the finished picture. I did it there so no screen has to know about it, and one can't be right in PALE and wrong in DARK. Dim is the one thing that isn't a straight swap. Light dots on a dark screen look bigger than they are, so with four in five, every fader looked as bright as the one you're on.
 
 ## Type
 

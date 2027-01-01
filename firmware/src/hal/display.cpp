@@ -64,6 +64,11 @@ void Canvas::blend(int x, int y, uint32_t rgb, uint8_t a) {
   mark({x, y, 1, 1});
 }
 
+void Canvas::flip() {
+  for (uint32_t& p : px_) p = p == palette::kInk ? palette::kBg : p == palette::kBg ? palette::kInk : p;
+  mark({0, 0, kWidth, kHeight});
+}
+
 Rect diff(const Canvas& a, const Canvas& b) {
   int x0 = kWidth, y0 = kHeight, x1 = -1, y1 = -1;
   for (int y = 0; y < kHeight; ++y) {
