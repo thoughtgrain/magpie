@@ -22,8 +22,8 @@ Nothing here is a special mode for some people. Large text helps on a dark stage
 
 ## Color independence
 
-- **The screen is black and white**, so nothing on it can depend on color. Red shows only while you're recording, and the word REC is always beside it.
-- **Every track has a shape as well as a color:** triangle △, square □, hexagon ⬡ and circle ○.
+- **The screen has one ink**, so nothing on it can depend on color or on a shade of gray. All its text is 9.9:1. Recording is a filled circle and the word REC.
+- **Every track has a number as well as a color,** 1 to 4, and the number is what the screen uses.
 - **Pads show what they're doing by brightness**, not color. The four track colors are ones that stay distinct for most kinds of color blindness.
 
 ## Motor

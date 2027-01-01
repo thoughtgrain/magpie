@@ -44,6 +44,6 @@ The script checks that every page row has 4 slots and every screen label fits in
 ## Conventions
 
 - **Pad numbering** follows the MPC: pad 1 bottom-left, pad 16 top-right. Grids list the top row first.
-- **Tracks** are identified by the S-4's action shapes: △ 1, □ 2, ⬡ 3, ○ 4. Pads light in matching colors; the screen shows only the shape.
+- **Tracks** go by number, 1 to 4. Each has a pad color, and the screen shows only the number.
 - **Labels** in capitals (SAMPLE, PAD FX, B1) are printed on the MPC Sample, taken from Akai's MPC Sample guide.
 - **Screen sizes** are for the 320 × 240 panel, confirmed in [Building it](11-building.md).

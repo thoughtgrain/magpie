@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <string>
 
+#include "ui/names.hpp"
 #include "ui/palette.hpp"
 #include "ui/pictures.hpp"
 #include "ui/text.hpp"
@@ -17,7 +18,11 @@ using text::Font;
 namespace P = palette;
 
 namespace {
+// The sparse pattern is for areas: a line one dot wide would fall between its dots.
+uint32_t ruled(uint32_t rgb) { return rgb == P::kFaint ? P::kRule : rgb; }
+
 void line(Canvas& c, int x0, int y0, int x1, int y1, uint32_t rgb) {
+  rgb = ruled(rgb);
   int dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -std::abs(y1 - y0), sy = y0 < y1 ? 1 : -1, err = dx + dy;
   for (;;) {
     c.blend(x0, y0, rgb, 255);
@@ -39,47 +44,67 @@ std::string fit(const std::string& s, size_t max_chars) {
   return s.substr(0, i);
 }
 
+// A solid label with its corners taken off, like the phone's.
+void slab(Canvas& c, Rect r, uint32_t rgb = P::kInk) {
+  c.fill({r.x + 1, r.y, r.w - 2, 1}, rgb);
+  c.fill({r.x, r.y + 1, r.w, r.h - 2}, rgb);
+  c.fill({r.x + 1, r.y + r.h - 1, r.w - 2, 1}, rgb);
+}
+
+// How much, as a tube that fills up. An empty one still has its edge, so it's never mistaken for nothing there.
+void tube(Canvas& c, Rect r, float v) {
+  const int to = static_cast<int>(std::lround(std::clamp(v, 0.0f, 1.0f) * static_cast<float>(r.w)));
+  c.fill({r.x + 1, r.y, r.w - 2, 1}, P::kInk); c.fill({r.x + 1, r.y + r.h - 1, r.w - 2, 1}, P::kInk);
+  c.fill({r.x, r.y + 1, 1, r.h - 2}, P::kInk); c.fill({r.x + r.w - 1, r.y + 1, 1, r.h - 2}, P::kInk);
+  if (to > 1) c.fill({r.x + 1, r.y + 1, std::min(to, r.w - 1) - 1, r.h - 2}, P::kInk);
+}
+
+void disc(Canvas& c, int cx, int cy, int radius, uint32_t rgb) {
+  for (int y = -radius; y <= radius; ++y) {
+    const int w = static_cast<int>(std::sqrt(static_cast<float>(radius * radius - y * y) + 0.5f));
+    c.fill({cx - w, cy + y, 2 * w + 1, 1}, rgb);
+  }
+}
+
 void status(Canvas& c, const Model& m) {
-  int x = 6;
-  if (m.track >= 0 && m.track < 4) {
-    draw_shape(c, m.track, x, 5, 10, P::kInk);
-    x = text::draw(c, x + 13, 2, std::to_string(m.track + 1), P::kInk, Font::Label) + 6;
+  std::string s = m.track >= 0 && m.track < 4 ? std::to_string(m.track + 1) + " " : "";
+  if (!m.title.empty()) s += m.title;
+  else {
+    s += m.view;
+    if (!m.device.empty()) s += " · " + m.device;
+    if (!m.page.empty()) s += " " + m.page;
   }
-  std::string s = m.view;
-  if (!m.device.empty()) s += " · " + m.device;
-  if (!m.page.empty()) s += " " + m.page;
-  text::draw(c, x, 2, fit(s, 26), P::kInk, Font::Label);
-  // meter: 4 small bars at the right edge
-  int mx = display::kWidth - 6 - 4 * 5;
-  for (int i = 0; i < 4; ++i) c.fill({mx + i * 5, 6, 3, 9}, i < m.meter ? P::kInk : P::kFaint);
-  if (m.rec) {  // red is only ever recording
+  const int right = display::kWidth - 6;
+  int room = right;
+  if (m.rec) {  // a filled circle and the word. The button's light says it too
     const int w = text::width(Font::Label, "REC");
-    c.fill({mx - 6 - w - 10, 7, 6, 6}, P::kRec);
-    text::draw(c, mx - 6 - w, 2, "REC", P::kRec, Font::Label);
+    disc(c, right - w - 8, 10, 4, P::kInk);
+    text::draw(c, right - w, 2, "REC", P::kInk, Font::Label);
+    room -= w + 16;
   } else if (!m.right.empty()) {
-    std::string r = fit(m.right, 10);
-    text::draw(c, mx - 6 - text::width(Font::Label, r), 2, r, P::kInk, Font::Label);
+    const std::string r = fit(m.right, 12);
+    text::draw(c, right - text::width(Font::Label, r), 2, r, P::kInk, Font::Label);
+    room -= text::width(Font::Label, r) + 6;
   }
+  text::draw(c, 6, 2, fit(names::drums(s), static_cast<size_t>(std::max(0, room - 6) / text::cell_width(Font::Label))), P::kInk, Font::Label);
 }
 
 void b_labels(Canvas& c, const Model& m) {
   const int w = display::kWidth / 3;
   for (int i = 0; i < 3; ++i) {
-    std::string s = fit(m.b[i].empty() ? "—" : m.b[i], 12);
-    int x = i * w;
-    bool on = i == m.b_on;
-    if (on) c.fill({x + 4, kBLabelsY + 1, w - 8, 18}, P::kInk);
-    int tx = x + (w - text::width(Font::Label, s)) / 2;
-    bool nothing = s == "—";
-    text::draw(c, tx, kBLabelsY + 2, s, on ? P::kBg : (nothing ? P::kDim : P::kInk), Font::Label);
+    const std::string s = fit(m.b[i].empty() ? "—" : names::drums(m.b[i]), 14);
+    const int x = i * w;
+    const bool on = i == m.b_on;
+    if (on) slab(c, {x + 4, kBLabelsY + 1, w - 8, 17});
+    text::draw(c, x + (w - text::width(Font::Label, s)) / 2, kBLabelsY + 2, s, on ? P::kBg : P::kInk, Font::Label);
   }
-  c.fill({0, kVisualY - 1, display::kWidth, 1}, P::kFaint);
 }
 
 constexpr int kVx = 10, kVw = display::kWidth - 20;
 thread_local int kVy = kVisualY + 4, kVh = 82;  // the drawing area; shorter while the chain is above it, or a lane below
 
 void rect_outline(Canvas& c, Rect r, uint32_t rgb) {
+  rgb = ruled(rgb);
   c.fill({r.x, r.y, r.w, 1}, rgb); c.fill({r.x, r.y + r.h - 1, r.w, 1}, rgb);
   c.fill({r.x, r.y, 1, r.h}, rgb); c.fill({r.x + r.w - 1, r.y, 1, r.h}, rgb);
 }
@@ -90,6 +115,7 @@ void polyline(Canvas& c, const float* v, int n, int x, int y, int w, int h, uint
     int xx = x + (n > 1 ? i * (w - 1) / (n - 1) : 0);
     int yy = y + h - 1 - static_cast<int>(std::lround((std::clamp(v[i], lo, hi) - lo) / (hi - lo) * static_cast<float>(h - 1)));
     if (px >= 0) line(c, px, py, xx, yy, rgb);
+    if (px >= 0 && rgb == P::kInk) line(c, px, py + 1, xx, yy + 1, rgb);  // the one that matters is twice as thick
     px = xx; py = yy;
   }
 }
@@ -127,14 +153,21 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
         text::draw(c, x + 8 * (dw + 4) + 6, y + h - 13, fit(v.effect, 22), P::kDim, Font::Label);
         break;
       }
-      int cw = w / 8;
-      for (int i = 0; i < 8; ++i) {
-        int hh = static_cast<int>(v.a[static_cast<size_t>(i)] * static_cast<float>(h - 20));
-        c.fill({x + i * cw + 6, y + h - 14 - hh, cw - 12, hh}, i == v.sel ? P::kInk : P::kDim);
-        if (i == v.sel) rect_outline(c, {x + i * cw + 2, y + 2, cw - 4, h - 14}, P::kInk);
+      // The drum the knobs turn, as it moves the speaker: DECAY is how long it takes to settle, TUNE how
+      // close together its waves are, and SNAP the edge at the front.
+      const float decay = std::log(std::max(1.0f, v.mark[1])), cycles = 6.0f * std::exp2(v.mark[2] / 24.0f), snap = v.mark[3] / 100.0f;
+      const float fall = 1.6f / (0.04f + 0.55f * std::clamp((decay - std::log(10.0f)) / std::log(400.0f), 0.0f, 1.0f));
+      const int mid = y + h / 2, half = h / 2 - 2;
+      int was = mid;
+      for (int i = 0; i < w; ++i) {
+        const float u = static_cast<float>(i) / static_cast<float>(w - 1);
+        const float edge = u < 0.03f ? snap * 0.5f * (static_cast<float>((i * 7919) % 97) / 97.0f - 0.5f) : 0.0f;
+        const float at = std::exp(-u * fall) * (std::sin(dsp::kTwoPi * cycles * (u + 0.1f * (1 - std::exp(-u * 14)))) + edge);
+        const int yy = mid - static_cast<int>(std::lround(std::clamp(at, -1.0f, 1.0f) * static_cast<float>(half)));
+        c.fill({x + i, std::min(yy, mid), 1, std::abs(yy - mid) + 1}, P::kFaint);
+        if (i) { line(c, x + i - 1, was, x + i, yy, P::kInk); line(c, x + i - 1, was + 1, x + i, yy + 1, P::kInk); }
+        was = yy;
       }
-      int steps = static_cast<int>(v.b[0] * 4.0f + 0.5f);  // APX amount as a 4-step bar
-      for (int k = 0; k < 4; ++k) c.fill({x + w - 60 + k * 14, y + h - 8, 12, 6}, k < steps ? P::kInk : P::kFaint);
       break;
     }
     case K::Module: {  // a synth or effect from a file: its sound, live, and what it says about itself
@@ -193,7 +226,7 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
         const auto k = static_cast<size_t>(fi);
         const size_t k1 = std::min(k + 1, static_cast<size_t>(v.na - 1));
         const int yy = at(v.a[k] + (v.a[k1] - v.a[k]) * (fi - static_cast<float>(k)));
-        if (i % 3 == 0) c.fill({x + i, yy, 1, std::max(1, base - yy)}, P::kFaint);
+        c.fill({x + i, yy, 1, std::max(1, base - yy)}, P::kFaint);
         c.fill({x + i, yy, 1, 2}, P::kInk);
       }
       polyline(c, v.b.data(), v.nb, x, top, gw, base - top + 1, P::kDim, 0, 1);
@@ -245,6 +278,10 @@ void device_picture(Canvas& c, const dsp::Visual& v) {
       break;
     }
     case K::Tuning: {
+      if (v.flags & 1) {  // the page that shapes the wave shows the wave. The tuning has its own
+        polyline(c, v.wave.data(), static_cast<int>(v.wave.size()), x, y + 2, w, h - 5, P::kInk);
+        break;
+      }
       int base = y + h - 16;
       c.fill({x, base, w, 1}, P::kDim);
       for (int i = 0; i < v.na; ++i) {
@@ -416,24 +453,32 @@ void star(Canvas& c, int x, int y, uint32_t ink) {  // a favorite
   for (int r = 0; r < 9; ++r) for (int k = 0; k < 9; ++k) if (kStar[r][k] == '#') c.fill({x + k, y + r, 1, 1}, ink);
 }
 
+// A list has the screen to itself, unless it has settings of its own (BROWSE's HEAR, for one).
+bool list_has_settings(const Model& m) { return m.view == "BROWSE" || m.view == "PROJECT"; }
+
 void list(Canvas& c, const Model& m) {
-  const int rh = 16, rows = std::clamp((kParamsY - kVy) / rh, 1, 5);  // four with the chain above it: a fifth would be under the settings
-  int n = static_cast<int>(m.items.size());
-  int start = std::clamp(m.index - 2, 0, std::max(0, n - rows));
+  const int rh = 16, top = kVisualY + 2, rows = list_has_settings(m) ? 5 : 11;
+  const int n = static_cast<int>(m.items.size());
+  const int start = std::clamp(m.index - rows / 2, 0, std::max(0, n - rows));
   for (int k = 0; k < rows && start + k < n; ++k) {
-    int i = start + k;
-    int y = kVy + k * rh;
-    int f = i < static_cast<int>(m.flags.size()) ? m.flags[static_cast<size_t>(i)] : 0;
-    bool on = i == m.index, off = f & 2;
-    if (on) c.fill({kVx - 4, y, kVw + 8, rh}, P::kInk);
-    std::string label = fit(m.items[static_cast<size_t>(i)], 28) + ((f & 1) ? " <" : "");
+    const int i = start + k, y = top + k * rh;
+    const int f = i < static_cast<int>(m.flags.size()) ? m.flags[static_cast<size_t>(i)] : 0;
+    const bool on = i == m.index, off = f & 2;
+    if (on) slab(c, {2, y, display::kWidth - 4, rh});
+    const uint32_t ink = on ? P::kBg : P::kInk;
     const int dent = (f & 4) ? 13 : 0;
-    if (dent) star(c, kVx, y + 3, on ? P::kBg : P::kInk);
-    text::draw(c, kVx + dent, y, label, on ? P::kBg : (off ? P::kDim : P::kInk), Font::Label);
-    if (i < static_cast<int>(m.notes.size())) {
-      std::string note = fit(m.notes[static_cast<size_t>(i)], 10);
-      text::draw(c, kVx + kVw - text::width(Font::Label, note), y, note, on ? P::kBg : P::kDim, Font::Label);
-    }
+    if (dent) star(c, 6, y + 3, ink);
+    const std::string note = i < static_cast<int>(m.notes.size()) ? fit(m.notes[static_cast<size_t>(i)], 20) : "";
+    const int nw = text::width(Font::Label, note);
+    const std::string label = m.items[static_cast<size_t>(i)] + ((f & 1) ? " <" : "");
+    const int room = (display::kWidth - 12 - dent - (nw ? nw + 8 : 0)) / text::cell_width(Font::Label);
+    const int end = text::draw(c, 6 + dent, y, fit(label, static_cast<size_t>(std::max(0, room))), ink, Font::Label);
+    if (off) c.fill({6 + dent, y + 8, end - 6 - dent, 1}, ink);  // not enough DSP for this one: struck out
+    text::draw(c, display::kWidth - 6 - nw, y, note, ink, Font::Label);
+  }
+  if (n > rows) {  // how far down a long one this is
+    const int h = rows * rh, bar = std::max(8, h * rows / n);
+    c.fill({display::kWidth - 1, top + (h - bar) * start / std::max(1, n - rows), 1, bar}, P::kInk);
   }
 }
 
@@ -458,8 +503,8 @@ void cells(Canvas& c, const Model& m, int count, int per_row) {
       if (i == m.index) c.fill({r.x, r.y + ch + 3, cw, 3}, P::kInk);
       continue;
     }
-    if (st == 2) c.fill(r, P::kInk);  // playing
-    else if (st == 1 || st == 3) c.fill(r, P::kDim);
+    if (st == 2 || st == 3) c.fill(r, P::kInk);  // playing, or next
+    else if (st == 1) c.fill(r, P::kDim);
     else rect_outline(c, r, P::kFaint);
     if (st == 3) text::draw(c, r.x + (r.w - text::width(Font::Label, "NEXT")) / 2, r.y + (r.h - text::cell_height(Font::Label)) / 2, "NEXT", P::kBg, Font::Label);
     if (i == m.index) {  // the ENCODER's: a frame of its own, with a gap, so it shows on a bright one too
@@ -542,6 +587,8 @@ int step_numbers(Canvas& c, const Model& m, int cw, int y) {
   return 11;
 }
 
+std::string short_drum(const std::string& s) { const auto d = names::drums(s); return d == "SNARE" ? "SNR" : d; }  // four letters, so the steps get the room
+
 // STEP view's grid: every row of 16 at once. A mark above the selected column and
 // beside the selected row cross at the selected step; the playing step is outlined.
 // Off = faint outline, on = dim, accent = full ink, a notch = locks, a dot = locks only.
@@ -557,7 +604,7 @@ void step_grid(Canvas& c, const Model& m) {
   if (tight && m.grid_row_sel >= 0 && m.grid_row_sel < static_cast<int>(m.grid_labels.size())) {
     const int y = kVy + top + m.grid_row_sel * pitch + ch;
     c.fill({kVx - 3, y - 9, left, 10}, P::kInk);
-    text::draw(c, kVx, y - text::ascent(Font::Label), m.grid_labels[static_cast<size_t>(m.grid_row_sel)], P::kBg, Font::Label);
+    text::draw(c, kVx, y - text::ascent(Font::Label), short_drum(m.grid_labels[static_cast<size_t>(m.grid_row_sel)]), P::kBg, Font::Label);
   }
   for (int r = 0; r < rows; ++r) {
     const int y = kVy + top + r * pitch;
@@ -565,7 +612,7 @@ void step_grid(Canvas& c, const Model& m) {
     if (!m.grid_labels.empty() && r < static_cast<int>(m.grid_labels.size()) && pitch >= 14)
       text::draw(c, kVx, y + (ch - 16) / 2, m.grid_labels[static_cast<size_t>(r)], sel ? P::kInk : P::kDim, Font::Label);
     else if (tight && r < static_cast<int>(m.grid_labels.size())) {
-      if (!sel) text::draw(c, kVx, y + ch - text::ascent(Font::Label), m.grid_labels[static_cast<size_t>(r)], P::kDim, Font::Label);
+      if (!sel) text::draw(c, kVx, y + ch - text::ascent(Font::Label), short_drum(m.grid_labels[static_cast<size_t>(r)]), P::kDim, Font::Label);
     }
     else if (!m.grid_lo.empty() && ch < 24) {}  // too short for two names
     else if (!m.grid_lo.empty()) { text::draw(c, kVx, y + ch - 14, m.grid_lo, P::kDim, Font::Label); if (!m.grid_hi.empty()) text::draw(c, kVx, y - 3, m.grid_hi, P::kDim, Font::Label); }
@@ -593,6 +640,7 @@ void step_grid(Canvas& c, const Model& m) {
       if (b == 7) { rect_outline(c, cell, P::kFaint); c.fill({cell.x + 2, cell.y + 2, std::max(1, cell.w - 4), std::max(1, cell.h - 4)}, P::kFaint); if (st & 16) rect_outline(c, {cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2}, P::kInk); continue; }  // GEN's pulse
       if (b == 2 || b == 4) c.fill(cell, P::kDim);
       else if (b == 3) c.fill(cell, P::kInk);
+      else if (tight) { const int q = i % 4 ? 4 : 8; c.fill({cell.x + (cell.w - q) / 2, cell.y + cell.h / 2 - 1, q, 2}, P::kInk); }  // nothing here: a dash, longer on the beat
       else rect_outline(c, cell, P::kFaint);
       if (b == 4 && cell.h >= 5) c.fill({cell.x + cell.w - 4, cell.y + 1, 3, 2}, P::kBg);
       if (st & 32 && cell.h >= 5) c.fill({cell.x + 1, cell.y + cell.h - 3, cell.w - 2, 1}, P::kBg);  // a line along the floor: leaned on
@@ -611,7 +659,7 @@ void lane_bars(Canvas& c, const Model& m, int y, int h) {
   for (const auto& l : m.grid_labels) left = std::max(left, text::width(Font::Label, l) + 6);
   const int cw = (kVw - left) / 16;
   c.fill({0, y - 16, display::kWidth, 1}, P::kFaint);
-  text::draw(c, kVx, y - 15, fit(m.lane_label + " ON EACH STEP", 40), P::kDim, Font::Label);
+  text::draw(c, kVx, y - 15, fit(names::setting(m.lane_label) + " ON EACH STEP", 40), P::kDim, Font::Label);
   const int base = std::max(1, static_cast<int>(std::clamp(m.lane_base, 0.0f, 1.0f) * static_cast<float>(h)));
   for (size_t i = 0; i < m.lane.size() && i < 16; ++i) {
     const int x = kVx + left + static_cast<int>(i) * cw;
@@ -705,7 +753,7 @@ void bars(Canvas& c, const Model& m, int count, bool labels) {
   int bw = kVw / count;
   for (int i = 0; i < count; ++i) {
     int hh = static_cast<int>(std::clamp(m.vals[static_cast<size_t>(i)], 0.0f, 1.0f) * static_cast<float>(kVh - 22));
-    c.fill({kVx + i * bw + 6, kVy + kVh - 18 - (kVh - 22), bw - 12, kVh - 22}, P::kFaint);
+    rect_outline(c, {kVx + i * bw + 4, kVy + kVh - 20 - (kVh - 22), bw - 8, kVh - 18}, i == m.index ? P::kInk : P::kRule);
     c.fill({kVx + i * bw + 6, kVy + kVh - 18 - hh, bw - 12, hh}, i == m.index ? P::kInk : P::kDim);
     const int works = m.vis == Model::Vis::Macros && i < static_cast<int>(m.flags.size()) ? m.flags[static_cast<size_t>(i)] : 1;
     if (m.vis == Model::Vis::Macros) {  // on already: a full line on top. Not in this chain: struck out
@@ -713,6 +761,50 @@ void bars(Canvas& c, const Model& m, int count, bool labels) {
       if (works == 0) { c.fill({kVx + i * bw + 5, kVy + 4, bw - 10, kVh - 22}, P::kBg); c.fill({kVx + i * bw + 8, kVy + kVh / 2 - 8, bw - 16, 2}, P::kFaint); }
     }
     if (labels && i < static_cast<int>(m.items.size())) text::draw(c, kVx + i * bw + (m.vis == Model::Vis::Macros ? 1 : 6), kVy + kVh - 16, fit(m.items[static_cast<size_t>(i)], static_cast<size_t>(bw / 7)), i == m.index ? P::kInk : works ? P::kDim : P::kFaint, Font::Label);
+  }
+}
+
+// MIX: where each fader is, with what's coming through beside it in ten steps. The fifth is the whole mix.
+void mixer(Canvas& c, const Model& m) {
+  const int w = display::kWidth / 5, top = kVisualY + 3, h = 64;
+  for (int i = 0; i < 5; ++i) {
+    const auto k = static_cast<size_t>(i);
+    const int x = i * w + 4, bw = w - 18;
+    const bool me = i == m.index, off = m.states[k] & 1, clip = m.states[k] & 2;
+    rect_outline(c, {x, top, bw, h}, me ? P::kInk : P::kRule);
+    const int fh = static_cast<int>(std::lround(std::clamp(m.vals[k], 0.0f, 1.0f) * static_cast<float>(h - 2)));
+    if (!off) c.fill({x + 1, top + h - 1 - fh, bw - 2, fh}, me ? P::kInk : P::kDim);
+    const int steps = static_cast<int>(std::lround(std::clamp(m.vals[k + 8], 0.0f, 1.0f) * 10));
+    for (int q = 0; q < 10; ++q) {
+      const Rect seg{x + bw + 2, top + h - 5 - q * 6 - (q == 9 ? 4 : 0), 7, 4};  // the top one stands apart: it's the one that means too loud
+      if (q < steps || (q == 9 && clip)) c.fill(seg, P::kInk); else c.fill({seg.x + 1, seg.y + 2, 5, 1}, P::kInk);
+    }
+    if (k >= m.items.size()) continue;
+    const std::string name = fit(clip ? std::to_string(i + 1) + " CLIP" : m.items[k], 8);
+    if (me) slab(c, {x - 2, top + h + 3, std::max(bw + 2, text::width(Font::Label, name) + 4), 16});
+    text::draw(c, x, top + h + 3, name, me ? P::kBg : P::kInk, Font::Label);
+  }
+}
+
+// 16 LEVELS: the pads as sixteen steps up, and on a scale, the octave with its notes picked out.
+void levels(Canvas& c, const Model& m) {
+  const int base = kVisualY + 66;
+  if (m.index == 0) {
+    const int w = (display::kWidth - 8) / 13;
+    for (int i = 0; i < 13; ++i) {
+      const bool in = m.states[static_cast<size_t>(i % 12)] & 1, root = m.states[static_cast<size_t>(i % 12)] & 2;
+      const Rect key{4 + i * w, kVisualY + (in ? 3 : 15), w - 4, in ? 62 : 50};
+      if (in) c.fill(key, root ? P::kInk : P::kDim); else rect_outline(c, key, P::kRule);
+      if (in && static_cast<size_t>(i % 12) < m.items.size()) text::draw(c, key.x + 2, base + 1, m.items[static_cast<size_t>(i % 12)], P::kInk, Font::Label);
+    }
+  } else {
+    const int w = (display::kWidth - 8) / 16;
+    for (int i = 0; i < 16; ++i) {
+      const int h = 4 + 58 * (i + 1) / 16;
+      const Rect bar{4 + i * w, base - h, w - 3, h};
+      if (i == m.index_pad) c.fill(bar, P::kInk); else c.fill(bar, P::kDim);
+    }
+    if (m.items.size() > 1) { text::draw(c, 6, base + 1, m.items[0], P::kInk, Font::Label); text::draw(c, display::kWidth - 6 - text::width(Font::Label, m.items[1]), base + 1, m.items[1], P::kInk, Font::Label); }
   }
 }
 
@@ -738,7 +830,7 @@ void help(Canvas& c, const Model& m) {
     Rect r{ox + p.x, oy + p.y, p.w, p.h};
     bool hit = m.help_hit == p.id, on = active(p.id);
     if (hit) { c.fill(r, P::kInk); return; }
-    uint32_t col = on ? P::kDim : P::kFaint;
+    const uint32_t col = on ? P::kInk : P::kFaint;
     if (p.round) { draw_shape(c, 3, r.x, r.y, r.w, col); return; }
     rect_outline(c, r, col);
   };
@@ -764,7 +856,7 @@ void help(Canvas& c, const Model& m) {
 
 void visual(Canvas& c, const Model& m) {
   struct Area { int y = kVy, h = kVh; ~Area() { kVy = y; kVh = h; } } whole;  // put back when this is drawn
-  if (!m.chain.empty()) { chain(c, m); kVy = kVisualY + 23; kVh = 63; }
+  if (!m.chain.empty() && m.vis != Model::Vis::List) { chain(c, m); kVy = kVisualY + 23; kVh = 63; }
   if (!m.strip.empty()) { strip(c, m); const int by = m.grid_rows > 4 && !m.grid_labels.empty() ? 8 : 11; kVy += by; kVh -= by; }
   if (!m.lane.empty() && m.vis != Model::Vis::Values) { kVh = 38 - (kVy - whole.y); lane_bars(c, m, whole.y + 57, 26); }
   switch (m.vis) {
@@ -790,7 +882,7 @@ void visual(Canvas& c, const Model& m) {
     case Model::Vis::Press: press_curve(c, m); return;
     case Model::Vis::Values: value_bars(c, m); return;
     case Model::Vis::Arp: arp_view(c, m); return;
-    case Model::Vis::Meters: bars(c, m, 4, true); return;
+    case Model::Vis::Meters: mixer(c, m); return;
     case Model::Vis::Macros: bars(c, m, 12, true); return;
     case Model::Vis::Mod: {
       if (m.index == 4) {  // SEQ: 16 values as bars; the playing one bright, the edited one boxed
@@ -831,11 +923,12 @@ void visual(Canvas& c, const Model& m) {
       return;
     }
     case Model::Vis::Help: return;  // drawn over the parameter zone too, in render()
+    case Model::Vis::Levels: levels(c, m); return;
     case Model::Vis::Text: break;
   }
   int y = kVy + 4;
   if (!m.visual_big.empty()) {
-    text::draw(c, 10, y, fit(m.visual_big, 27), P::kInk, Font::Value);
+    text::draw(c, 10, y, fit(names::drums(m.visual_big), 27), P::kInk, Font::Value);
     y += text::cell_height(Font::Value) + 4;
   }
   for (const auto& l : m.visual_lines) {
@@ -845,43 +938,44 @@ void visual(Canvas& c, const Model& m) {
   }
 }
 
+// Six settings, three across, each column under its own knob.
 void params(Canvas& c, const Model& m) {
-  const int cw = display::kWidth / 4, rh = 45;
+  const int rh = 45;
   for (int r = 0; r < 2; ++r) {
-    int y = kParamsY + r * rh;
-    bool active = r == m.active_row;
-    for (int col = 0; col < 4; ++col) {
+    const int y = kParamsY + r * rh;
+    const bool active = r == m.active_row;
+    for (int col = 0; col < 3; ++col) {
       const Cell& cell = m.rows[r][col];
-      int x = col * cw + 4;
+      const int x = col * display::kWidth / 3 + 4, w = 98;
       if (cell.label.empty()) continue;
-      std::string lbl = fit(cell.label, 8) + (col == 3 && active ? "◎" : "");
-      if (active) c.fill({x - 2, y + 1, cw - 4, 15}, P::kInk);
-      text::draw(c, x, y, lbl, active ? P::kBg : P::kDim, Font::Label);
-      text::draw(c, x, y + 16, fit(cell.value, 6), P::kInk, Font::Value);
-      for (int k = 0, mx = x + cw - 16; k < 5; ++k) if (cell.mods >> k & 1) {  // what moves it
-        if (k < 4) draw_shape(c, k, mx, y + 4, 9, active ? P::kBg : P::kInk);
-        else c.fill({mx, y + 7, 9, 3}, active ? P::kBg : P::kInk);
+      if (active) slab(c, {x - 2, y + 1, w + 4, 15});
+      int marks = 0;
+      for (int k = 0; k < 5; ++k) marks += cell.mods >> k & 1;
+      text::draw(c, x, y, fit(names::setting(cell.label), static_cast<size_t>(14 - 2 * std::min(marks, 4))), active ? P::kBg : P::kInk, Font::Label);
+      for (int k = 4, mx = x + w - 7; k >= 0; --k) if (cell.mods >> k & 1) {  // what moves it: the modulator's number, or a line for LEAN
+        if (k < 4) text::draw(c, mx, y, std::to_string(k + 1), active ? P::kBg : P::kInk, Font::Label);
+        else c.fill({mx, y + 8, 7, 2}, active ? P::kBg : P::kInk);
         mx -= 11;
       }
-      if (cell.bar >= 0) {
-        int bw = cw - 10;
-        c.fill({x, y + 41, bw, 3}, P::kFaint);
-        c.fill({x, y + 41, static_cast<int>(std::lround(std::clamp(cell.bar, 0.0f, 1.0f) * static_cast<float>(bw))), 3}, P::kInk);
-        if (cell.knob >= 0) {  // Catch: a hollow marker where the knob is; turn it to the bar's end to catch
-          const int kx = x + static_cast<int>(std::lround(std::clamp(cell.knob, 0.0f, 1.0f) * static_cast<float>(bw - 1)));
-          c.fill({kx - 2, y + 38, 5, 1}, P::kInk); c.fill({kx - 2, y + 44, 5, 1}, P::kInk);
-          c.fill({kx - 2, y + 38, 1, 7}, P::kInk); c.fill({kx + 2, y + 38, 1, 7}, P::kInk);
-          c.fill({kx - 1, y + 39, 3, 5}, P::kBg);
-        }
+      std::string value = names::drums(cell.value);
+      if (!cell.unit.empty() && value.size() + cell.unit.size() < 9 && value != "—") value += " " + cell.unit;
+      text::draw(c, x, y + 15, fit(value, 9), P::kInk, Font::Value);
+      // a choice, like SAW or PING, has no amount to show. A dash does: it's where nothing is
+      const bool amount = !cell.unit.empty() || cell.knob >= 0 || cell.value == "—" || cell.value.find_first_of("0123456789") != std::string::npos;
+      if (cell.bar < 0 || !amount) continue;
+      tube(c, {x, y + 39, w, 5}, cell.bar);
+      if (cell.knob >= 0) {  // Catch: a hollow marker where the knob is; turn it to the bar's end to catch
+        const int kx = x + static_cast<int>(std::lround(std::clamp(cell.knob, 0.0f, 1.0f) * static_cast<float>(w - 1)));
+        c.fill({kx - 3, y + 36, 7, 10}, P::kBg);
+        rect_outline(c, {kx - 2, y + 37, 5, 8}, P::kInk);
       }
     }
   }
 }
 
 void acts(Canvas& c, const Model& m) {
-  c.fill({0, kActsY, display::kWidth, 1}, P::kFaint);
   if (!m.acts_wide.empty()) {
-    text::draw(c, 6, kActsY + 3, fit(m.acts_wide, 44), P::kDim, Font::Label);
+    text::draw(c, 6, kActsY + 2, fit(names::drums(m.acts_wide), 44), P::kInk, Font::Label);
     return;
   }
   const int w = display::kWidth / 4;
@@ -930,12 +1024,11 @@ void large_params(Canvas& c, const Model& m) {
     if (k) c.fill({0, y, display::kWidth, 1}, P::kFaint);
     if (cell.label.empty()) continue;
     text::draw_big(c, 8, y + 12, fit(cell.label, 8), P::kInk, Font::Label);
-    const std::string value = fit(cell.value, 6);
+    const std::string value = fit(names::drums(cell.value), 6);
     text::draw_big(c, display::kWidth - 8 - 2 * text::width(Font::Value, value), y + 3, value, P::kInk, Font::Value);
     if (cell.bar < 0) continue;
     const int w = display::kWidth - 16;
-    c.fill({8, y + 51, w, 5}, P::kFaint);
-    c.fill({8, y + 51, static_cast<int>(std::clamp(cell.bar, 0.0f, 1.0f) * static_cast<float>(w)), 5}, P::kInk);
+    tube(c, {8, y + 50, w, 7}, cell.bar);
     if (cell.knob >= 0) {
       const int kx = 8 + static_cast<int>(std::clamp(cell.knob, 0.0f, 1.0f) * static_cast<float>(w - 1));
       c.fill({kx - 4, y + 46, 9, 13}, P::kInk); c.fill({kx - 2, y + 48, 5, 9}, P::kBg);
@@ -998,12 +1091,13 @@ void render(Canvas& c, const Model& m) {
   else visual(c, m);
   if (goes_large(m)) {}
   else if (m.vis == Model::Vis::Help) help(c, m);
-  else params(c, m);
+  else if (m.vis != Model::Vis::List || list_has_settings(m)) params(c, m);
   if (!m.pop.empty()) popup(c, m);
   if (m.progress >= 0 && m.overlay.empty()) {
     const Rect b{30, kVisualY + 18, display::kWidth - 60, 48};
     const std::string pc = std::to_string(static_cast<int>(m.progress * 100)) + "%";
-    c.fill(b, P::kInk);
+    c.fill({b.x - 3, b.y - 3, b.w + 6, b.h + 6}, P::kBg);
+    slab(c, b);
     text::draw(c, b.x + 10, b.y + 5, m.progress_text, P::kBg, Font::Label);
     text::draw(c, b.x + b.w - 10 - text::width(Font::Label, pc), b.y + 5, pc, P::kBg, Font::Label);
     rect_outline(c, {b.x + 10, b.y + 26, b.w - 20, 12}, P::kBg);
@@ -1012,7 +1106,7 @@ void render(Canvas& c, const Model& m) {
   if (!m.overlay.empty()) {  // a message strip over the visual zone, or over its bottom edge
     // up to four lines, broken at a space, so the end of a long one is never lost
     std::vector<std::string> lines;
-    std::string rest = m.overlay;
+    std::string rest = names::drums(m.overlay);
     while (!rest.empty() && lines.size() < 4) {
       std::string l = fit(rest, 42);
       if (l.size() < rest.size() && rest[l.size()] != ' ')
@@ -1026,7 +1120,8 @@ void render(Canvas& c, const Model& m) {
     for (const auto& l : lines) w = std::max(w, text::width(Font::Label, l) + 12);
     const int h = 4 + 16 * static_cast<int>(lines.size());
     int y = m.overlay_low ? kParamsY - 2 - h : kVisualY + 40 - h / 2;
-    c.fill({(display::kWidth - w) / 2, y, w, h}, P::kInk);
+    c.fill({(display::kWidth - w) / 2 - 3, y - 3, w + 6, h + 6}, P::kBg);  // a clear edge, so it stands off whatever is behind it
+    slab(c, {(display::kWidth - w) / 2, y, w, h});
     for (const auto& l : lines) { text::draw(c, (display::kWidth - text::width(Font::Label, l)) / 2, y + 2, l, P::kBg, Font::Label); y += 16; }
   }
   acts(c, m);

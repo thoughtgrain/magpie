@@ -1,5 +1,6 @@
 // The screens and buttons: what a press does, what the screen says, and that nothing gets stuck.
 #include "rig.hpp"
+#include "ui/names.hpp"
 
 TEST(app) {
   const Classic four;
@@ -182,6 +183,28 @@ TEST(app) {
       CHECK(coloured == 0);
     }
   }
+}
+
+// One ink. Whatever a screen shows, every dot is the ink or the background: no grays, and no red for recording.
+TEST(one_ink) {
+  const Classic four;
+  Rig r;
+  display::Canvas c;
+  auto two = [&](const screen::Model& m) {
+    screen::render(c, m);
+    for (int y = 0; y < display::kHeight; ++y) for (int x = 0; x < display::kWidth; ++x) if (const uint32_t p = c.at(x, y); p != palette::kBg && p != palette::kInk) return false;
+    return true;
+  };
+  for (auto b : {Button::Sample, Button::Seq, Button::PadFx, Button::KnobFx, Button::Mute, Button::Levels16, Button::SampleRecord, Button::NoteRepeat}) {
+    r.send(tap(b));
+    auto m = r.app.model();
+    CHECK(two(m));
+    m.rec = true; m.large = true; m.overlay = "A MESSAGE THAT IS LONG ENOUGH TO GO ONTO ANOTHER LINE";
+    CHECK(two(m));
+  }
+  // the names both screens use: whole words only, and the card is still the card
+  CHECK(names::drums("STEP 5 · BD 1/4") == "STEP 5 · KICK 1/4" && names::drums("SD CARD ACCESS") == "SD CARD ACCESS" && names::drums("HH C") == "HAT" && names::drums("BD-808.WAV") == "BD-808.WAV");
+  CHECK(names::setting("FDBK") == "FEEDBACK" && names::setting("TUNE") == "TUNE");
 }
 
 TEST(temp_and_lists) {
@@ -1193,7 +1216,7 @@ TEST(reported) {
       std::string turned; for (int k = 0; k < 4; ++k) { turn(r, 1); turned += at() + " "; } CHECK(turned == (drums ? "2F 3F 3F 3F " : "2N 3F 4F 4F "));
     }
     Rig r; r.app.start(); { auto g = r.e.lock(); r.e.store_scene(1); r.e.recall_scene(0); }
-    r.send(scenes()); auto lit = [&](int cell) { auto c = std::make_unique<display::Canvas>(); auto m = r.app.model(); m.overlay.clear(); screen::render(*c, m); const int cw = (display::kWidth - 20 - 9) / 4; const int x = 10 + (cell % 4) * (cw + 3) + 1, y = 44 + (3 - cell / 4) * 21 + 1; return (c->data()[y * display::kWidth + x + 20] & 0xFF) > 0xC0; };
+    r.send(scenes()); auto lit = [&](int cell) { auto c = std::make_unique<display::Canvas>(); auto m = r.app.model(); m.overlay.clear(); screen::render(*c, m); const int cw = (display::kWidth - 20 - 9) / 4; const int x = 10 + (cell % 4) * (cw + 3) + 1, y = 44 + (3 - cell / 4) * 21 + 1; bool solid = true; for (int k = 20; k < 25; ++k) solid &= (c->data()[y * display::kWidth + x + k] & 0xFF) < 0x40; return solid; };  // solid, not dots
     CHECK(!lit(5)); { int was = -1; for (int k = 0; k < 6; ++k) { was = r.app.model().index; if (was == 5) break; turn(r, 1); } CHECK(was == 5); } CHECK(lit(5) && !lit(6) && !lit(1));
     r.send(tap(Button::Play)); r.send(pad(2)); CHECK(r.app.model().states[1] == 3);
     r.send(down(Button::Seq), 1000); r.app.tick(r.t += 300); const auto m = r.app.model(); CHECK(m.view == "GO TO A SCENE" && m.rows[0][0].label.empty()); r.send(up(Button::Seq), 500);
@@ -1220,12 +1243,11 @@ TEST(reported) {
     m = r.app.model(); CHECK(m.vis == V::List && m.items[1] != "C" && m.notes[1] == "YOURS" && !std::filesystem::exists(files::presets_dir() + "/C.preset"));
     turn(r, 1); CHECK(r.app.model().b[1] == "KIND" || r.app.model().notes[2] == "YOURS");
   }
-  {  // the last line of a list with the chain above it can be seen: the box is where the pictures end, not under the settings
+  {  // the last line of a list can be seen: it ends above the bottom line, and the chain isn't drawn over it
     Rig r; r.app.start(); r.send(tap(Button::KnobFx)); r.send(join({down(Button::Shift), tap(Button::B3), up(Button::Shift)}));
     turn(r, 40); const auto m = r.app.model(); CHECK(m.vis == V::List && !m.chain.empty() && m.index == static_cast<int>(m.items.size()) - 1);
     auto c = std::make_unique<display::Canvas>(); auto shown = m; shown.overlay.clear(); screen::render(*c, shown);
-    int lit = 0; for (int y = 63; y < 130; ++y) lit += (c->data()[y * display::kWidth + 7] & 0xFFFFFF) == (c->data()[50 * display::kWidth + 0] & 0) + 0u ? 0 : 1;
-    int rows = 0; for (int y = 63; y < 130; ++y) rows += (c->data()[static_cast<size_t>(y * display::kWidth + 312)] & 0xFF) > 0xC0; CHECK(rows == 16); (void)lit;
+    int rows = 0; for (int y = 40; y < 220; ++y) rows += (c->data()[static_cast<size_t>(y * display::kWidth + 316)] & 0xFF) < 0x40; CHECK(rows == 16);
   }
   std::filesystem::remove_all(files::projects_dir()); std::filesystem::remove_all(files::presets_dir()); std::filesystem::remove(files::samples_dir() + "/AAA.wav");
 }

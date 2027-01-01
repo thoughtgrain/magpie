@@ -8,13 +8,13 @@ There are four tracks. In each one, sound starts at an **engine** and goes throu
 
 ```mermaid
 flowchart LR
-  subgraph T1["Track △1"]
+  subgraph T1["Track 1"]
     direction LR
     M["ENGINE<br/>STREAM · LOOPER · SAMPLER · STRETCH<br/>SLICER · SHUFFLE · MOSAIC · CRUMBS<br/>STRIKE · LATTICE<br/>WAVETABLE · SWARM"] --> E["up to 4 effects<br/>in any order"] -.-> P["the PAD FX pads' own,<br/>while one is held"]
   end
-  T2["Track □2"]
-  T3["Track ⬡3"]
-  T4["Track ○4"]
+  T2["Track 2"]
+  T3["Track 3"]
+  T4["Track 4"]
   T1 --> X["MIX<br/>level · filter · pan"]
   T2 --> X
   T3 --> X
@@ -61,7 +61,7 @@ Some of the instruments are files, in the same list: an organ, a double bass, a 
 
 ## Modulation
 
-Modulators turn knobs for you. Each track has five. Four are named by shape, △ □ ⬡ ○, and each can be a wave, a random movement, the track's own loudness, an envelope, a row of steps or the fader. The fifth, LEAN, is your finger: how hard or how long you press.
+Modulators turn knobs for you. Each track has five. Four go by number, 1 to 4, and each can be a wave, a random movement, the track's own loudness, an envelope, a row of steps or the fader. The fifth, LEAN, is your finger: how hard or how long you press.
 
 Each can move up to eight settings, anywhere on the track. [Here's how](04-navigation.md#modulators).
 

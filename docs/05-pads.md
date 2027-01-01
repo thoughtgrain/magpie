@@ -22,14 +22,14 @@ The tables here have the top row first, the way it looks in front of you.
 
 Each track has a color, and a shape on the screen that says the same thing:
 
-| Track | Shape | Color |
-| --- | --- | --- |
-| 1 | △ triangle | Blue, `#56B4E9` |
-| 2 | □ square | Yellow, `#F0E442` |
-| 3 | ⬡ hexagon | Green, `#009E73` |
-| 4 | ○ circle | Reddish purple, `#CC79A7` |
+| Track | Color |
+| --- | --- |
+| 1 | Blue, `#56B4E9` |
+| 2 | Yellow, `#F0E442` |
+| 3 | Green, `#009E73` |
+| 4 | Reddish purple, `#CC79A7` |
 
-They're from the Okabe-Ito set, which was chosen to stay distinct for most kinds of color blindness. The shapes are the Torso S-4's.
+They're from the Okabe-Ito set, which was chosen to stay distinct for most kinds of color blindness.
 
 ## SOUND · SAMPLE
 
@@ -54,7 +54,7 @@ The pads keep playing the track, so you hear what you change. **Hold KNOB FX** a
 
 | | Column 1 | Column 2 | Column 3 | Column 4 |
 | --- | --- | --- | --- | --- |
-| **Top row, 13 to 16** | Modulator △ | Modulator □ | Modulator ⬡ | Modulator ○ |
+| **Top row, 13 to 16** | Modulator 1 | Modulator 2 | Modulator 3 | Modulator 4 |
 | **Bottom rows, from pad 1** | The engine | First effect | Second effect | and so on |
 
 - **Tap** one to go to it. The white pad after the last one adds another.

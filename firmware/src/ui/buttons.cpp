@@ -82,7 +82,7 @@ void App::button(Button b, bool down, int64_t now) {
       if (mod_edit_) { next_mod_page(); return; }
       mod_edit_ = true; mod_steps_ = false;
       for (auto& k : knob_) k = Pickup{};
-      static constexpr const char* kSym[] = {"△", "□", "⬡", "○", "LEAN"};
+      static constexpr const char* kSym[] = {"1", "2", "3", "4", "LEAN"};
       say(std::string("MODULATOR ") + kSym[mod_sel_] + " · ENCODER PICKS · HOLD B2, TURN A KNOB TO MAP", 1200);
       return;
     }
@@ -524,7 +524,7 @@ void App::encoder(int delta) {
     b2_used_ = true;
     mod_sel_ = (mod_sel_ + (delta > 0 ? 1 : -1) + engine::kMods) % engine::kMods;
     mod_steps_ = false;
-    static constexpr const char* kPick[] = {"△", "□", "⬡", "○", "LEAN · PRESSURE"};
+    static constexpr const char* kPick[] = {"1", "2", "3", "4", "LEAN · PRESSURE"};
     say(std::string("MAP ") + kPick[mod_sel_] + " · TURN A KNOB", 1200);
     return;
   }

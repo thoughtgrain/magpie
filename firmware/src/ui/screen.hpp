@@ -1,6 +1,7 @@
 // The MAGPIE screen: a plain description of what's on it (Model) and a
 // renderer that lays it out in the five zones from docs/06-screen.md:
 //   status 20 px · B labels 20 px · visual 90 px · parameters 90 px · actions 20 px
+// A list takes the visual and the parameters, and shows eleven lines.
 #pragma once
 #include <array>
 #include <string>
@@ -12,25 +13,27 @@
 namespace magpie::screen {
 
 struct Cell {
-  std::string label;   // at most 8 characters
+  std::string label;   // at most 8 characters. The screen writes some of them out in full (ui/names.hpp)
   std::string value;   // at most 6 characters
   float bar = -1.0f;   // 0..1, or < 0 for no bar
   int mods = 0;        // which modulators move it: bits for △ □ ⬡ ○ and LEAN
   float knob = -1.0f;  // where the physical knob sits while it hasn't caught the value yet
+  std::string unit{};  // "dB": drawn after the value when there's room, and said after it
 };
 
 struct Model {
-  int track = -1;            // 0-3 draws △ □ ⬡ ○ and the number; -1 draws nothing
+  int track = -1;            // 0-3 draws the track's number; -1 draws nothing
   std::string view;          // e.g. TRACK
   std::string device;        // e.g. GRAINS
   std::string page;          // e.g. 1/2
-  std::string right;         // e.g. DSP 71%
-  int meter = 0;             // 0-4 bars
-  bool rec = false;          // something is recording: a red REC in the status bar
+  std::string title;         // what the top line says instead, where the page has a name of its own: SOUND · VOICE 1/3
+  std::string right;         // the tempo, or what matters more here
+  int meter = 0;             // 0-4, how loud the mix is
+  bool rec = false;          // something is recording: a filled circle and REC in the status bar
   std::array<std::string, 3> b;  // what B1-B3 do now; "" or "—" for nothing
   int b_on = -1;             // which B label is inverted (the only on-state B buttons have)
   // The visual zone (90 px). One of these, chosen by vis:
-  enum class Vis { Text, Device, Lane, Scenes, Meters, Macros, Mod, Steps, Grid, Arp, List, Help, Tape, Press, Values, Song, Name } vis = Vis::Text;
+  enum class Vis { Text, Device, Lane, Scenes, Meters, Macros, Mod, Steps, Grid, Arp, List, Help, Tape, Press, Values, Song, Name, Levels } vis = Vis::Text;
   std::string visual_big;    // Text: one big line and a few small ones
   std::vector<std::string> visual_lines;
   dsp::Visual dv;            // Device: the device's picture
@@ -62,6 +65,7 @@ struct Model {
   std::vector<std::pair<int, float>> trail;
   std::string trail_lo, trail_hi;   // Scenes/Steps: 0 empty, 1 stored/on, 2 playing/playhead, 3 cued/accent
   int index = 0;             // List highlight, Steps playhead, Mod type
+  int index_pad = -1;        // Levels: the last pad played
   std::string tag;           // Scenes bank letter, Mod shape name
   std::vector<std::string> pop, pop_notes;  // HERE: a menu over the picture, its shortcuts at the right
   int pop_at = 0;

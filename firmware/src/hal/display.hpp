@@ -26,7 +26,7 @@ class Canvas {
   uint32_t* data() { return px_.data(); }
   const uint32_t* data() const { return px_.data(); }
   uint32_t at(int x, int y) const { return px_[static_cast<size_t>(y) * kWidth + x]; }
-  void fill(Rect r, uint32_t rgb);
+  void fill(Rect r, uint32_t rgb);  // rgb can be one of the dot patterns in ui/palette.hpp
   void blend(int x, int y, uint32_t rgb, uint8_t alpha);  // alpha-blend one pixel over what's there
   void mark(Rect r) { dirty_ = dirty_.empty() ? r.clipped() : dirty_.united(r.clipped()); }
   Rect take_dirty() { Rect d = dirty_; dirty_ = {}; return d; }

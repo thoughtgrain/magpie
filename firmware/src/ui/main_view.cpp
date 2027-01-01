@@ -126,6 +126,7 @@ void App::main_model(screen::Model& m) {  // engine lock held
     c.label = kLabels[i];
     c.value = !x ? percent(e_.load()) : i == 0 || (i >= 6 && i < 11) ? signed_db(*x) : i == 14 ? (*x < 0 ? "LOW " : *x > 0 ? "HIGH " : "") + std::to_string(std::abs(static_cast<int>(std::lround(*x * 100)))) : percent(*x);
     c.bar = !x ? e_.load() : main_pos(i, *x, lo, hi);
+    if (i == 0 || (i >= 6 && i < 11)) c.unit = "dB";
     cells.push_back(c);
   }
   fill_six(m, cells, 0);

@@ -1062,6 +1062,7 @@ void Strike::visual(Visual& v) const {
   for (int k = 0; k < 8; ++k) v.a[static_cast<size_t>(k)] = voices_[k].on ? 1.0f : 0.2f;
   v.b[0] = pv(sel_, apx_) / 100.0f;
   v.nb = 1;
+  v.mark[1] = pv(sel_, decay_); v.mark[2] = pv(sel_, tune_); v.mark[3] = pv(sel_, snap_);  // for the drum's own wave
   if (sampled(sel_)) {  // its shape, and where it's playing
     const auto& s = *sample_of(sel_);
     for (size_t i = 0; i < v.wave.size(); ++i) {
@@ -1421,6 +1422,16 @@ float Lattice::touch_live(float* press) const { return newest_held(voices_, pres
 
 void Lattice::visual(Visual& v) const {
   v.kind = Visual::Kind::Tuning;
+  v.params_from(*this);
+  // The shape of its wave, for the page that sets it: what each model does to a sine with TIMBRE, COLOR and MORPH
+  const float tb = value(timbre_) / 10.0f, cl = value(color_) / 100.0f, mo = value(morph_) / 100.0f, over = std::round(cl * 4.0f);
+  const int model = vi(model_);
+  for (size_t i = 0; i < v.wave.size(); ++i) {
+    const float u = static_cast<float>(i) / static_cast<float>(v.wave.size() - 1), p = u * 3.0f * kTwoPi;
+    const float y = model == 0 ? std::sin(p + tb * 4 * std::sin(p * (1 + over))) : model == 1 ? std::sin(p) + tb * 0.7f * std::sin(p * 2 + cl * 3)
+                  : model == 2 ? std::sin(p) * std::cos(p * 3 * cl) + tb * 0.5f * std::sin(p * 7) : std::exp(-std::fmod(u * 3.0f, 1.0f) * (4 - tb * 3)) * std::sin(p * (3 + over)) * 1.2f;
+    v.wave[i] = std::clamp(y * (1 - mo * 0.45f) + mo * 0.45f * std::sin(p * 3), -1.0f, 1.0f);
+  }
   const auto& t = dsp::tuning(vi(tuning_));
   v.na = std::min(t.size(), 64);
   for (int k = 0; k < v.na; ++k) v.a[static_cast<size_t>(k)] = (k == 0 ? 0.0f : t.cents[static_cast<size_t>(k - 1)]) / t.period();

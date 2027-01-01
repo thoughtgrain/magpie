@@ -1,5 +1,7 @@
 #include "ui/text.hpp"
 
+#include "ui/palette.hpp"
+
 #include <algorithm>
 #include <cstdint>
 
@@ -9,6 +11,7 @@
 namespace magpie::text {
 
 namespace {
+constexpr uint8_t kOn = 92;  // a dot is on or off: this much of it has to be letter
 struct FontData {
   int w, h, ascent, count;
   const char32_t* cps;
@@ -59,29 +62,31 @@ int width(Font f, std::string_view s) {
 }
 
 int draw(display::Canvas& c, int x, int y, std::string_view s, uint32_t rgb, Font f) {
+  rgb &= ~palette::kTone;  // letters are always solid: a pattern would eat their strokes
   const FontData d = data(f);
   for (size_t i = 0; i < s.size();) {
     int g = glyph_index(d, next(s, i));
     const uint8_t* a = d.alpha + static_cast<size_t>(g) * d.w * d.h;
     for (int gy = 0; gy < d.h; ++gy)
       for (int gx = 0; gx < d.w; ++gx)
-        if (uint8_t v = a[gy * d.w + gx]) c.blend(x + gx, y + gy, rgb, v);
+        if (a[gy * d.w + gx] >= kOn) c.blend(x + gx, y + gy, rgb, 255);
     x += d.w;
   }
   return x;
 }
 
 int draw_big(display::Canvas& c, int x, int y, std::string_view s, uint32_t rgb, Font f) {
+  rgb &= ~palette::kTone;
   const FontData d = data(f);
   for (size_t i = 0; i < s.size();) {
     const int g = glyph_index(d, next(s, i));
     const uint8_t* a = d.alpha + static_cast<size_t>(g) * d.w * d.h;
     auto at = [&](int gx, int gy) { return gx < 0 || gy < 0 || gx >= d.w || gy >= d.h ? 0 : static_cast<int>(a[gy * d.w + gx]); };
-    for (int py = 0; py < d.h * 2; ++py)  // each dot is drawn as four, blended with its neighbours so the edges stay smooth
+    for (int py = 0; py < d.h * 2; ++py)  // each dot is drawn as four, and its neighbours round off the corners
       for (int px = 0; px < d.w * 2; ++px) {
         const int gx = px / 2, gy = py / 2, nx = gx + (px & 1 ? 1 : -1), ny = gy + (py & 1 ? 1 : -1);
         const int v = (9 * at(gx, gy) + 3 * at(nx, gy) + 3 * at(gx, ny) + at(nx, ny)) / 16;
-        if (v > 8) c.blend(x + px, y + py, rgb, static_cast<uint8_t>(std::min(255, std::max(0, (v - 64) * 2))));
+        if (v >= 128) c.blend(x + px, y + py, rgb, 255);
       }
     x += d.w * 2;
   }

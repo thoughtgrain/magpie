@@ -158,13 +158,13 @@ A sound that never changes gets dull. A **modulator** is an extra hand that turn
 
 **Hold B2, the middle button above the screen, and turn K1.**
 
-![MAP △: MOD △ → RATE 100](img/start-20-map.png)
+![MAP 1: MOD 1 → RATE 100](img/start-20-map.png)
 
 You've tied a modulator to the chorus's RATE. How far you turned is how far it moves.
 
 **Let go, then tap B2.**
 
-![MOD △ WAVE: a sine wave, CHORUS RATE +100; TYPE WAVE, RATE 1/4, AMOUNT 50](img/start-21-mods.png)
+![MOD 1 WAVE: a sine wave, CHORUS RATE +100; TYPE WAVE, RATE 1/4, AMOUNT 50](img/start-21-mods.png)
 
 [Watch: Making something move by itself, 0:50](video/moving.mp4)
 
@@ -174,7 +174,7 @@ Here's the hand itself: a slow wave, in time with the song. K1 changes what kind
 
 **Press PAD BANK** for track 3. **Push the ENCODER, turn to SAMPLER, and push.**
 
-![Track 3 (⬡) SAMPLER: an empty waveform frame with PITCH, START, LENGTH](img/start-22-sampler.png)
+![Track 3 SAMPLER: an empty waveform frame with PITCH, START, LENGTH](img/start-22-sampler.png)
 
 **SAMPLE SELECT** is on the right side, just above the ENCODER. **Press it** for the files on your card. They live in `MAGPIE/samples`.
 
@@ -286,7 +286,7 @@ You don't have to come here to mute something. Hold MUTE on any screen and tap p
 
 The first line is **HELP**. **Push it, then touch anything.**
 
-![HELP on MIX: a drawing of the panel with K2 filled; K2 turns PAN, with SHIFT the send to ○4](img/start-35-help.png)
+![HELP on MIX: a drawing of the panel with K2 filled; K2 turns PAN, with SHIFT the send to 4](img/start-35-help.png)
 
 Nothing happens to your sound. Each control says what it does on this screen instead, and a drawing shows where it is. SHIFT and a push of the ENCODER gets you out.
 
