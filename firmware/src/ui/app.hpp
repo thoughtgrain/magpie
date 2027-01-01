@@ -707,6 +707,7 @@ class App {
   std::array<uint8_t, 16> press_now_{};     // how hard each pad is leaned on
   std::vector<uint8_t> write_press_;        // the same, while a step is being written
   int note_lane_ = 1;            // STEPS, NOTE: the setting drawn across the steps
+  bool lift_ask_ = false;       // B2 would take every layer: again does it, whenever that is
   bool longer_ask_ = false;      // + on the last steps: again adds sixteen, whenever that is
   int write_len_ = 1;            // SEQ RECORD in STEPS, stopped: how many steps each note I play lasts
   std::array<float, 16> write_hits_{};  // and on STRIKE, the drums hit together: how hard, 0 = not

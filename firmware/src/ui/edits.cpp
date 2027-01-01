@@ -85,6 +85,7 @@ void App::undo(bool redo) {
   from.pop_back();
   auto& tr = e_.track(e.t);
   if (e.lift) {  // a press to tape: LIFT it, wherever I am now
+    if (e_.lifts_all(e.t)) { say("THAT LAYER CAN'T COME OFF BY ITSELF NOW · LIFT, ON THE TAPE, TAKES THEM ALL", 2600); return; }  // never the others too
     bool steps = false;
     say(e_.lift(e.t, &steps) ? "LIFTED TRACK " + std::to_string(e.t + 1) + (steps ? " · ITS STEPS ARE BACK" : "") : "NOTHING TO UNDO");
     return;
@@ -121,7 +122,7 @@ void App::undo(bool redo) {
     const bool playing = tr.mix.playing;
     tr.mix = *e.mix; tr.mix.playing = playing;
     if (e.tape && redo) e_.clear_tape(e.t);
-    else if (e.tape && tr.tape.empty() && tr.tape.was) { tr.tape.audio.swap(tr.tape.was); std::swap(tr.tape.beats, tr.tape.was_beats); tr.tape.layers = 1; tr.tape.fade = engine::kTapeFade; }
+    else if (e.tape && tr.tape.empty() && tr.tape.was) { tr.tape.bring_back(); }
     to.push_back(std::move(now_state));
     edit_target_ = nullptr;
     if (e.t == t_) pos_ = std::min(pos_, static_cast<int>(tr.lane.size()) - 1);

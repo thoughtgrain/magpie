@@ -52,12 +52,13 @@ struct Heard {
 struct Tape {
   dsp::SamplePtr audio, was;     // was: before the last press, for LIFT and the crossfade
   double beats = 0, was_beats = 0;
-  int layers = 0;
+  int layers = 0, was_layers = 0;
   bool on = true;
   float level = 1.0f;
   int fade = 0;                  // samples left of the crossfade from was to audio
   double at = 0;                 // where it's playing, 0-1, for the screen
   bool empty() const { return !audio || audio->frames() < 2; }
+  void bring_back() { audio.swap(was); std::swap(beats, was_beats); std::swap(layers, was_layers); fade = 256; }  // wiped, and it shouldn't have been
 };
 
 inline constexpr int kTapeFade = 256;

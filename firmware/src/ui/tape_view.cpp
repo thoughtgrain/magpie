@@ -55,13 +55,22 @@ void App::lift_tape() {
   auto g = e_.lock();
   bool steps = false;
   if (e_.track(t_).tape.empty() && e_.track(t_).tape.was) {  // wiped a moment ago: bring it back
-    auto& tp = e_.track(t_).tape;
-    tp.audio.swap(tp.was); std::swap(tp.beats, tp.was_beats);
-    tp.layers = 1; tp.fade = engine::kTapeFade;
+    e_.track(t_).tape.bring_back();
     say("THE TAPE IS BACK");
     return;
   }
+  const bool all = e_.lifts_all(t_);
+  const std::string layers = std::to_string(e_.track(t_).tape.layers) + " LAYERS";
+  if (all && !lift_ask_) {  // it says LIFT, and it would empty the tape. So it asks, and the question waits
+    lift_ask_ = true;
+    g.unlock();
+    if (view_ != View::Record) set_view(View::Record);  // from the MENU: where B2 answers it
+    say("THESE " + layers + " ONLY COME OFF TOGETHER · B2 AGAIN EMPTIES THE TAPE", 3500);
+    return;
+  }
+  lift_ask_ = false;
   if (!e_.lift(t_, &steps)) { say("THE TAPE IS EMPTY"); return; }
+  if (all) { say("LIFTED ALL " + layers + " · B2 BRINGS THEM BACK", 2200); return; }
   say(steps ? "LIFTED · ITS STEPS ARE BACK" : "LIFTED THE LAST LAYER", 1200);
 }
 
@@ -113,7 +122,7 @@ void App::tape_model(screen::Model& m) {
   auto* s = tr.source();
   m.view = "RECORD";
   m.device = "TRACK " + std::to_string(t_ + 1) + (s ? " · " + std::string(s->spec().name) : "");
-  m.b = {tr.mix.monitor ? "MONITOR ON" : "MONITOR", tp.empty() && !tp.was ? "—" : "LIFT", shift() && !tp.empty() ? "TO KIT" : "PRESS"};
+  m.b = {tr.mix.monitor ? "MONITOR ON" : "MONITOR", tp.empty() && !tp.was ? "—" : e_.lifts_all(t_) ? "LIFT ALL" : "LIFT", shift() && !tp.empty() ? "TO KIT" : "PRESS"};
   m.b_on = tr.mix.monitor ? 0 : -1;
   const auto bars = bars_text(e_.press_beats(t_), e_.bar());
   if (tp.empty()) {
@@ -142,7 +151,8 @@ void App::tape_model(screen::Model& m) {
   fill_six(m, {screen::Cell{"FROM", engine::rec_from_name(rec_src_), (static_cast<float>(rec_src_) + 0.5f) / 6},
                screen::Cell{"BARS", e_.press_bars == 0 ? "AUTO " + bars.substr(0, bars.find(' ')) : bars.substr(0, bars.find(' ')), (static_cast<float>(bi) + 0.5f) / 5},
                screen::Cell{"TAPE", lv == 0 ? "OFF" : std::to_string(lv), tp.level}}, 0);
-  m.acts_wide = "B3 PRESS · PUSH OR PADS 1-4: RECORD " + engine::rec_from_name(rec_src_);
+  if (lift_ask_) m.acts_wide = "B2 AGAIN EMPTIES THE TAPE";
+  else m.acts_wide = "B3 PRESS · PUSH OR PADS 1-4: RECORD " + engine::rec_from_name(rec_src_);
 }
 
 }  // namespace magpie

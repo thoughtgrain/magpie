@@ -24,6 +24,10 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 - **The top line** has the page's name, like VOICE 1/3, and the tempo. DSP is in MIX, under MAIN, and in PROJECT.
 - **Tracks and modulators go by number,** 1 to 4, on the screen.
 
+**Tape**
+
+- **[LIFT asks first](docs/04-navigation.md#record-and-tape--sample-record)** when it can only take every layer off at once, like after you open a project. It used to just do it.
+
 ### v0.7.4 · December 27, 2026
 
 It's easier to get around, and there's a lot more to play. Some shortcuts have been reworked to be more consistent.

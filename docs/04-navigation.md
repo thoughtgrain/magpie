@@ -623,10 +623,12 @@ Every track has a **tape**: a loop that plays beside its sound. The idea is to k
 | --- | --- |
 | **B3, PRESS** (or LOOP, from SOUND) | Puts the last bars the track played onto the tape. Its steps come off the engine |
 | Again | Adds another layer. LOOP twice from SOUND presses and comes straight back to the pads, so each new layer is only play, LOOP, LOOP |
-| **B2, LIFT** | Takes the last layer off, and gives you its steps back. Again takes off the one before |
+| **B2, LIFT** | Takes the last layer off, and gives you its steps back. Again takes off the one before. **LIFT ALL** means they only come off together, and it asks first |
 | **ERASE and B2** | Wipes the tape. B2 brings it back |
 | **K2, BARS** | How much to take: AUTO, 1, 2, 4 or 8 |
 | **K3, TAPE** | Its level |
+
+**Layers are one recording.** Each press mixes what you just played into the loop, so there's one tape however many layers it has, and it costs the same to play. MAGPIE takes a layer off by going back to how the loop was before that press. It keeps the last eight of those for each track while it's on, but not in the project, because every one is another recording on the card. So after you open a project, B2 says LIFT ALL. New layers you press on top still come off one at a time.
 
 You don't have to get ready for it. MAGPIE always keeps the last 32 seconds of every sound, so you can press late, in the middle of a bar, and the loop is still in time.
 

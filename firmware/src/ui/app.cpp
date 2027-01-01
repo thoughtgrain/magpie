@@ -264,6 +264,7 @@ void App::handle(const Event& ev, int64_t now) {
     if (held_[static_cast<size_t>(Button::PadBank)] && !(ev.type == T::ButtonDown && (ev.button == Button::PadBank || ev.button == Button::Shift))) bank_used_ = true;
   }
   if (ev.type != T::ButtonUp && ev.type != T::PadUp && ev.type != T::PadPressure && (ev.type != T::Absolute || turned_) && !(ev.type == T::ButtonDown && ev.button == Button::Plus)) longer_ask_ = false;
+  if (ev.type != T::ButtonUp && ev.type != T::PadUp && ev.type != T::PadPressure && (ev.type != T::Absolute || turned_) && !(ev.type == T::ButtonDown && ev.button == Button::B2)) lift_ask_ = false;
   watch_shift(ev, now);
   if (tap_shift_ && sticky(ev, now)) { if (shift_tap_.open) { shift_tap_.open = false; open_here(now); } tick(now); return; }
   if (here_.on && ev.type == T::Absolute && turned_) here_ = Here{};
