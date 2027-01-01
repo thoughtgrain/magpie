@@ -19,6 +19,7 @@
 #include "dsp/sources.hpp"
 #include "engine/files.hpp"
 #include "ui/app.hpp"
+#include "ui/palette.hpp"
 
 namespace magpie {
 using surface::Button;
@@ -105,6 +106,7 @@ std::vector<App::Setting> App::settings(Page p) {  // engine lock held
     }
     case Page::Ease: {
       choice("TEXT SIZE", {"NORMAL", "LARGE"}, [this] { return large_ ? 1 : 0; }, [this](int v) { large_ = v; });
+      choice("SCREEN", {"DARK", "PALE"}, [] { return palette::dark ? 0 : 1; }, [](int v) { palette::dark = v == 0; });
       choice("PAD TOUCH", {"LIGHT", "NORMAL", "FIRM"}, [this] { return pad_touch_; }, [this](int v) { pad_touch_ = v; });
       choice("FULL LEVEL", {"OFF", "ON"}, [this] { return full_level_ ? 1 : 0; }, [this](int v) { full_level_ = v; });
       choice("SHIFT AND ERASE", {"HOLD", "TAP"}, [this] { return tap_shift_ ? 1 : 0; }, [this](int v) { tap_shift_ = v; });
@@ -366,6 +368,7 @@ void App::save_settings() {  // engine lock held
   o << "metronome " << e_.metronome << ' ' << e_.metro_level << ' ' << count_in_ << ' ' << e_.rec_quantize << ' ' << e_.rec_length << ' ' << stems_on_ << ' ' << follow_ << '\n';
   o << "newtracks " << engine::Engine::classic_tracks << '\n';
   o << "ease " << large_ << ' ' << pad_touch_ << '\n';
+  o << "screen " << (palette::dark ? "dark" : "pale") << '\n';
   o << "hands " << tap_shift_ << ' ' << full_level_ << ' ' << step_rows_ << '\n';
   o << "hear " << e_.preview_level << '\n';
   o << "cores " << (three_cores_ ? 3 : 1) << '\n';
@@ -374,6 +377,12 @@ void App::save_settings() {  // engine lock held
   o << "\nskip " << write_skip_ << '\n';
   o << "input " << e_.input_mode << ' ' << e_.input_gain_db << '\n';
   (void)files::save_text(settings_path(), o.str());  // no card: the settings last until MAGPIE quits
+}
+
+// The bird comes up before the rest of the settings are read, and it should be in the right one.
+void App::load_screen() {
+  std::istringstream in(files::load_text(settings_path()));
+  for (std::string key, v; in >> key;) if (key == "screen" && in >> v) { palette::dark = v != "pale"; return; }
 }
 
 void App::load_settings() {
@@ -395,6 +404,7 @@ void App::load_settings() {
     if (key == "midi" || key == "port" || key == "learn") midi_.from_text(line);
     else if (key == "takeover2") { int a = 0, b = 0; if (ls >> a >> b) { take_knobs_ = static_cast<Takeover>(std::clamp(a, 0, 2)); take_fader_ = static_cast<Takeover>(std::clamp(b, 0, 2)); } }
     else if (key == "takeover") { int a = 0, b = 0; if (ls >> a >> b) { if (a > 0) take_knobs_ = static_cast<Takeover>(std::min(a, 2)); if (b > 0) take_fader_ = static_cast<Takeover>(std::min(b, 2)); } }  // before SCALED was the default, 0 only meant nobody had chosen
+    else if (key == "screen") { std::string v; if (ls >> v) palette::dark = v != "pale"; }
     else if (key == "hear") { float v; if (ls >> v && std::isfinite(v)) e_.preview_level = std::clamp(v, 0.0f, 1.0f); }
     else if (key == "metronome") { int on = 0, ci = 0, rq = 1; float lv = 0.5f; if (ls >> on >> lv >> ci >> rq) { e_.metronome = on; e_.metro_level = std::clamp(lv, 0.0f, 1.0f); count_in_ = ci; e_.rec_quantize = rq; int len = 0; if (ls >> len) e_.rec_length = std::clamp(len, 0, 2); int st = 0; if (ls >> st) stems_on_ = std::clamp(st, 0, 2); int fo = 3; if (ls >> fo) follow_ = std::clamp(fo, 0, 4); } }
     else if (key == "newtracks") { int c = 0; if (ls >> c) engine::Engine::classic_tracks = c; }

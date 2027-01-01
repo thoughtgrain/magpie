@@ -23,6 +23,7 @@ void splash(display::Canvas& c, const std::string& line) {
   middle(158, "MAGPIE", P::kInk, text::Font::Value);
   middle(184, "FINDERS, KEEPERS", P::kDim, text::Font::Label);
   if (!line.empty()) middle(212, line, P::kInk, text::Font::Label);
+  if (P::dark) c.flip();
 }
 
 }  // namespace magpie::screen

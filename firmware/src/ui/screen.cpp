@@ -1125,6 +1125,7 @@ void render(Canvas& c, const Model& m) {
     for (const auto& l : lines) { text::draw(c, (display::kWidth - text::width(Font::Label, l)) / 2, y + 2, l, P::kBg, Font::Label); y += 16; }
   }
   acts(c, m);
+  if (P::dark) c.flip();
 }
 
 }  // namespace magpie::screen
