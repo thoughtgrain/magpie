@@ -28,6 +28,7 @@ class Canvas {
   uint32_t at(int x, int y) const { return px_[static_cast<size_t>(y) * kWidth + x]; }
   void fill(Rect r, uint32_t rgb);  // rgb can be one of the dot patterns in ui/palette.hpp
   void blend(int x, int y, uint32_t rgb, uint8_t alpha);  // alpha-blend one pixel over what's there
+  void flip();  // ink for background, for SCREEN: DARK
   void mark(Rect r) { dirty_ = dirty_.empty() ? r.clipped() : dirty_.united(r.clipped()); }
   Rect take_dirty() { Rect d = dirty_; dirty_ = {}; return d; }
   bool save_png(const std::string& path) const;  // for the simulator and tests

@@ -22,7 +22,7 @@ Nothing here is a special mode for some people. Large text helps on a dark stage
 
 ## Color independence
 
-- **The screen has one ink**, so nothing on it can depend on color or on a shade of gray. All its text is 9.9:1. Recording is a filled circle and the word REC.
+- **The screen has one ink**, so nothing on it can depend on color or on a shade of gray. All its text is 9.9:1, whether SCREEN is DARK or PALE. DARK is less glare, and PALE can be easier to read if you have astigmatism or you're in bright light. Recording is a filled circle and the word REC.
 - **Every track has a number as well as a color,** 1 to 4, and the number is what the screen uses.
 - **Pads show what they're doing by brightness**, not color. The four track colors are ones that stay distinct for most kinds of color blindness.
 

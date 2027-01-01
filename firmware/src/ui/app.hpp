@@ -92,6 +92,7 @@ class App {
   // Settings kept on the card (MAGPIE/settings.txt): MIDI CONFIG, takeover, metronome,
   // input. Loaded at start, saved whenever a settings page changes something.
   void load_settings();
+  static void load_screen();  // only SCREEN, for the picture that shows while the rest loads
   void save_settings();
 
   static constexpr int64_t kQuitHoldMs = 1000;

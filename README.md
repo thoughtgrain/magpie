@@ -16,7 +16,7 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 **A new look, shared with Magpie on the iPhone**
 
-- **[One dark ink on a pale screen](docs/06-screen.md#one-ink-on-purpose):** Patterns of dots do what grays used to, and every letter is sharp.
+- **[One ink, on a dark screen or a pale one](docs/06-screen.md#one-ink-on-purpose):** Patterns of dots do what grays used to, and every letter is sharp. Pick DARK or PALE with SCREEN, in the MENU under TEXT AND TOUCH.
 - **Three wide settings:** Each column is right under its knob, with room for names in full, like FEEDBACK, and for dB.
 - **Lists show eleven lines** in place of five.
 - **MIX** shows each track's fader with its meter beside it, and the whole mix as a fifth.

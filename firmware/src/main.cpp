@@ -150,6 +150,7 @@ int main() {
 
   magpie::display::Canvas front, back;
   auto show = [&](const std::string& line) { magpie::screen::splash(front, line); screen_out->present(front, {0, 0, magpie::display::kWidth, magpie::display::kHeight}); };
+  magpie::App::load_screen();
   show("");
   const int64_t shown = now_ms();
   const auto moved = magpie::files::bring_from_chisel([&](int done, int all) { show("BRINGING YOUR CHISEL FILES · " + std::to_string(done + 1) + " OF " + std::to_string(all)); });
