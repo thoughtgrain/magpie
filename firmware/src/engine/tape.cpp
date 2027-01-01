@@ -147,7 +147,7 @@ void Engine::press_done(Pressing& p) {
   tr.lift.pattern = std::make_shared<Pattern>(tr.pattern);
   tr.lift.gen_mode = tr.gen.v[0];
   tr.lift.engine = src ? std::string(src->id()) : "";
-  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats;
+  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats; tr.tape.was_layers = tr.tape.layers;
   tr.tape.audio = p.made; tr.tape.beats = p.made_beats;
   ++tr.tape.layers;
   tr.tape.on = true;
@@ -178,6 +178,13 @@ bool Engine::press(int t) {
   return true;
 }
 
+bool Engine::lifts_all(int t) const {
+  const auto& tr = tracks_[static_cast<size_t>(t)];
+  if (tr.tape.empty() || tr.tape.layers < 2) return false;
+  for (const auto& u : tr.under) if (u.top == tr.tape.audio) return false;
+  return true;
+}
+
 bool Engine::lift(int t, bool* steps_back) {
   auto& tr = track(t);
   if (steps_back) *steps_back = false;
@@ -185,7 +192,7 @@ bool Engine::lift(int t, bool* steps_back) {
   Under below;
   for (size_t i = tr.under.size(); i-- > 0;)
     if (tr.under[i].top == tr.tape.audio) { below = std::move(tr.under[i]); tr.under.erase(tr.under.begin() + static_cast<std::ptrdiff_t>(i)); break; }
-  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats;
+  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats; tr.tape.was_layers = tr.tape.layers;
   tr.tape.audio = below.audio; tr.tape.beats = below.beats;
   tr.tape.fade = kTapeFade;
   tr.tape.layers = tr.tape.empty() ? 0 : std::max(1, tr.tape.layers - 1);
@@ -205,7 +212,7 @@ void Engine::load_tape(int t, dsp::SamplePtr s, int bars) {
     if (tr.under.size() >= kUnder) tr.under.erase(tr.under.begin());
     tr.under.push_back({s, tr.tape.audio, tr.tape.beats, std::move(tr.lift)});
   }
-  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats;
+  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats; tr.tape.was_layers = tr.tape.layers;
   tr.tape.audio = std::move(s);
   tr.tape.beats = bars * bar();
   tr.tape.layers = 1; tr.tape.on = true; tr.tape.level = 1.0f;
@@ -215,7 +222,7 @@ void Engine::load_tape(int t, dsp::SamplePtr s, int bars) {
 
 void Engine::clear_tape(int t) {
   auto& tr = track(t);
-  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats;
+  tr.tape.was = tr.tape.audio; tr.tape.was_beats = tr.tape.beats; tr.tape.was_layers = tr.tape.layers;
   tr.tape.audio = nullptr; tr.tape.beats = 0; tr.tape.layers = 0;
   tr.tape.fade = kTapeFade;
   tr.lift = Lift{};

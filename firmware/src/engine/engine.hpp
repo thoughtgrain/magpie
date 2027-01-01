@@ -555,6 +555,9 @@ class Engine {
   void press_done(Pressing& p);
   bool press(int t);
   bool lift(int t, bool* steps_back = nullptr);
+  // Would LIFT take every layer at once? The layers are one recording, and what it was before each press is kept apart:
+  // the last eight of those, and not in a project. Without one there's nothing to go back to but an empty tape.
+  bool lifts_all(int t) const;
   void load_tape(int t, dsp::SamplePtr s, int bars);
   void clear_tape(int t);
   bool has_steps(const Track& tr) const;

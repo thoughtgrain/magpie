@@ -122,6 +122,18 @@ TEST(tape) {
     // LIFT goes on a layer at a time, down to nothing, and the first layer's steps come back with it
     for (int k = 0; k < 9; ++k) { int n; { auto g = rg.e.lock(); n = rg.e.track(0).tape.layers; } if (!n) break; rg.send(tap(Button::B2)); auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.layers == n - 1); }
     { auto g = rg.e.lock(); CHECK(rg.e.track(0).tape.empty() && rg.e.track(0).pattern.rows[0][0].on); }
+    {  // layers with nothing kept from before them, as in a project just opened: LIFT asks before it takes them all
+      { auto g = rg.e.lock(); auto& tr = rg.e.track(0); auto loop = std::make_shared<dsp::Sample>(); loop->l.assign(44100, 0.1f); loop->r = loop->l; rg.e.clear_tape(0); tr.under.clear(); tr.tape.audio = loop; tr.tape.beats = 4; tr.tape.layers = 3; }
+      auto left = [&] { auto g = rg.e.lock(); return rg.e.track(0).tape.layers; };
+      CHECK(rg.app.model().b[1] == "LIFT ALL");
+      rg.send(tap(Button::B2)); CHECK(left() == 3 && rg.app.overlay().find("3 LAYERS") != std::string::npos && rg.app.model().acts_wide == "B2 AGAIN EMPTIES THE TAPE");
+      rg.send(tap(Button::Play)); rg.send(tap(Button::B2)); CHECK(left() == 3);  // something else in between: it asks again
+      rg.send(tap(Button::B2)); CHECK(left() == 0);
+      rg.send(tap(Button::B2)); CHECK(left() == 3 && rg.app.model().b[1] == "LIFT ALL");  // back, and still three
+      rg.send(tap(Button::Stop)); rg.send(tap(Button::Play)); run(rg.e, 1); rg.send(pad(1)); run(rg.e, 4); rg.send(tap(Button::B3)); CHECK(left() == 4 && rg.app.model().b[1] == "LIFT");  // a new one comes off by itself
+      rg.send(tap(Button::B2)); CHECK(left() == 3 && rg.app.model().b[1] == "LIFT ALL");
+      rg.send(tap(Button::Stop)); auto g = rg.e.lock(); rg.e.clear_tape(0);
+    }
     ::mkdir((files::sd_root() + "/MAGPIE").c_str(), 0755); ::mkdir(files::samples_dir().c_str(), 0755);
     std::vector<float> tone(static_cast<size_t>(dsp::kSr * 5.2f), 0.2f);
     std::string err;
