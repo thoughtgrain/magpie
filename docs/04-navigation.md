@@ -50,7 +50,7 @@ These hold on every screen, so once you know them, a new screen has few surprise
 5. **Pads and knobs never take you to another screen.** Only buttons do. The exception is an empty track, where a pad opens the list of sounds, and the screen says so.
 6. **Nothing jumps.** A setting moves from where it is, however the knob happens to be sitting ([Knob takeover](#knob-takeover)).
 7. **An accident does nothing.** Buttons that go somewhere act when you let go, and not if you were turning a knob. If MAGPIE ignores something, it says so. [How it tells](22-under-the-hood.md#telling-a-hand-from-an-accident) is worth a read if you're curious.
-8. **Red is only for recording.** It always comes with the word REC too.
+8. **Recording always looks the same:** a filled circle and the word REC on the screen, and a red button.
 
 ### Knob takeover
 
@@ -373,7 +373,7 @@ You can write your own effects too ([how](15-tutorial-effect.md)). They're in th
 
 #### Modulators
 
-A modulator turns a knob for you, over and over. Each track has four, named by shape: △, □, ⬡ and ○.
+A modulator turns a knob for you, over and over. Each track has four, numbered 1 to 4.
 
 **To tie one to a setting:** hold B2, the middle button above the screen, and turn the knob you want it to move. How far you turn is how far it goes. The ENCODER, while you hold, picks which modulator. If holding is hard, SHIFT and B2 leaves it on, and B2 ends it. [Watch it done](00-getting-started.md#9-make-something-move-by-itself).
 

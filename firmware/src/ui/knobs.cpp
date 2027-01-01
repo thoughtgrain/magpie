@@ -52,6 +52,7 @@ std::vector<screen::Cell> App::device_cells(const dsp::Device* d) const {
   for (int idx : plist(d)) {
     if (idx < 0) { cells.push_back(screen::Cell{}); continue; }
     cells.push_back(screen::Cell{d->label(idx), d->text(idx), d->get(idx)});
+    if (d->spec().params[idx].unit == params::Unit::Db) cells.back().unit = "dB";
     const int which = d->spec().params[idx].slot - params::kEnvelopePage - 1;
     if (which >= 0 && which < 4 && (unused >> which & 1)) cells.back().value = "—";
     int pos = -1;
@@ -112,7 +113,7 @@ void App::map_turn(int col, float delta) {
   if (!slot) for (auto& tg : m.targets) if (tg.pos < 0) { slot = &tg; tg.pos = pos_; tg.param = idx; tg.amount = 0; break; }
   if (!slot) { say("8 TARGETS ALREADY"); return; }
   slot->amount = dsp::clampf(slot->amount + delta * 2.0f, -1, 1);
-  static constexpr const char* kSym[] = {"△", "□", "⬡", "○", "LEAN"};
+  static constexpr const char* kSym[] = {"1", "2", "3", "4", "LEAN"};
   say(std::string(mod_held_ == engine::kLeanMod ? "" : "MOD ") + kSym[std::clamp(mod_held_, 0, 4)] + " → " + d->label(idx) + " " + std::to_string(static_cast<int>(slot->amount * 100)) + (e_.track(t_).bypass[static_cast<size_t>(pos_)] ? " · IT'S OFF: B3" : ""), 900);
 }
 

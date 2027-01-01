@@ -29,7 +29,7 @@ const BUTTONS = 24;
 
   tick(2500);
   const home = frame();
-  check(home.colours >= 3, 'the first screen is blank');
+  check(home.colours === 2, `the first screen should be one ink on its background, not ${home.colours} colours`);
   send(PAD_DOWN, 1, 100); tick(50);
   const hit = audio(22050); send(PAD_UP, 1, 0);
   check(hit.top > 0.01 && !hit.bad, `a pad makes no sound (${hit.top})`);

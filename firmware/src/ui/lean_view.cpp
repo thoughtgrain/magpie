@@ -4,7 +4,7 @@
 //   DRIVE   GRAINS TO (next)   it lets in. Left of the middle, leaning takes them away.
 //
 // Turning one up switches its effect on, silent until I lean. Anything else is reached the way
-// every modulator is: LEAN is the fifth, after △ □ ⬡ ○, in EFFECTS and in MIX. Its own settings
+// every modulator is: LEAN is the fifth, after 1 to 4, in EFFECTS and in MIX. Its own settings
 // there are what counts (PRESS, HOLD or EITHER), TIME, AMOUNT, CURVE and SMOOTH.
 #include <algorithm>
 #include <cmath>
@@ -15,7 +15,7 @@ namespace magpie {
 
 namespace {
 constexpr const char* kNames[] = {"FILTER", "ECHO", "REVERB", "DRIVE", "GRAINS"};
-constexpr const char* kGlyphs[] = {"△", "□", "⬡", "○"};
+constexpr const char* kGlyphs[] = {"1", "2", "3", "4"};
 constexpr const char* kMixNames[] = {"LEVEL", "PAN", "FILTER"};
 std::string signed_pct(float v) { const int n = static_cast<int>(std::lround(v * 100)); return (n > 0 ? "+" : "") + std::to_string(n); }
 }  // namespace
@@ -31,7 +31,7 @@ std::vector<screen::Cell> App::lean_cells() const {
   for (int k = 0; k < engine::kLeanTargets; ++k) {
     const float a = e_.track(t_).lean[static_cast<size_t>(k)];
     const std::string v = a == 0 ? "—" : signed_pct(a);
-    c.push_back({k == engine::kLeanSend ? std::string("TO ") + kGlyphs[to] + std::to_string(to + 1) : kNames[k], v, a * 0.5f + 0.5f});
+    c.push_back({k == engine::kLeanSend ? "TO " + std::to_string(to + 1) : kNames[k], v, a * 0.5f + 0.5f});
   }
   return c;
 }
@@ -66,7 +66,7 @@ std::string App::target_text(const engine::ModTarget& tg) const {
   if (tg.pos == engine::kMixPos) {
     if (tg.param < engine::kMixSend) return "TRACK " + std::string(kMixNames[tg.param]) + " " + signed_pct(tg.amount);
     const int to = std::min(tg.param - engine::kMixSend, engine::kTracks - 1);
-    return std::string("TO ") + kGlyphs[to] + std::to_string(to + 1) + " " + signed_pct(tg.amount);
+    return "TO " + std::to_string(to + 1) + " " + signed_pct(tg.amount);
   }
   if (tg.pos < 0 || tg.pos >= static_cast<int>(tr.lane.size())) return "";
   const auto* d = tr.lane[static_cast<size_t>(tg.pos)].get();

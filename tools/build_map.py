@@ -29,7 +29,7 @@ TRACKS = [
     {"id": "t3", "number": 3, "shape": "hexagon",  "glyph": "⬡", "pad": "#009E73"},
     {"id": "t4", "number": 4, "shape": "circle",   "glyph": "○", "pad": "#CC79A7"},
 ]
-ACTION_GLYPHS = ["△", "□", "⬡", "○"]
+ACTION_GLYPHS = ["1", "2", "3", "4"]
 
 SCREEN = {
     "assumedResolution": [320, 240],

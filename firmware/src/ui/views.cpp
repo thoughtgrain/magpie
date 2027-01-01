@@ -16,7 +16,9 @@ using surface::Button;
 using surface::Level;
 
 namespace {
-constexpr const char* kGlyph[5] = {"△", "□", "⬡", "○", "LEAN"};
+constexpr const char* kGlyph[5] = {"1", "2", "3", "4", "LEAN"};  // tracks and modulators go by number
+// What a meter shows: 60 dB, so a quiet track still moves it
+float loudness(float peak) { return peak < 0.001f ? 0.0f : std::clamp(1.0f + std::log10(peak) / 3.0f, 0.0f, 1.0f); }
 constexpr uint32_t kWhite = 0xF2F0EA;
 constexpr const char* kDivs[] = {"1/64", "1/32", "1/16T", "1/16", "1/8T", "1/8", "3/16", "1/4", "3/8", "1/2", "1/1", "2/1", "4/1"};
 constexpr const char* kLeanTimes[] = {"0.1S", "0.15S", "0.25S", "0.35S", "0.5S", "0.75S", "1S", "1.5S", "2S", "3S", "4S", "6S", "8S"};
@@ -27,6 +29,7 @@ constexpr const char* kNotes[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#
 screen::Cell cell(std::string label, std::string value, float bar = -1) { return {std::move(label), std::move(value), bar}; }
 std::string db(float v) { char b[16]; if (v <= -59.5f) return "-INF"; std::snprintf(b, sizeof b, "%.1f", static_cast<double>(v)); return b; }
 std::string pct(float v) { return std::to_string(static_cast<int>(std::lround(v * 100))); }
+screen::Cell in_db(screen::Cell c) { c.unit = "dB"; return c; }
 std::string bip(float v) { char b[16]; std::snprintf(b, sizeof b, "%+d", static_cast<int>(std::lround(v * 100))); return b; }
 bool is_tuned(const dsp::Device* s) { return s && s->tuning() >= 0 && !s->counts_pieces(); }
 bool runs_free(const dsp::Device* s) { return s && (s->id() == "stream" || s->id() == "looper"); }  // their pads are 16 slices
@@ -422,7 +425,7 @@ screen::Model App::model() {
   return m;
 }
 
-constexpr const char* kPickNames[] = {"△", "□", "⬡", "○", "LEAN"};
+constexpr const char* kPickNames[] = {"1", "2", "3", "4", "LEAN"};
 
 void App::sound_model(screen::Model& m) {
   auto& tr = e_.track(t_);
@@ -430,7 +433,6 @@ void App::sound_model(screen::Model& m) {
   if (d->id() == "empty") {
     m.view = "SOUND";
     m.device = "EMPTY";
-    m.right = "DSP " + std::to_string(e_.project_cost()) + "%";
     m.b = {"—", "—", "ENGINE"};
     m.vis = screen::Model::Vis::Text;
     m.visual_big = "+ ADD A SOUND";
@@ -447,20 +449,27 @@ void App::sound_model(screen::Model& m) {
   m.view = "SOUND";
   m.device = std::string(d->spec().name) + (e_.has_other(t_) ? e_.on_other(t_) ? " B" : " A" : "");
   m.page = std::to_string(pg + 1) + "/" + std::to_string(n);
-  m.right = "DSP " + std::to_string(e_.project_cost()) + "%";
   const int own = own_pages(d);
   m.b = {"SOUND", own < n ? "SHAPE" : "—", shift() ? "PRESETS" : "ENGINE"};
   m.b_on = pg < own ? 0 : 1;
+  {  // the top line names the page, the same as the phone does. SHAPE's pages count from TOUCH, the way B2 goes
+    static constexpr const char* kOwn[] = {"VOICE", "DETAIL", "MORE"};
+    const std::string shape = on_touch(d) ? "TOUCH" : on_second(d) ? "SECOND" : on_lean(d) ? "LEAN" : on_envelope(d) ? "ENVELOPE" : on_eq(d) ? "EQ" : "";
+    const std::string name = pg < own ? (pg < 3 ? kOwn[pg] : "MORE " + std::to_string(pg - 1)) : shape;
+    m.title = std::string(pg < own ? "SOUND" : "SHAPE") + " · " + name + (e_.has_other(t_) ? e_.on_other(t_) ? " B" : " A" : "") + " " + (pg < own ? std::to_string(pg + 1) + "/" + std::to_string(own) : std::to_string(n - pg) + "/" + std::to_string(n - own));
+  }
   const auto cells = device_cells(d);
   fill_six(m, cells, pg);
   if (shift()) m.b[1] = "MAP";
   if (map_latch_) {
     m.view = std::string("MAP ") + kPickNames[mod_sel_];
+    m.title.clear();
     m.b = {n > 1 ? "PAGE" : "—", "DONE", "SET UP"};
   }
   m.vis = screen::Model::Vis::Device;
   if (auto it = zoom_.find(std::to_string(t_) + std::string(d->id())); it != zoom_.end()) m.dv.zoom = it->second;
   d->visual(m.dv);
+  if (d->id() == "lattice" && pg == 0) m.dv.flags |= 1;
   if (m.dv.zoom > 1) m.right = "ZOOM x" + std::to_string(m.dv.zoom);
   if (on_envelope(d)) { m.view = "ENVELOPE"; envelope_picture(m); }
   if (on_eq(d)) {
@@ -510,10 +519,24 @@ void App::panel_model(screen::Model& m) {
   if (levels_type_ == 3 && !runs_free(s)) m.visual_lines = {"The last note you played, sixteen ways.", "Pad 16 is as bright as it is now.", "Lower pads are darker."};
   if (fits && levels_type_ != 3 && !(runs_free(s) && levels_type_ == 1)) m.visual_lines.insert(m.visual_lines.begin(), std::string(dsp::scale(sc).name) + ": " + dsp::scale_text(sc));
   std::erase(m.visual_lines, std::string());
+  if (s && !strike && !s->counts_pieces() && !runs_free(s) && (levels_type_ > 0 || (fits && dsp::degrees_per_period(s->tuning()) == 12 && dsp::kScaleCount > 0))) {
+    // the keys the pads are on, or sixteen steps of the last one. The words stay, for speech
+    m.vis = screen::Model::Vis::Levels;
+    m.index = levels_type_;
+    const int root = ri >= 0 ? params::to_index(s->spec().params[ri], s->get(ri)) : 0;
+    if (levels_type_ == 0) {
+      for (int k = 0; k < 12; ++k) m.items.push_back(kNotes[(root + k) % 12]);
+      for (int k = 0; k < 24; ++k) if (const int deg = ((dsp::scale_note(sc, s->tuning(), k) % 12) + 12) % 12; true) m.states[static_cast<size_t>(deg)] |= 1;
+      m.states[0] |= 2;
+    } else {
+      m.items = levels_type_ == 1 ? std::vector<std::string>{"SOFT", "HARD"} : levels_type_ == 2 ? std::vector<std::string>{"LOW", "HIGH"} : std::vector<std::string>{"DARK", "AS IT IS"};
+      for (size_t k = 0; k < held_notes_.size(); ++k) if (held_notes_[k] != -9999) m.index_pad = static_cast<int>(k);
+    }
+  }
   fill_six(m, {ri >= 0 ? cell("ROOT", s->text(ri), s->get(ri)) : screen::Cell{},
                fits ? cell("SCALE", dsp::scale(sc).cell, static_cast<float>(sc) / (dsp::kScaleCount - 1)) : s && !strike && !s->counts_pieces() ? cell("SCALE", "OWN", -1) : screen::Cell{},
                cell("OCTAVE", (keys_oct_ >= 0 ? "+" : "") + std::to_string(keys_oct_), static_cast<float>(keys_oct_ + 2) / 6),
-               cell("VELOCITY", full_level_ ? "FULL" : "PLAYED", full_level_ ? 1.0f : 0.0f), vi >= 0 ? cell("LEVEL", s->text(vi), s->get(vi)) : screen::Cell{},  // where they are on SOUND
+               cell("VELOCITY", full_level_ ? "FULL" : "PLAYED", full_level_ ? 1.0f : 0.0f), vi >= 0 ? in_db(cell("LEVEL", s->text(vi), s->get(vi))) : screen::Cell{},  // where they are on SOUND
                ai >= 0 ? cell("APX", s->text(ai), s->get(ai)) : screen::Cell{}}, 0);
   m.acts_wide = levels_type_ == 0 ? "PADS · THE SCALE · 16 LEVELS AGAIN: OFF" : levels_type_ == 1 ? "PADS · 16 VELOCITIES OF THE LAST NOTE" : levels_type_ == 3 ? "PADS · THE LAST NOTE, DARK TO BRIGHT" : "PADS · −8 TO +7 FROM THE LAST NOTE";
 }
@@ -589,7 +612,6 @@ void App::effects_model(screen::Model& m) {
   const bool off = tr.bypass[static_cast<size_t>(pos_)];
   m.device = std::to_string(pos_ + 1) + " " + d->spec().name + (off ? " OFF" : "");
   m.page = std::to_string(pg + 1) + "/" + std::to_string(n);
-  m.right = "DSP " + std::to_string(e_.project_cost()) + "%";
   m.b = {"CHAIN", "MODS", shift() ? "PRESETS" : pos_ == 0 ? "CHAINS" : off ? "TURN ON" : "TURN OFF"};
   m.b_on = 0;
   if (fx_add_) {
@@ -713,18 +735,26 @@ screen::Model App::view_model() {  // engine lock held
       m.vis = screen::Model::Vis::Meters;
       for (int t = 0; t < 4; ++t) {
         const auto& mx = e_.track(t).mix;
-        m.vals[static_cast<size_t>(t)] = std::min(1.0f, e_.track(t).meter * 1.5f);
-        m.items.push_back(std::string(kGlyph[t]) + std::to_string(t + 1) + (mx.mute ? " MUTE" : mx.solo ? " SOLO" : ""));
+        m.vals[static_cast<size_t>(t)] = (mx.level_db + 60) / 66;
+        m.vals[static_cast<size_t>(t) + 8] = loudness(e_.track(t).meter);
+        bool solo = false;
+        for (int o = 0; o < engine::kTracks; ++o) solo |= e_.track(o).mix.solo;
+        m.states[static_cast<size_t>(t)] = (mx.mute || (solo && !mx.solo) ? 1 : 0) | (e_.track(t).meter >= 1.0f ? 2 : 0);
+        m.items.push_back(std::to_string(t + 1) + (mx.mute ? " MUTE" : mx.solo ? " SOLO" : ""));
       }
+      m.vals[4] = (e_.main_db + 24) / 30;
+      m.vals[12] = loudness(e_.main_meter());
+      m.states[4] = e_.main_meter() >= 1.0f ? 2 : 0;
+      m.items.push_back("MAIN");
       m.index = t_;
       if (mix_page_ > 0 && !lent) { main_model(m); break; }
       if (!lent) {
-        std::vector<screen::Cell> c = {cell("LEVEL", db(tr.mix.level_db), (tr.mix.level_db + 60) / 66), cell("PAN", bip(tr.mix.pan), tr.mix.pan * 0.5f + 0.5f),
+        std::vector<screen::Cell> c = {in_db(cell("LEVEL", db(tr.mix.level_db), (tr.mix.level_db + 60) / 66)), cell("PAN", bip(tr.mix.pan), tr.mix.pan * 0.5f + 0.5f),
                                        cell("FILTER", bip(tr.mix.filter), tr.mix.filter * 0.5f + 0.5f)};
         for (int k = 0; k < 3; ++k) {
           const int to = (t_ + 1 + k) % 4;
           const float sv = tr.mix.send[static_cast<size_t>(to)];
-          c.push_back(cell(std::string("TO ") + kGlyph[to] + std::to_string(to + 1), pct(sv), sv));
+          c.push_back(cell("TO " + std::to_string(to + 1), pct(sv), sv));
         }
         fill_six(m, c, 0);
       }
@@ -757,7 +787,8 @@ screen::Model App::view_model() {  // engine lock held
     for (auto& row : m.rows) for (auto& c : row) c = screen::Cell{};
     m.acts_wide = *lent == View::Mix ? "PADS 1-4 MUTE 5-8 SOLO · LET GO: BACK" : "HOLD PADS 1-12 · LET GO: BACK";
   }
-  if (view_ == View::Step && list_.mode != ListState::Mode::None && !picking) { m.strip.clear(); m.right = "DSP " + std::to_string(e_.project_cost()) + "%"; }  // a list over the steps: the pattern isn't what's on show
+  if (view_ == View::Step && list_.mode != ListState::Mode::None && !picking) { m.strip.clear(); m.right = bpm; }  // a list over the steps: the pattern isn't what's on show
+  if (list_.mode != ListState::Mode::None) m.title.clear();  // a list has its own name
   if (list_.mode == ListState::Mode::Name) name_model(m);
   else if (list_.mode != ListState::Mode::None && !picking) {
     m.vis = screen::Model::Vis::List;

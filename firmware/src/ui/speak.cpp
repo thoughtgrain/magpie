@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cctype>
 
+#include "ui/names.hpp"
+
 namespace magpie {
 
 std::string in_words(const std::string& s) {
@@ -52,7 +54,7 @@ std::string in_words(const std::string& s) {
 
 namespace {
 bool nothing(const std::string& s) { return s.empty() || s == "—"; }
-std::string cell_text(const screen::Cell& c) { return c.label.empty() ? "" : in_words(c.label) + " " + (nothing(c.value) ? "not used" : in_words(c.value)); }
+std::string cell_text(const screen::Cell& c) { return c.label.empty() ? "" : in_words(names::setting(c.label)) + " " + (nothing(c.value) ? "not used" : in_words(c.value) + (c.unit.empty() ? "" : " decibels")); }
 bool list_like(const screen::Model& m) { return m.vis == screen::Model::Vis::List || m.vis == screen::Model::Vis::Song || m.vis == screen::Model::Vis::Name; }
 std::string item_text(const screen::Model& m) {
   if (m.vis == screen::Model::Vis::Name) return (m.items.empty() ? "" : in_words(m.items[0]) + ", at ") + (m.notes.empty() ? "" : m.notes[0]);
@@ -81,15 +83,15 @@ std::string Speaker::describe(const screen::Model& m, const std::string& extra) 
   std::string s;
   auto say = [&](const std::string& x) { if (!x.empty()) s += (s.empty() ? "" : " ") + x + (x.back() == '.' ? "" : "."); };
   if (m.track >= 0) say("Track " + std::to_string(m.track + 1));
-  std::string head = in_words(m.view);
+  std::string head = in_words(m.title.empty() ? m.view : m.title.substr(0, m.title.rfind(' ')));  // the page's name, as the top line has it, and then whose it is
   if (!nothing(m.device) && m.device != m.view) head += ", " + in_words(m.device);
   if (m.b_on >= 0 && m.b_on < 3 && m.vis != screen::Model::Vis::List && (m.view.rfind("STEP ", 0) == 0 || m.view == "ALL STEPS")) head += ", " + in_words(m.b[static_cast<size_t>(m.b_on)]) + " tab";  // the title says what's on the step
-  if (m.vis != screen::Model::Vis::List) if (const auto p = page_text(m.page); !p.empty()) head += ", " + p;
+  if (m.vis != screen::Model::Vis::List) if (const auto p = page_text(m.title.empty() ? m.page : m.title.substr(m.title.rfind(' ') + 1)); !p.empty()) head += ", " + p;
   say(head);
   if (list_like(m)) say(item_text(m));
   if (m.vis == screen::Model::Vis::Song) say(in_words(m.visual_big));
   if (m.vis == screen::Model::Vis::Help) for (const auto& i : m.items) say(in_words(i));
-  if (m.vis == screen::Model::Vis::Text) { say(in_words(m.visual_big)); for (const auto& l : m.visual_lines) say(in_words(l)); }
+  if (m.vis == screen::Model::Vis::Text || m.vis == screen::Model::Vis::Levels) { say(in_words(m.visual_big)); for (const auto& l : m.visual_lines) say(in_words(l)); }
   say(extra);
   for (int row = 0; row < 2; ++row) {
     std::string knobs;

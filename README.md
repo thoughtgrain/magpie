@@ -12,6 +12,18 @@ The firmware runs on a real unit, and in the browser. On Oct 28, 2026 Akai annou
 
 ## What's new
 
+### Next
+
+**A new look, shared with Magpie on the iPhone**
+
+- **[One dark ink on a pale screen](docs/06-screen.md#one-ink-on-purpose):** Patterns of dots do what grays used to, and every letter is sharp.
+- **Three wide settings:** Each column is right under its knob, with room for names in full, like FEEDBACK, and for dB.
+- **Lists show eleven lines** in place of five.
+- **MIX** shows each track's fader with its meter beside it, and the whole mix as a fifth.
+- **16 LEVELS** shows which keys the pads are on.
+- **The top line** has the page's name, like VOICE 1/3, and the tempo. DSP is in MIX, under MAIN, and in PROJECT.
+- **Tracks and modulators go by number,** 1 to 4, on the screen.
+
 ### v0.7.4 · December 27, 2026
 
 It's easier to get around, and there's a lot more to play. Some shortcuts have been reworked to be more consistent.

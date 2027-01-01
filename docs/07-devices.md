@@ -22,7 +22,7 @@ Sample playback streamed from disk, with sync, stretch or free tempo.
 | 2 | OFFSET `0` | XFADE `8` | GLIDE `0` | SOS `0` | DENSITY `100` |  |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
-**Action pads:** △ LOAD · □ FREEZE · ⬡ REVERSE · ○ RECORD
+**Action pads:** 1 LOAD · 2 FREEZE · 3 REVERSE · 4 RECORD
 
 ### LOOPER
 
@@ -34,7 +34,7 @@ A virtual tape loop: record, overdub, varispeed. TAPE sets the longest a loop ca
 | 2 | XFADE `8` |  |  |  |  |  |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
-**Action pads:** △ LOAD · □ REVERSE · ⬡ MONITOR · ○ REC/OVDB
+**Action pads:** 1 LOAD · 2 REVERSE · 3 MONITOR · 4 REC/OVDB
 
 ### SAMPLER
 
@@ -47,7 +47,7 @@ An 8-voice sampler played from Keys or MIDI.
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 | ENVELOPE | ENVELOPE `ADSR` | ATTACK `2` | DECAY `400` | SUSTAIN `70` | RELEASE `400` | CURVE `0` |
 
-**Action pads:** △ LOAD · □ LOOPMODE · ⬡ — · ○ TRIG
+**Action pads:** 1 LOAD · 2 LOOPMODE · 3 — · 4 TRIG
 
 ### STRETCH
 
@@ -60,7 +60,7 @@ Time-stretch and pitch-shift for samples and loops: lock a loop to the tempo, or
 | 3 | TRANSNT `KEEP` | STEREO `100` |  |  |  |  |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
-**Action pads:** △ LOAD · □ FREEZE · ⬡ REVERSE · ○ TRIG
+**Action pads:** 1 LOAD · 2 FREEZE · 3 REVERSE · 4 TRIG
 
 ### SLICER
 
@@ -72,7 +72,7 @@ Cuts a sample at its hits, or into equal pieces, and puts them on the pads in or
 | 2 | ATTACK `0` | SMOOTH `8` | CHOKE `ONE` | REVERSE `0` | VELOCITY `50` | MOVE `+0` |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
-**Action pads:** △ LOAD · □ REVERSE · ⬡ — · ○ TRIG
+**Action pads:** 1 LOAD · 2 REVERSE · 3 — · 4 TRIG
 
 ### SHUFFLE
 
@@ -85,7 +85,7 @@ Plays a loop in time and keeps rearranging it. Swaps, repeats, backwards pieces 
 | 3 | FILL `RING` | SMOOTH `8` |  |  |  |  |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
-**Action pads:** △ LOAD · □ NEW SEED · ⬡ AS IT WAS · ○ TRIG
+**Action pads:** 1 LOAD · 2 NEW SEED · 3 AS IT WAS · 4 TRIG
 
 ### MOSAIC
 
@@ -98,7 +98,7 @@ Cuts a sample into pieces and sorts them, so the pads run from the darkest piece
 | 3 | VELOCITY `50` |  |  |  |  |  |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
-**Action pads:** △ LOAD · □ — · ⬡ — · ○ TRIG
+**Action pads:** 1 LOAD · 2 — · 3 — · 4 TRIG
 
 ### CRUMBS
 
@@ -111,7 +111,7 @@ A granular slicer: each pad is a piece, played as a stream of tiny grains, so ho
 | 3 | WIDTH `30` | ATTACK `0` | FADE `120` | VELOCITY `50` | STRAY `0` |  |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
-**Action pads:** △ LOAD · □ FREEZE · ⬡ — · ○ TRIG
+**Action pads:** 1 LOAD · 2 FREEZE · 3 — · 4 TRIG
 
 ### STRIKE
 
@@ -124,7 +124,7 @@ An 8-voice drum synth. Page 1 edits the selected voice, including its own LEVEL 
 | 3 | CHOKE `HATS` | DRIVE `20` | COMP `25` | KIT LVL `0.0` |  |  |
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 
-**Action pads:** △ DRUM · □ STEP · ⬡ FILL · ○ TRIG
+**Action pads:** 1 DRUM · 2 STEP · 3 FILL · 4 TRIG
 
 ### LATTICE
 
@@ -137,7 +137,7 @@ A flexible 8-voice synth with four models (FM, SOFT, KEYS, PLUCK) built on micro
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 | ENVELOPE | ENVELOPE `ADSR` | ATTACK `3` | DECAY `600` | SUSTAIN `60` | RELEASE `900` | VELOCITY `60` |
 
-**Action pads:** △ MODEL · □ TUNING · ⬡ HOLD · ○ TRIG
+**Action pads:** 1 MODEL · 2 TUNING · 3 HOLD · 4 TRIG
 
 ### WAVETABLE
 
@@ -151,7 +151,7 @@ An 8-voice synth with two wavetable oscillators. Each oscillator's position move
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 | ENVELOPE | ENVELOPE `ADSR` | ATTACK `20` | DECAY `800` | SUSTAIN `65` | RELEASE `1.2k` |  |
 
-**Action pads:** △ TABLE · □ TUNING · ⬡ HOLD · ○ TRIG
+**Action pads:** 1 TABLE · 2 TUNING · 3 HOLD · 4 TRIG
 
 ### SWARM
 
@@ -165,7 +165,7 @@ A thick synth built from a cluster of detuned wavetable oscillators around one m
 | EQ | EQ LOW `+0` | EQ MID `+0` | EQ HIGH `+0` | LOW CUT `20` | MID HZ `1.0k` | HIGH CUT `20k` |
 | ENVELOPE | ENVELOPE `ADSR` | ATTACK `10` | DECAY `400` | SUSTAIN `80` | RELEASE `900` |  |
 
-**Action pads:** △ TABLE · □ TUNING · ⬡ HOLD · ○ TRIG
+**Action pads:** 1 TABLE · 2 TUNING · 3 HOLD · 4 TRIG
 
 ### EMPTY
 
@@ -174,7 +174,7 @@ No sound yet. A new project has a sound on track 1 only; the other tracks start 
 | Page | K1 | K2 | K3 | SHIFT + K1 | SHIFT + K2 | SHIFT + K3 |
 | --- | --- | --- | --- | --- | --- | --- |
 
-**Action pads:** △ — · □ — · ⬡ — · ○ —
+**Action pads:** 1 — · 2 — · 3 — · 4 —
 
 ## Grains
 
@@ -188,7 +188,7 @@ Granular processing with up to 32 grains over a 4-second buffer.
 | 2 | PATTERN `0` | WET `60` | R.PITCH `0` | R.RATE `15` | R.SIZE `10` | R.AMP `20` |
 | 3 | R.REV `0` | FEEDBACK `0` |  |  |  |  |
 
-**Action pads:** △ LOCK · □ — · ⬡ — · ○ —
+**Action pads:** 1 LOCK · 2 — · 3 — · 4 —
 
 ## Resonator
 
@@ -202,7 +202,7 @@ A 16-band resonant filterbank.
 | 2 | SCALE `MINOR` | WET `100` | WAVES `0` | NOISE `0` | TILT `0` | DETUNE `0` |
 | 3 | WAVES R `1/4` | NOISE R `1/8` |  |  |  |  |
 
-**Action pads:** △ — · □ — · ⬡ — · ○ —
+**Action pads:** 1 — · 2 — · 3 — · 4 —
 
 ## Drive
 
@@ -215,7 +215,7 @@ Dual-band distortion with compression, crushing and noise.
 | 1 | DRIVE `35` | COMPRESS `20` | CRUSH `0` | TILT `MID` | NOISE `0` | N.DECAY `40` |
 | 2 | N.TONE `50` | WET `100` | MATCH `0` |  |  |  |
 
-**Action pads:** △ — · □ — · ⬡ — · ○ —
+**Action pads:** 1 — · 2 — · 3 — · 4 —
 
 ## Echo
 
@@ -228,7 +228,7 @@ Delay and reverb, with freeze.
 | 1 | DELAY `25` | TIME `3/16` | REVERB `30` | SIZE `70` | FEEDBACK `45` | SPREAD `PING` |
 | 2 | TONE `0` | DECAY `60` |  |  |  |  |
 
-**Action pads:** △ CLEAR · □ — · ⬡ — · ○ FREEZE
+**Action pads:** 1 CLEAR · 2 — · 3 — · 4 FREEZE
 
 ## Effects library
 

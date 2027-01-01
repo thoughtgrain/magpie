@@ -70,5 +70,5 @@ Connect the unit to a computer by USB and open [Hear MAGPIE's screen](https://th
 - **Turn** is a knob or the ENCODER. **Push** is only ever the ENCODER, pressed in.
 - **Press** is a button, down and up. **Hold** is down until I say to let go.
 - **Tap** is a quick, light hit on a pad. **Lean** is pressing harder on a pad that's already down.
-- **Track 1 to 4** are also shapes on the screen: a triangle △, a square □, a hexagon ⬡ and a circle ○. The pads light blue, yellow, green and reddish purple to match.
+- **Track 1 to 4** go by number on the screen. The pads light blue, yellow, green and reddish purple to match.
 - Settings on the screen are in capitals, the way the screen writes them.

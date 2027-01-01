@@ -4,8 +4,8 @@
 // filter curves are the filter's magnitude response, the compressor's curve
 // is its real transfer function with the signal riding on it, and so on.
 //
-// Three inks only (ui/palette.hpp): kInk for what matters, kDim for context,
-// kFaint for guides. No text below 11 px, and no text that repeats a value
+// One ink (ui/palette.hpp): solid for what matters, and the same ink in dots for the rest: kDim for
+// context, kFaint for an area behind something, kRule for guides. No text below 11 px, and no text that repeats a value
 // already shown in the parameter rows underneath.
 #include "ui/pictures.hpp"
 
@@ -33,7 +33,11 @@ constexpr float kPi = 3.14159265f;
 
 /* ------------------------------------------------------------ primitives */
 
+// The sparse pattern is for areas: a line one dot wide would fall between its dots.
+uint32_t ruled(uint32_t rgb) { return rgb == P::kFaint ? P::kRule : rgb; }
+
 void line(Canvas& c, int x0, int y0, int x1, int y1, uint32_t rgb) {
+  rgb = ruled(rgb);
   int dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -std::abs(y1 - y0), sy = y0 < y1 ? 1 : -1, err = dx + dy;
   for (;;) {
     c.blend(x0, y0, rgb, 255);
@@ -43,10 +47,10 @@ void line(Canvas& c, int x0, int y0, int x1, int y1, uint32_t rgb) {
     if (e2 <= dx) { err += dx; y0 += sy; }
   }
 }
-void hline(Canvas& c, int x0, int x1, int y, uint32_t rgb) { c.fill({std::min(x0, x1), y, std::abs(x1 - x0) + 1, 1}, rgb); }
-void vline(Canvas& c, int x, int y0, int y1, uint32_t rgb) { c.fill({x, std::min(y0, y1), 1, std::abs(y1 - y0) + 1}, rgb); }
-void dotted_h(Canvas& c, int x0, int x1, int y, uint32_t rgb) { for (int x = x0; x <= x1; x += 3) c.blend(x, y, rgb, 255); }
-void dotted_v(Canvas& c, int x, int y0, int y1, uint32_t rgb) { for (int y = y0; y <= y1; y += 3) c.blend(x, y, rgb, 255); }
+void hline(Canvas& c, int x0, int x1, int y, uint32_t rgb) { c.fill({std::min(x0, x1), y, std::abs(x1 - x0) + 1, 1}, ruled(rgb)); }
+void vline(Canvas& c, int x, int y0, int y1, uint32_t rgb) { c.fill({x, std::min(y0, y1), 1, std::abs(y1 - y0) + 1}, ruled(rgb)); }
+void dotted_h(Canvas& c, int x0, int x1, int y, uint32_t rgb) { for (int x = x0; x <= x1; x += 4) c.blend(x, y, P::kInk, 255); (void)rgb; }
+void dotted_v(Canvas& c, int x, int y0, int y1, uint32_t rgb) { for (int y = y0; y <= y1; y += 4) c.blend(x, y, P::kInk, 255); (void)rgb; }
 void outline(Canvas& c, Rect r, uint32_t rgb) {
   hline(c, r.x, r.x + r.w - 1, r.y, rgb); hline(c, r.x, r.x + r.w - 1, r.y + r.h - 1, rgb);
   vline(c, r.x, r.y, r.y + r.h - 1, rgb); vline(c, r.x + r.w - 1, r.y, r.y + r.h - 1, rgb);
@@ -64,8 +68,9 @@ void trace(Canvas& c, Rect r, const std::function<float(int)>& f, uint32_t rgb, 
   int py = 0;
   for (int i = 0; i < r.w; ++i) {
     int yy = std::clamp(static_cast<int>(std::lround(f(i))), r.y, r.y + r.h - 1);
-    if (fill && base >= 0) vline(c, r.x + i, yy, base, fill);
+    if (fill && base >= 0) c.fill({r.x + i, std::min(yy, base), 1, std::abs(base - yy) + 1}, fill);
     if (i > 0) line(c, r.x + i - 1, py, r.x + i, yy, rgb);
+    if (i > 0 && rgb == P::kInk) line(c, r.x + i - 1, py + 1, r.x + i, yy + 1, rgb);  // the one that matters is twice as thick
     py = yy;
   }
 }
@@ -394,7 +399,7 @@ void transient(Pic& p) {  // TRANSIENT: one drum hit before (filled) and after t
   };
   auto y = [&](float a) { return static_cast<float>(base) - std::clamp(a / 1.6f, 0.0f, 1.0f) * static_cast<float>(p.r.h - 2); };
   auto t_at = [&](int i) { return 0.6f * static_cast<float>(i) / static_cast<float>(p.r.w); };
-  for (int i = 0; i < p.r.w; ++i) vline(p.c, p.r.x + i, static_cast<int>(y(env(t_at(i)))), base, P::kFaint);
+  for (int i = 0; i < p.r.w; ++i) { const int top = static_cast<int>(y(env(t_at(i)))); p.c.fill({p.r.x + i, top, 1, base - top + 1}, P::kFaint); };
   trace(p.c, p.r, [&](int i) { return y(shaped(t_at(i))); }, P::kInk);
   int split = p.r.x + static_cast<int>(0.03f / 0.6f * static_cast<float>(p.r.w)) + 6;
   dotted_v(p.c, split, p.r.y, base, P::kDim);
@@ -705,18 +710,18 @@ void rec_source(Pic& p, bool recording) {
   const std::string t = kFrom[from];
   const int w = label_w(t), x = p.r.x + p.r.w - w;
   p.c.fill({x - 4, p.r.y - 3, w + 4, 14}, P::kBg);
-  label(p.c, x, p.r.y - 3, t, recording ? P::kRec : P::kDim);
+  label(p.c, x, p.r.y - 3, t, recording ? P::kInk : P::kDim);
 }
 
 void stream(Pic& p) {  // STREAM: tape past a fixed head; played sound to the left, what's coming to the right
   if (p.v.flags & 512) {  // a take going to the card: its level scrolling in from the right, and a tape counter
     Rect w{p.r.x, p.r.y + 16, p.r.w, p.r.h - 16};
-    peaks(p.c, p.v, w, [](int) { return P::kRec; });
+    peaks(p.c, p.v, w, [](int) { return P::kInk; });
     const int t = static_cast<int>(p.v.mark[2]);
     char b[40];
     std::snprintf(b, sizeof b, "REC %d:%02d TO CARD", t / 60, t % 60);
-    dot(p.c, p.r.x + 4, p.r.y + 4, 3, P::kRec);
-    label(p.c, p.r.x + 12, p.r.y - 3, (p.v.flags & 1024) ? "CARD FULL · TAKE ENDED" : b, P::kRec);
+    dot(p.c, p.r.x + 4, p.r.y + 4, 3, P::kInk);
+    label(p.c, p.r.x + 12, p.r.y - 3, (p.v.flags & 1024) ? "CARD FULL · TAKE ENDED" : b, P::kInk);
     rec_source(p, true);
     return;
   }
@@ -737,7 +742,7 @@ void stream(Pic& p) {  // STREAM: tape past a fixed head; played sound to the le
     for (int d = 0; d < 4; ++d) { int yy = p.r.y + 2 + d, xx = rev ? ax - d : ax + d; p.c.blend(xx, yy, frozen ? P::kFaint : P::kInk, 255); p.c.blend(xx, p.r.y + 9 - d, frozen ? P::kFaint : P::kInk, 255); }
   }
   if (frozen) { int tw = label_w("FROZEN"); p.c.fill({hx + 6, p.r.y + p.r.h - 18, tw + 8, 18}, P::kInk); label(p.c, hx + 10, p.r.y + p.r.h - 17, "FROZEN", P::kBg); }
-  if (rec) { dot(p.c, p.r.x + 4, p.r.y + 6, 3, P::kRec); label(p.c, p.r.x + 12, p.r.y - 2, "REC", P::kRec); }
+  if (rec) { dot(p.c, p.r.x + 4, p.r.y + 6, 3, P::kInk); label(p.c, p.r.x + 12, p.r.y - 2, "REC", P::kInk); }
   if (p.v.flags & 64) {  // playing from the card: say so where the record source would be
     const int cw = label_w("FROM CARD");
     p.c.fill({p.r.x + p.r.w - cw - 4, p.r.y - 3, cw + 4, 14}, P::kBg);
@@ -766,8 +771,8 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
   std::string tag = std::string(rec ? "REC " : ovdb ? "OVDB " : rev ? "REV " : "") + len;
   int tw = label_w(tag), tx = p.r.x + (p.r.w - tw) / 2;
   p.c.fill({tx - 6 - ((rec || ovdb) ? 10 : 0), p.r.y - 2, tw + 12 + ((rec || ovdb) ? 10 : 0), 14}, P::kBg);
-  label(p.c, tx, p.r.y - 3, tag, rec || ovdb ? P::kRec : P::kDim);
-  if (rec || ovdb) dot(p.c, tx - 9, p.r.y + 4, 2, P::kRec);
+  label(p.c, tx, p.r.y - 3, tag, rec || ovdb ? P::kInk : P::kDim);
+  if (rec || ovdb) dot(p.c, tx - 9, p.r.y + 4, 2, P::kInk);
   // the bar ruler: a tick per beat, taller per bar (per bar only on long loops)
   const float beats = free_len ? 0.0f : std::max(1.0f, p.beats("LENGTH"));  // FREE has no bars to mark
   hline(p.c, x0, x1, ruler, P::kFaint);
@@ -796,7 +801,7 @@ void looper(Pic& p) {  // LOOPER: the same waveform, but read as a loop: a retur
     float u = z ? p.au((static_cast<float>(i) + 0.5f) / 64.0f) : (static_cast<float>(i) + 0.5f) / 64.0f;
     const float hh = z ? p.v.mark[0] : head;
     float behind = std::fmod((rev ? u - hh : hh - u) + 2.0f, 1.0f);  // how long ago the head passed
-    if (rec) return (rev ? u > hh : u < hh) ? P::kRec : P::kFaint;  // written this pass (red) vs still empty
+    if (rec) return (rev ? u > hh : u < hh) ? P::kInk : P::kFaint;  // written this pass, solid, and what is still empty, faint
     return behind < 0.25f ? P::kInk : P::kDim;
   }, offset);
   rec_source(p, rec || ovdb);

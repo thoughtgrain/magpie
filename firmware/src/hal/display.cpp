@@ -1,5 +1,7 @@
 #include "hal/display.hpp"
 
+#include "ui/palette.hpp"
+
 #if defined(__linux__)  // only the unit has a panel to open. The browser and a Mac draw the canvas themselves
 #include <fcntl.h>
 #include <drm/drm.h>
@@ -38,12 +40,19 @@ Rect Rect::clipped() const {
 
 void Canvas::fill(Rect r, uint32_t rgb) {
   r = r.clipped();
-  for (int y = r.y; y < r.y + r.h; ++y) std::fill_n(&px_[static_cast<size_t>(y) * kWidth + r.x], r.w, rgb);
+  if (rgb & palette::kTone) {  // a dot pattern: ink where the pattern has a dot, and what's there already where it doesn't
+    const uint32_t ink = rgb & ~palette::kTone;
+    for (int y = r.y; y < r.y + r.h; ++y)
+      for (int x = r.x; x < r.x + r.w; ++x) if (palette::tone_on(rgb, x, y)) px_[static_cast<size_t>(y) * kWidth + x] = ink;
+  } else {
+    for (int y = r.y; y < r.y + r.h; ++y) std::fill_n(&px_[static_cast<size_t>(y) * kWidth + r.x], r.w, rgb);
+  }
   mark(r);
 }
 
 void Canvas::blend(int x, int y, uint32_t rgb, uint8_t a) {
   if (x < 0 || y < 0 || x >= kWidth || y >= kHeight || a == 0) return;
+  if (rgb & palette::kTone) { if (!palette::tone_on(rgb, x, y)) return; rgb &= ~palette::kTone; }
   uint32_t& d = px_[static_cast<size_t>(y) * kWidth + x];
   if (a == 255) { d = rgb; } else {
     auto mix = [a](uint32_t s, uint32_t t, int sh) {
